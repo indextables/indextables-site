@@ -4,9 +4,9 @@ description: What stays the same, what changed, and the steps to move a deployme
 sidebar: { order: 1 }
 lid:
   reviewed: 3a81288
-  fingerprint: 3b1c255bdb0f
+  fingerprint: fe96f8c1ce7b
   class: derived
-  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
+  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark]
 ---
@@ -41,20 +41,22 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | Area | 0.5.x | Now |
 |---|---|---|
 | **Fast mode** | Limited every partition reader, including the input to writes, caches and aggregates | Limits only rows returned to a client. Inputs to other computations are always complete |
-| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Refused unless `acceleration.policy.aggregation` allows fallback |
+| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Refused by default; enable fallback with a column, operation-kind or global acceleration policy, or `read.requireAggregatePushdown=false` |
 | **`indexquery` that cannot reach the index** | Could evaluate to true and return every row | Fails with an error |
 | **All-columns search over a join** | Returned every row | Fails at analysis and suggests a subquery |
 | **Malformed settings** | Warned and used fallback behavior | Fail before the operation runs |
 | **Bucket-function arguments** | Non-literal bounds read as unbounded; extra arguments ignored | Fail at analysis |
 | **Iceberg row-level deletes in companions** | Not applied | Honoured; no deleted row is returned |
 | **`NULL` in filters** | Two-valued shortcuts in places | SQL three-valued logic throughout |
-| **Transaction-log caching** | Cached for a period | Cache and freshness behavior is changing; see the [availability matrix](/reference/availability/) |
+| **Transaction-log caching** | Cached for a period by default | A read sees new commits immediately unless staleness is configured |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |
 
 ## Settings
 
-Configuration keys have different scopes. Session-scoped keys resolve from the operation's sources; catalog-scoped and process-scoped keys do not use the same per-operation precedence. Check the [configuration reference](/reference/configuration/) for each key's scope and source rather than assuming every key is an operation option.
+Session-scoped keys are resolved in order: operation options, then table properties in the log, then the session, then the Hadoop configuration. Process-scoped keys are fixed per JVM from the first operation or that JVM's `SparkConf`, depending on the key; catalog-scoped keys are read per statement from the session and Hadoop configuration only. Keys are case-insensitive. See the [configuration reference](/reference/configuration/) for each key's scope and source.
+
+For reads, `transaction.cache.ttl.ms` bounds when cached log state may serve a latest snapshot. Writes, maintenance, DDL and `REFRESH TABLE` request a fresh latest snapshot regardless of that bound.
 
 | 0.5.x key | Now |
 |---|---|

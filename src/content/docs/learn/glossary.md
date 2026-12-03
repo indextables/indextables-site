@@ -18,9 +18,9 @@ lid:
 | **Companion table** | An index over an existing Delta, Iceberg or Parquet table. Rows stay in the source files. |
 | **Exact mode** | A read mode that always returns every matching row. |
 | **Fast field** | A column stored in a form the index can read quickly by row, used for filters, sorting and aggregates. |
-| **Fast mode** | A read mode that may limit the number of rows returned to a client and reports when it does. It never limits the input to a write, cache, join or aggregate. |
+| **Fast mode** | The default read mode. It may limit the number of rows returned to a client and reports when it does. It never limits the input to a write, cache, join or aggregate. |
 | **IndexQuery** | The search operator: `column indexquery 'query'`. The query uses a search syntax with terms, phrases and boolean operators. |
-| **L2 cache** | A cache of index data on executor-local disk. |
+| **L2 cache** | A cache of index data on an executor's local disk that persists across restarts. |
 | **Merge** | Combining many small splits into fewer large ones. |
 | **Prewarm** | Filling the local cache before queries arrive. |
 | **Pushdown** | Handing a filter or aggregate to the index instead of evaluating it in the engine. |

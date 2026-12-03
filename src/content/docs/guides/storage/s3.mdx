@@ -19,7 +19,7 @@ Credentials are resolved for each table location. Choose one of these.
 
 <Tabs>
 <TabItem label="Instance or environment">
-On EMR, EC2, EKS and similar, the AWS provider chain can supply credentials from the instance role or environment.
+Set nothing. On EMR, EC2, EKS and similar, the AWS default provider chain supplies credentials from the instance role or environment.
 
 ```python
 spark.conf.set("spark.indextables.aws.region", "eu-west-1")

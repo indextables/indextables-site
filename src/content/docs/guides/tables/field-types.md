@@ -9,12 +9,9 @@ lid:
   cites: [CORE-FM-TYPE, CORE-FM-MODE, CORE-FM-TOK, CORE-FM-OPT, CORE-FM-CFG, CORE-FM-APP]
   docs: [core/field-model/field-model-design.md#Indexing modes, core/field-model/field-model-design.md#Tokenizers and token length]
 engine: [spark]
-status: changing
 ---
 
 How a column is indexed decides which questions the index can answer about it. You choose when the table is first written. Later appends must use the same choices, and read options never change how existing data was indexed.
-
-Token-limit handling for long equality and `IN` literals across splits with different limits is still changing; this page does not promise those matches.
 
 ## The one decision that matters most
 
@@ -22,7 +19,7 @@ For each string column, decide whether people will search **inside** it or match
 
 | Index as | Set | Answers | Typical columns |
 |---|---|---|---|
-| Whole value | nothing | `=`, `IN`, ranges, grouping | IDs, status codes, hostnames |
+| Whole value (the default) | nothing | `=`, `IN`, ranges, grouping | IDs, status codes, hostnames |
 | Words | `typemap.<column> = text` | Words and phrases anywhere in the value | Messages, titles, descriptions |
 
 ```python
@@ -31,9 +28,9 @@ For each string column, decide whether people will search **inside** it or match
   .save(root))
 ```
 
-## Type mapping
+## Default mapping
 
-The field model supports these type-to-index representations:
+Without any option, a column is indexed by its type:
 
 | Column type | Indexed as |
 |---|---|
@@ -57,7 +54,7 @@ Set a mode with `spark.indextables.indexing.typemap.<column>`.
 
 | Mode | For | Effect |
 |---|---|---|
-| `string` | String | Whole value, one term |
+| `string` | String | Whole value, one term. The default |
 | `text` | String | Tokenized into words |
 | `json` | String holding a JSON object | Parsed and indexed by path |
 | `ip` | String | An IP address, searchable by range |
@@ -66,7 +63,7 @@ Companion tables accept further modes designed to keep the index small over long
 
 ## Tokenizers
 
-A tokenizer breaks text into the words the index stores. The configured tokenizer also analyzes query text. Set one with `spark.indextables.indexing.tokenizer.<column>`.
+A tokenizer breaks text into the words the index stores. The same tokenizer analyses your query, so the two always agree. Set one with `spark.indextables.indexing.tokenizer.<column>`.
 
 | Tokenizer | Splits on | Lowercases | Use for |
 |---|---|---|---|
@@ -89,7 +86,7 @@ Very long tokens are dropped from the index, not truncated. The limit is set per
 
 Every column of a standalone table must be recoverable from the index, so a column that is neither stored nor fast is rejected.
 
-The generated [configuration reference](/reference/configuration/) lists key defaults.
+Defaults for all of these are in the [configuration reference](/reference/configuration/).
 
 ## Validation
 

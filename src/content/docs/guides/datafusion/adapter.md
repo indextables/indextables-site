@@ -46,7 +46,7 @@ Before scanning, the adapter needs the list of index files that survive pruning.
 
 | Mode | The file list is produced | Suits |
 |---|---|---|
-| Collected | While planning, in the planning process | Most tables |
+| Collected (default) | While planning, in the planning process | Most tables |
 | `ListingMode::Unit` | While executing: each partition lists its own share of the table | Very large tables, and distributed execution where planning should stay light |
 
 ```rust

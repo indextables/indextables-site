@@ -4,9 +4,9 @@ description: The files a table is made of, how commits and snapshots work, and w
 sidebar: { order: 3 }
 lid:
   reviewed: 3a81288
-  fingerprint: a1f6d95817cd
+  fingerprint: 7a7abb51fef4
   class: derived
-  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE]
+  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007]
 engine: [spark, datafusion]
 ---
 
@@ -35,7 +35,7 @@ A **split** is one immutable index file. It is a self-contained bundle holding:
 
 - a search index over a batch of rows: term dictionaries, postings, fast data and, for standalone tables, stored rows;
 - a **footer** describing where each part is, so a reader can fetch only the byte ranges it needs;
-- a **hotcache**: a bundle of small index pieces used when opening a split.
+- a **hotcache**: the small pieces every query needs, kept together so that opening a split takes few requests.
 
 Splits are never modified. Changing a table means adding splits and marking others removed.
 
@@ -51,7 +51,9 @@ For each split the log records its partition values, row count, size, and the mi
 
 ## Snapshots
 
-A **snapshot** is the set of live splits at one version. A query plan is built from a selected snapshot. Earlier versions can remain readable until they are truncated or their files purged.
+A **snapshot** is the set of live splits at one version. A query takes one snapshot and uses it throughout, so it sees a consistent table even while writes land. Earlier versions remain readable until they are truncated or their files purged.
+
+A read's `transaction.cache.ttl.ms` bound can allow its latest snapshot to use cached log state; writes and maintenance request a fresh latest snapshot regardless of that bound.
 
 ## Checkpoints
 

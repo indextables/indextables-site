@@ -92,7 +92,7 @@ Supported operations are `LINK`, `UNLINK` and reads by source name through the I
 - A source with no applicable link fails lookup with the expected property keys, full source-table name and an `ALTER TABLE … SET TBLPROPERTIES` hint. A missing named link also identifies the catalog link name and suggests `LINK ... NAME`.
 - A default `LINK` refuses existing non-empty default or regional link properties when the relative-path property is not exactly `.`. Rewrite the existing properties to full companion roots with relative path `.` before linking.
 - The lookup catalog refuses source path identifiers such as `delta.\`/warehouse/events\`` and source-table version or timestamp reads (`VERSION AS OF`, `TIMESTAMP AS OF`).
-- `LINK` and `UNLINK` refuse a source table name containing `/` before loading it. The lookup catalog cannot use another IndexTables catalog as its source catalog.
+- `LINK` and `UNLINK` refuse a source table name containing `/` before loading it.
 - An IndexTables lookup catalog cannot use another IndexTables catalog as its source catalog.
 - A named link is selected by the IndexTables catalog's `companion.link` option, not a read option. Scan-time revalidation and the precise source-property read boundary remain open requirements (`SPARK-OPS-CAT-4906` and `SPARK-OPS-CAT-4907`); the explicit failure behavior for a `companion.link` scan or write option is also open (`SPARK-OPS-CAT-5007`).
 

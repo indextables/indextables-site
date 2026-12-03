@@ -2,7 +2,6 @@
 title: Search text with IndexQuery
 description: The indexquery operator and its query syntax, with terms, phrases, wildcards, ranges and boolean logic.
 sidebar: { order: 1 }
-status: changing
 lid:
   reviewed: 3a81288
   fingerprint: 877a83b54dd2
@@ -59,7 +58,7 @@ The query must be a string literal. Spark also registers function forms such as 
 
 ## Query syntax
 
-Several words with no operator are combined with **AND**.
+Several words with no operator must all match: **AND is the default**.
 
 | Syntax | Matches | Example |
 |---|---|---|
@@ -71,7 +70,7 @@ Several words with no operator are combined with **AND**.
 | `"a b"` | The exact phrase | `"connection refused"` |
 | `"a b"~2` | The phrase with up to two words between or out of place | `"connection refused"~2` |
 | `'a b'` | Every word, in any order | `'refused connection'` |
-| `"a b"*` | Exact phrase-prefix matching (planned) | `"connection ref"*` |
+| `"a b"*` | A phrase whose last word is a prefix | `"connection ref"*` |
 | `wor*`, `w?rd` | Wildcards on whole terms: `*` any run of characters, `?` one character | `time*` |
 | `field:/re/` | A regular expression over the field's terms | `host:/web-[0-9]+/` |
 | `field:[a TO b]`, `field:{a TO b}` | A range, `[ ]` inclusive and `{ }` exclusive; `*` is an open bound | `status:[500 TO 599]` |
@@ -80,6 +79,8 @@ Several words with no operator are combined with **AND**.
 | `field:*` | Rows where the field has a value | `user_id:*` |
 | `field.path:word` | A path inside a JSON, struct or Variant column | `payload.user.city:Lisbon` |
 | `\` | Escapes the next character | `path:\/var\/log` |
+
+Exact phrase-prefix matching—matching every completion of the last word—is planned (`CORE-QRY-IQ-011`).
 
 Parsing is strict. A query the grammar rejects is an error, never a partial or empty result.
 

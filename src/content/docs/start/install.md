@@ -16,7 +16,7 @@ IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source unti
 
 | Spark | Scala | Artifact (`io.indextables`) | Maven profile |
 |---|---|---|---|
-| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` |
+| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` (default) |
 | 4.2.0 | 2.13 | `indextables-spark-4.2_2.13` | `spark-4.x` |
 
 These are the versions the build is pinned to and tested with. They are not a promise of compatibility with every Spark 4 release.

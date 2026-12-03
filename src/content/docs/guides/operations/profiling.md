@@ -11,11 +11,11 @@ lid:
 engine: [spark]
 ---
 
-IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The profile output is still changing upstream. Implemented query profiles include wall-time rows for the query, native work, host work, attributed time and unattributed time; `BY EXECUTOR` adds native, attributed and unattributed rows per executor. Profiles also include category rows and object-request rows, with section wall-time and share columns. Inexact attribution and request counts are marked in the returned rows.
+IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The commands below are settled. Query profiles include wall-time rows for the query, native work, host work, attributed time and unattributed time; `BY EXECUTOR` adds native, attributed and unattributed rows per executor. Profiles also include category rows and object-request rows, with section wall-time and share columns. Inexact attribution and request counts are marked in the returned rows.
 
 ## Aggregate profiler
 
-The aggregate profiler reports process-wide timings for storage, search, index building and the Spark binding, plus cache counters.
+Always available and enabled by default. It accumulates timings for storage, search, index building and the Spark binding, plus cache counters, per process.
 
 ```sql
 DESCRIBE INDEXTABLES PROFILER;
@@ -27,7 +27,7 @@ ENABLE INDEXTABLES PROFILER;
 
 ## Per-query traces
 
-Configure query trace collection at application start:
+Collection is off by default. Turn it on at application start:
 
 ```text
 spark.plugins=io.indextables.spark.IndexTablesPlugin

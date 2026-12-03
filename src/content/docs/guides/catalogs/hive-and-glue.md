@@ -10,7 +10,7 @@ lid:
 engine: [spark]
 ---
 
-Spark's session catalog stores its entries in memory, so names last only for the session. Backed by a Hive Metastore or by Glue, entries persist and are shared by every cluster that uses the metastore.
+Spark's session catalog stores its entries in memory by default, so names last only for the session. Backed by a Hive Metastore or by Glue, entries persist and are shared by every cluster that uses the metastore.
 
 Nothing about IndexTables changes: the statements in [Use tables by name](/guides/catalogs/tables-by-name/) work the same way. Only the Spark session set-up differs.
 

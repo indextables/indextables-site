@@ -7,19 +7,18 @@ lid:
   fingerprint: dffa192cd2f1
   class: derived
   cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART]
-  engine: [spark, datafusion]
-status: changing
+engine: [spark, datafusion]
 ---
 
-The planner can use partition values, per-file bounds and the index to reduce work. Predicate support and exactness reporting for some pruning forms are still changing upstream.
+A query skips work at three levels, from coarsest to finest:
 
-| Level | What may be ruled out | Based on |
+| Level | What is skipped | Based on |
 |---|---|---|
-| Partition pruning | Partitions ruled out by supported partition predicates | Partition values recorded in the transaction log |
-| Data skipping | Files ruled out by supported per-file bounds | Bounds available for the file and column |
-| Index lookup | Candidates within remaining files | Indexed fields and supported query forms |
+| Partition pruning | Every file of a partition that cannot match | Partition values recorded in the transaction log |
+| Data skipping | Individual files that cannot match | Per-file min/max bounds for supported top-level columns |
+| Index lookup | Rows that do not match, inside the remaining files | The index |
 
-The first two happen while planning, without opening an index file.
+The first two happen while planning, without opening any index file.
 
 ## Declare partitions when you write
 
@@ -42,17 +41,19 @@ Partition columns are not stored in the index. Each file belongs to exactly one 
 
 This means:
 
-- Partition values can be selected and filtered like other table columns.
+- A filter on a partition column costs nothing per row.
 - A partition column cannot be the target of `indexquery`.
 - Maintenance commands take `WHERE` predicates on partition columns only.
 
 ## Choosing partition columns
 
-Choose partition columns from fields your queries commonly filter. There is no universal date granularity or partition count.
+- **Partition by what almost every query filters on**, usually a date.
+- **Keep the number of partitions modest.** Each partition holds its own files; thousands of tiny partitions mean many small files. Daily partitions are usually better than hourly.
+- **Do not partition by a high-cardinality ID.** The index already makes lookups by ID fast.
 
 ## Data skipping
 
-When usable per-file bounds are available, a predicate outside a file's range can rule that file out. For example, a timestamp predicate can rule out a file whose recorded maximum is earlier than the requested lower bound.
+A file's table-log entry can carry minimum and maximum values for supported top-level columns. When a file carries those bounds, a filter such as `ts >= '2026-11-01'` skips files whose maximum is earlier. Skipping works best when files hold narrow ranges, which appending in time order gives you naturally.
 
 ## In DataFusion
 

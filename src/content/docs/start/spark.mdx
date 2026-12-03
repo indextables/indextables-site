@@ -152,7 +152,7 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
 ## Two things to know early
 
-**Choose a read mode deliberately.** Fast mode may limit how many rows a query returns to you, and tells you when it did. It never limits the rows that feed a write, a cache, a join or an aggregate. For complete results set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/).
+**Reads are in fast mode by default.** Fast mode may limit how many rows a query returns to you, and tells you when it did. It never limits the rows that feed a write, a cache, a join or an aggregate. For complete results set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/).
 
 **Apply `indexquery` before caching.** The operator has to reach the IndexTables scan, so it cannot run over a DataFrame you have already cached.
 

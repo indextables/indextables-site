@@ -2,17 +2,16 @@
 title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
-status: changing
 lid:
   reviewed: 3a81288
-  fingerprint: cb52339008a1
+  fingerprint: 4cb5bf9c7301
   class: derived
-  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE]
+  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
 engine: [spark]
 ---
 
-This page describes settled cache concepts and prewarm commands. Cache placement, sharing and sizing are still changing upstream; consult the generated [configuration reference](/reference/configuration/) for the current process-scoped settings.
+Index files live in object storage, which is slow to reach compared with local disk. Caches make the second query against a table much cheaper than the first.
 
 ## What is cached
 
@@ -24,21 +23,24 @@ This page describes settled cache concepts and prewarm commands. Cache placement
 | Disk cache (L2) | Ranges of index files | Executor local disk | Yes |
 | Log state | The table's file list at a version | Driver and executor memory, spilling to disk | No |
 
-Cache sizing and disk-cache ownership are being reworked upstream. This page does not assume a particular default path, cache-sharing arrangement or slot layout.
+Cache sizing is being reworked upstream, so sizes and defaults are not stated here. They are in the [configuration reference](/reference/configuration/) under `cache.*` and `transaction.cache.*`.
 
 ## Give executors a disk cache
 
-The disk cache stores index-file ranges on executor-local storage.
+The disk cache is what makes repeated queries fast, so point it at fast local storage such as NVMe instance disks.
 
 ```text
-spark.indextables.cache.disk.path=<executor-local-cache-root>
+spark.indextables.cache.disk.path=/local_disk0/indextables-cache
 ```
 
-Cache settings are process-scoped, not per-query options. Their source and the effect of later differing values are listed in the [configuration reference](/reference/configuration/).
+- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor; otherwise there is no L2 cache.
+- The planned L2 slot design lets up to N processes share one root in N slots, each process holding one slot sized to one Nth of the root's cache size (`CORE-CACHE-L2-620` is open).
+- Cluster drivers hold no disk cache.
+- Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
 
 ## Prewarm
 
-Prewarming reads selected parts of a table's index files into the cache before queries that need them.
+Prewarming reads parts of a table's index files into the disk cache ahead of time, so the first queries do not pay for object storage.
 
 ```sql
 -- Everything needed for term lookups on all fields
@@ -113,6 +115,6 @@ These commands reach the driver and every live executor, and report a row for ea
 
 You should rarely need to flush. Index files are immutable and cached by identity, so a cache never serves stale data for a table that changed.
 
-## Transaction-log state
+## Log-state memory
 
-The transaction-log state cache has separate settings and behavior from the searcher and disk caches. Its sizing and storage behavior are still changing upstream; see the [configuration reference](/reference/configuration/).
+The driver and executors keep the table's file list in memory, bounded by `transaction.cache.memory.maxSize`, and spill to local disk beyond that. The spill is private to each process and removed at shutdown. A spill failure never makes a query wrong; it is counted.

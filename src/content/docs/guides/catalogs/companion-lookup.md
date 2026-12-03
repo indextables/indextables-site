@@ -4,9 +4,9 @@ description: A read-only catalog that lets you query a companion under its sourc
 sidebar: { order: 7 }
 lid:
   reviewed: 3a81288
-  fingerprint: 6e10bb127373
+  fingerprint: 3930d7e24852
   class: derived
-  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP]
+  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK]
   docs: [spark/operations/operations-design.md#IndexTables catalog]
 engine: [spark]
 ---
@@ -30,14 +30,22 @@ WHERE message indexquery 'timeout';
 spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```
 
-**2. Link the source table to the companion** with a statement on the source table.
+**2. Link the source table to the companion** with `LINK` (recommended). The link records the companion root itself and sets the relative path to `.`.
 
 ```sql
 LINK INDEXTABLES COMPANION 's3://my-bucket/indexes/_indextables'
   TO prod.logs.events;
 ```
 
-**3. Build the companion** at the linked root.
+To set the source properties manually instead, use `ALTER TABLE`:
+
+```sql
+ALTER TABLE prod.logs.events SET TBLPROPERTIES (
+  'indextables.companion.indexroot' = 's3://my-bucket/indexes'
+);
+```
+
+**3. Build the companion** at the linked root when using `LINK`; with manually set properties, build it under the index root plus the relative path.
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
@@ -53,7 +61,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
 |---|---|
 | `indextables.companion.indexroot.<region>` | The index root for one region. Used when it matches the region the session runs in |
 | `indextables.companion.indexroot` | The index root otherwise |
-| `indextables.companion.tableroot.relativepath` | The path of the index under the root; `.` means the root itself |
+| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Defaults to `_indextables`; `.` means the root itself |
 
 ## Per-region roots
 
