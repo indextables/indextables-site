@@ -9,6 +9,7 @@ lid:
   cites: [SPARK-WR-CAP, SPARK-WR-MODE, SPARK-WR-VAL, SPARK-WR-CMT, SPARK-WR-HOOK, CORE-TF-CMT]
   docs: [spark/write/write-design.md#Write Modes]
 engine: [spark]
+status: changing
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -92,8 +93,9 @@ Rules that differ from other formats:
 
 ## What a commit guarantees
 
-- **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands.
-- **Writers do not block each other.** Commits use put-if-absent on the log's version file. Appends do not conflict with each other. An overwrite conflicts with a write that landed in the data it replaces after it started, and fails instead of losing that write.
+- A write becomes part of the table log when its commit lands. Read freshness and query-wide snapshot guarantees are still changing upstream.
+- Refreshing a write's planning snapshot when an earlier captured snapshot may be stale is also changing upstream.
+- Ordinary standalone appends do not conflict solely because both append. Other concurrent changes can still cause a write conflict; companion sync and merge conflict behavior is changing.
 - **Failed writes leave no rows.** Files uploaded by a failed write are never referenced by the log, and PURGE removes them later.
 
 Because commits rely on put-if-absent, the storage must support it. S3 and most S3-compatible stores do; see [S3](/guides/storage/s3/).

@@ -9,6 +9,7 @@ lid:
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET]
   docs: [spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
 engine: [spark]
+status: changing
 ---
 
 Overwrites, merges and partition drops remove files from the table without deleting them from storage. Failed writes can leave files that were never part of the table. `PURGE` deletes both kinds, once they are old enough.
@@ -72,4 +73,4 @@ It returns the checkpoint version, the number of versions and checkpoints delete
 
 If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
-Both commands are safe to run while the table is being written. A writer that planned against a version that has since been discarded fails without writing, and can retry.
+The concurrent-checkpoint safety guarantee for `TRUNCATE TIME TRAVEL` is still changing; do not assume it is safe while writes or checkpoint updates are running.

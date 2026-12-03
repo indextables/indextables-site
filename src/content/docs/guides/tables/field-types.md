@@ -9,9 +9,12 @@ lid:
   cites: [CORE-FM-TYPE, CORE-FM-MODE, CORE-FM-TOK, CORE-FM-OPT, CORE-FM-CFG, CORE-FM-APP]
   docs: [core/field-model/field-model-design.md#Indexing modes, core/field-model/field-model-design.md#Tokenizers and token length]
 engine: [spark]
+status: changing
 ---
 
 How a column is indexed decides which questions the index can answer about it. You choose when the table is first written. Later appends must use the same choices, and read options never change how existing data was indexed.
+
+Token-limit handling for long equality and `IN` literals across splits with different limits is still changing; this page does not promise those matches.
 
 ## The one decision that matters most
 
@@ -63,7 +66,7 @@ Companion tables accept further modes designed to keep the index small over long
 
 ## Tokenizers
 
-A tokenizer breaks text into the words the index stores. The same tokenizer analyses your query, so the two always agree. Set one with `spark.indextables.indexing.tokenizer.<column>`.
+A tokenizer breaks text into the words the index stores. The configured tokenizer also analyzes query text. Set one with `spark.indextables.indexing.tokenizer.<column>`.
 
 | Tokenizer | Splits on | Lowercases | Use for |
 |---|---|---|---|
