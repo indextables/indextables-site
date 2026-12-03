@@ -25,7 +25,7 @@
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
-    - { feature: Dual writes to Delta and Iceberg, engine: [spark], cites: [SPARK-DW], link: /guides/companions/overview/ }
+    - { feature: Dual writes to Delta and Iceberg, engine: [spark], cites: [SPARK-DW], link: /guides/companions/dual-write/ }
     - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], link: /guides/companions/overview/ }
 - area: Catalogs
   rows:

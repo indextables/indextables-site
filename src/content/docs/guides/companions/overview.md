@@ -43,7 +43,7 @@ To query a companion under its source table's name, see the [companion lookup ca
 
 Use [companion link statements](/guides/catalogs/companion-links/) to connect a Delta or Iceberg source table to its companion.
 
-**Planned:** dual writes to Delta and Iceberg, and reading the unsynced tail, are not available yet. See the [availability matrix](/reference/availability/).
+**Planned:** [dual writes to Delta and Iceberg](/guides/companions/dual-write/) and reading the unsynced tail are not available yet. See the [availability matrix](/reference/availability/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
