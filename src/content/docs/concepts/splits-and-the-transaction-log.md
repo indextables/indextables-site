@@ -3,8 +3,8 @@ title: Splits and the transaction log
 description: The files a table is made of, how commits and snapshots work, and what checkpoints are for.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: fb719d2e3732
+  reviewed: 3a81288
+  fingerprint: a1f6d95817cd
   class: derived
   cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE]
 engine: [spark, datafusion]
@@ -35,7 +35,7 @@ A **split** is one immutable index file. It is a self-contained bundle holding:
 
 - a search index over a batch of rows: term dictionaries, postings, fast data and, for standalone tables, stored rows;
 - a **footer** describing where each part is, so a reader can fetch only the byte ranges it needs;
-- a **hotcache**: the small pieces every query needs, kept together so that opening a split takes few requests.
+- a **hotcache**: a bundle of small index pieces used when opening a split.
 
 Splits are never modified. Changing a table means adding splits and marking others removed.
 
@@ -51,13 +51,15 @@ For each split the log records its partition values, row count, size, and the mi
 
 ## Snapshots
 
-A **snapshot** is the set of live splits at one version. A query takes one snapshot and uses it throughout, so it sees a consistent table even while writes land. Earlier versions remain readable until they are truncated or their files purged.
+A **snapshot** is the set of live splits at one version. A query plan is built from a selected snapshot. Earlier versions can remain readable until they are truncated or their files purged.
 
 ## Checkpoints
 
 Replaying thousands of version files to learn the table's state would be slow. A **checkpoint** stores the full state at one version in a compact form; a reader loads the newest checkpoint and replays only the versions after it.
 
 Checkpoints are written automatically. They also allow old version files to be deleted without losing the table.
+
+If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
 ## What removes files
 

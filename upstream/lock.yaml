@@ -1,7 +1,7 @@
 # The upstream commit every page of this site is checked against.
 upstream:
   repo: indextables/indextables
-  commit: a865437ec1002454a2abe2f12a15a2f27928e373
-  pinned_at: 2026-11-20
+  commit: 3a812882ae581b64d539b90fe6c1ba4e7c33a6f1
+  pinned_at: 2026-12-03
   lid_version: 1.4.0
   channel: next

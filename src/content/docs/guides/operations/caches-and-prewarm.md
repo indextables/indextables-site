@@ -2,16 +2,17 @@
 title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
+status: changing
 lid:
-  reviewed: a865437
-  fingerprint: cc71d04968b7
+  reviewed: 3a81288
+  fingerprint: cb52339008a1
   class: derived
   cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
 engine: [spark]
 ---
 
-Index files live in object storage, which is slow to reach compared with local disk. Caches make the second query against a table much cheaper than the first.
+This page describes settled cache concepts and prewarm commands. Cache placement, sharing and sizing are still changing upstream; consult the generated [configuration reference](/reference/configuration/) for the current process-scoped settings.
 
 ## What is cached
 
@@ -23,24 +24,21 @@ Index files live in object storage, which is slow to reach compared with local d
 | Disk cache (L2) | Ranges of index files | Executor local disk | Yes |
 | Log state | The table's file list at a version | Driver and executor memory, spilling to disk | No |
 
-Cache sizing is being reworked upstream, so sizes and defaults are not stated here. They are in the [configuration reference](/reference/configuration/) under `cache.*` and `transaction.cache.*`.
+Cache sizing and disk-cache ownership are being reworked upstream. This page does not assume a particular default path, cache-sharing arrangement or slot layout.
 
 ## Give executors a disk cache
 
-The disk cache is what makes repeated queries fast, so point it at fast local storage such as NVMe instance disks.
+The disk cache stores index-file ranges on executor-local storage.
 
 ```text
-spark.indextables.cache.disk.path=/local_disk0/indextables-cache
+spark.indextables.cache.disk.path=<executor-local-cache-root>
 ```
 
-- When neither a path nor an enablement setting is given, a writable `/local_disk0` is used automatically. Otherwise the disk cache is off until configured.
-- Executors on one machine that share a directory share one cache.
-- Cluster drivers hold no disk cache.
-- Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
+Cache settings are process-scoped, not per-query options. Their source and the effect of later differing values are listed in the [configuration reference](/reference/configuration/).
 
 ## Prewarm
 
-Prewarming reads parts of a table's index files into the disk cache ahead of time, so the first queries do not pay for object storage.
+Prewarming reads selected parts of a table's index files into the cache before queries that need them.
 
 ```sql
 -- Everything needed for term lookups on all fields
@@ -115,6 +113,6 @@ These commands reach the driver and every live executor, and report a row for ea
 
 You should rarely need to flush. Index files are immutable and cached by identity, so a cache never serves stale data for a table that changed.
 
-## Log-state memory
+## Transaction-log state
 
-The driver and executors keep the table's file list in memory, bounded by `transaction.cache.memory.maxSize`, and spill to local disk beyond that. The spill is private to each process and removed at shutdown. A spill failure never makes a query wrong; it is counted.
+The transaction-log state cache has separate settings and behavior from the searcher and disk caches. Its sizing and storage behavior are still changing upstream; see the [configuration reference](/reference/configuration/).

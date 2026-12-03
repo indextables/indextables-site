@@ -3,8 +3,8 @@ title: Companion lookup catalog
 description: A read-only catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: a865437
-  fingerprint: 2447f2368dca
+  reviewed: 3a81288
+  fingerprint: 6e10bb127373
   class: derived
   cites: [SPARK-OPS-CAT, SPARK-CAT-CMP]
   docs: [spark/operations/operations-design.md#IndexTables catalog]
@@ -30,15 +30,14 @@ WHERE message indexquery 'timeout';
 spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```
 
-**2. Tell the source table where its index is**, with table properties on the source.
+**2. Link the source table to the companion** with a statement on the source table.
 
 ```sql
-ALTER TABLE prod.logs.events SET TBLPROPERTIES (
-  'indextables.companion.indexroot' = 's3://my-bucket/indexes'
-);
+LINK INDEXTABLES COMPANION 's3://my-bucket/indexes/_indextables'
+  TO prod.logs.events;
 ```
 
-**3. Build the companion** at that root plus the relative path, which is `_indextables` unless you say otherwise.
+**3. Build the companion** at the linked root.
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
@@ -54,7 +53,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
 |---|---|
 | `indextables.companion.indexroot.<region>` | The index root for one region. Used when it matches the region the session runs in |
 | `indextables.companion.indexroot` | The index root otherwise |
-| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Defaults to `_indextables`; `.` means the root itself |
+| `indextables.companion.tableroot.relativepath` | The path of the index under the root; `.` means the root itself |
 
 ## Per-region roots
 
@@ -76,6 +75,8 @@ The region is taken from `spark.indextables.aws.region`, then the Hadoop setting
 - **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by `catalog.cache.ttl.minutes`.
 - **It does not grant access.** The index is opened by its location with the credentials for that location, exactly as a read by path. Permission on the source table is needed to look the name up, and does not by itself allow reading the index.
 - **Commands accept its names.** `PREWARM INDEXTABLES CACHE idx.prod.logs.events` works like any other name.
+
+Create or remove the source-table properties it follows with [companion link statements](/guides/catalogs/companion-links/).
 
 ## Or register the companion directly
 

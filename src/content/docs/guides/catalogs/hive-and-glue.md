@@ -3,14 +3,14 @@ title: Hive Metastore and Glue
 description: Persist IndexTables table names in a Hive Metastore or the AWS Glue Data Catalog, including shared names across regions.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: 3ebc49ba9d44
+  reviewed: 3a81288
+  fingerprint: 75ebf38600a0
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-COMPAT, SPARK-CAT-CRED]
 engine: [spark]
 ---
 
-Spark's session catalog stores its entries in memory by default, so names last only for the session. Backed by a Hive Metastore or by Glue, entries persist and are shared by every cluster that uses the metastore.
+Spark's session catalog stores its entries in memory, so names last only for the session. Backed by a Hive Metastore or by Glue, entries persist and are shared by every cluster that uses the metastore.
 
 Nothing about IndexTables changes: the statements in [Use tables by name](/guides/catalogs/tables-by-name/) work the same way. Only the Spark session set-up differs.
 

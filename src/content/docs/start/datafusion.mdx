@@ -3,8 +3,8 @@ title: Get started with DataFusion
 description: Register an IndexTables table in a DataFusion session and search it from Rust.
 sidebar: { order: 2 }
 lid:
-  reviewed: a865437
-  fingerprint: 2800323abd5a
+  reviewed: 3a81288
+  fingerprint: 76a93c01095b
   class: derived
   cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT]
 engine: [datafusion]
@@ -13,7 +13,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 <div class="forwho"><b>You need</b> a Rust toolchain and a table to read. The DataFusion adapter reads tables; it does not write them yet, so create one with <a href="/start/spark/">Spark</a> first.</div>
 
-The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion.
+The adapter is a `TableProvider` for DataFusion. Supported filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion. Float filter pushdown through struct paths is still planned.
 
 <Steps>
 
@@ -107,7 +107,7 @@ The third argument pins a table version; `None` reads the latest.
 | Search syntax | `title indexquery 'fox'` | `indexquery(title, 'fox')` |
 | All-columns search | `indexqueryall('fox')` | `indexqueryall('fox')` |
 | Writes | Yes | Not yet |
-| Read mode | Fast by default, exact on request | Always complete results |
+| Read mode | Fast or exact | Always complete results |
 | Aggregate pushdown | Counts, sums, min, max, and bucket functions | `count`, `sum`, `min`, `max` |
 | Maintenance commands | Yes | Run them from Spark |
 

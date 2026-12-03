@@ -3,8 +3,8 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: 338478e8177a
+  reviewed: 3a81288
+  fingerprint: 5787af138020
   class: derived
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET]
   docs: [spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
@@ -69,5 +69,7 @@ Discards every version of the log below a checkpoint of the latest version, writ
 Unlike `PURGE`, it applies no retention period. It does not delete index files; run `PURGE` afterwards to remove the files that only the discarded versions referenced.
 
 It returns the checkpoint version, the number of versions and checkpoints deleted, and the number of live index files kept.
+
+If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
 Both commands are safe to run while the table is being written. A writer that planned against a version that has since been discarded fails without writing, and can retry.

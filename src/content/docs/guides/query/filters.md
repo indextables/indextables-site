@@ -2,16 +2,17 @@
 title: Filters and pushdown
 description: Which SQL filters the index answers, which the engine re-checks, and how to control what happens when the index cannot answer one.
 sidebar: { order: 2 }
+status: changing
 lid:
-  reviewed: a865437
-  fingerprint: d7fbf24f3bb9
+  reviewed: 3a81288
+  fingerprint: 0e6afc7261d9
   class: derived
   cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]
 engine: [spark, datafusion]
 ---
 
-Ordinary SQL predicates are first-class in IndexTables. You do not need `indexquery` to benefit from the index: equality, `IN`, range and null tests are handed to it automatically.
+Supported ordinary SQL predicates can use the index without `indexquery`: equality, `IN`, range and null tests.
 
 ```sql
 SELECT * FROM events
@@ -28,10 +29,10 @@ Every part of a `WHERE` clause ends up in one of three places:
 | Outcome | Meaning | Engine re-checks? |
 |---|---|---|
 | **Answered by the index** | The index returns exactly the matching rows | No |
-| **Narrowed by the index** | The index returns a superset; the engine filters it | Yes |
+| **Narrowed by the index** | For documented inexact forms, the index returns candidates; the engine filters them | Yes |
 | **Evaluated by the engine** | The index is not used for this predicate | Yes |
 
-The result is always correct. What changes is how much is read.
+Exact answers and documented inexact forms are supported. Candidate handling for some non-exact expressions and collation forms is still changing upstream.
 
 | Predicate | On | Outcome |
 |---|---|---|
@@ -41,9 +42,11 @@ The result is always correct. What changes is how much is read.
 | Any of the above | Partition columns | Answered while planning, from the transaction log |
 | `=` | Tokenized text column | Narrowed by the index, then re-checked |
 | `LIKE`, functions, arithmetic, casts | Any | Evaluated by the engine |
-| `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |
+| `AND`, `OR`, `NOT` | Combinations of supported predicates | Translation of some non-exact leaves is still changing |
 
 To search inside text, use [`indexquery`](/guides/query/indexquery/) instead of `LIKE`.
+
+Non-binary-collated string comparisons and string predicates are not documented as index-supported.
 
 ## Fast data
 
@@ -69,7 +72,7 @@ Set it globally, per kind of operation, or per column:
 | `acceleration.policy.rangeFilter`, `.nullFilter`, `.aggregation` | One kind of operation |
 | `acceleration.column.<column>.policy` | One column |
 
-The most specific setting wins. Aggregation has a stricter default than filters; see [aggregates](/guides/query/aggregates/). Defaults are in the [configuration reference](/reference/configuration/).
+The most specific setting wins. See [aggregates](/guides/query/aggregates/) for the aggregation policy and the [configuration reference](/reference/configuration/) for generated key details.
 
 Predicates the index was never going to answer, such as `LIKE` or a function call, are evaluated by the engine without a warning.
 

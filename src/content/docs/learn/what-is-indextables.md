@@ -3,8 +3,8 @@ title: What is IndexTables?
 description: The idea in plain words. What an index is, why scans are slow, and where IndexTables fits.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: f34083efd4f4
+  reviewed: 3a81288
+  fingerprint: 30a5e1c01746
   class: authored
   cites: [SPARK-RD-IQ, SPARK-SYNC-CMD]
 ---

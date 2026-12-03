@@ -3,8 +3,8 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: 52aeecd581ba
+  reviewed: 3a81288
+  fingerprint: 3b1c255bdb0f
   class: derived
   cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
@@ -41,20 +41,20 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | Area | 0.5.x | Now |
 |---|---|---|
 | **Fast mode** | Limited every partition reader, including the input to writes, caches and aggregates | Limits only rows returned to a client. Inputs to other computations are always complete |
-| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Refused by default with an error naming the fix; allow with `acceleration.policy.aggregation` |
+| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Refused unless `acceleration.policy.aggregation` allows fallback |
 | **`indexquery` that cannot reach the index** | Could evaluate to true and return every row | Fails with an error |
 | **All-columns search over a join** | Returned every row | Fails at analysis and suggests a subquery |
-| **Malformed settings** | Warned and used the default | Fail before the operation runs |
+| **Malformed settings** | Warned and used fallback behavior | Fail before the operation runs |
 | **Bucket-function arguments** | Non-literal bounds read as unbounded; extra arguments ignored | Fail at analysis |
 | **Iceberg row-level deletes in companions** | Not applied | Honoured; no deleted row is returned |
 | **`NULL` in filters** | Two-valued shortcuts in places | SQL three-valued logic throughout |
-| **Transaction-log caching** | Cached for a period by default | A read sees new commits immediately unless staleness is configured |
+| **Transaction-log caching** | Cached for a period | Cache and freshness behavior is changing; see the [availability matrix](/reference/availability/) |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |
 
 ## Settings
 
-Keys are resolved once per operation, in one order everywhere: operation options, then table properties in the log, then the session, then the Hadoop configuration. Keys are case-insensitive.
+Configuration keys have different scopes. Session-scoped keys resolve from the operation's sources; catalog-scoped and process-scoped keys do not use the same per-operation precedence. Check the [configuration reference](/reference/configuration/) for each key's scope and source rather than assuming every key is an operation option.
 
 | 0.5.x key | Now |
 |---|---|
@@ -90,6 +90,8 @@ During a migration, some clusters may still run 0.5.5.
 - **Delta companions built by 0.5.x** over a source with deletion vectors are refused on read until a sync records them.
 - **Variant columns** written by the new version on Spark 4.2 cannot be read by 0.5.5.
 - **Tables by name**: 0.5.5 on Spark 3.5 cannot read catalog entries by name. Keep reading by path there.
+
+Companion splits indexed with `text_and_string` are readable only by this implementation. Released 0.5.5 rejects the mode when building and fails loudly when reading such a companion; it never returns wrong rows. Zstandard-compressed FileEntry manifests remain readable by 0.5.5. Creating a read-time-delete companion with protocol 5/5 before its first add is still open under `CORE-TF-PROT-430`.
 
 ## A migration path
 

@@ -3,8 +3,8 @@ title: Install
 description: Artifacts, supported Spark versions, platforms and how to build from source.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: 8b1f1202e5e8
+  reviewed: 3a81288
+  fingerprint: 2ba7416d6b0f
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP]
 engine: [spark, datafusion]
@@ -16,7 +16,7 @@ IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source unti
 
 | Spark | Scala | Artifact (`io.indextables`) | Maven profile |
 |---|---|---|---|
-| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` (default) |
+| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` |
 | 4.2.0 | 2.13 | `indextables-spark-4.2_2.13` | `spark-4.x` |
 
 These are the versions the build is pinned to and tested with. They are not a promise of compatibility with every Spark 4 release.

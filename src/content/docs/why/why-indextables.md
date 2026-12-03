@@ -3,8 +3,8 @@ title: Why IndexTables
 description: The problem it solves, how it differs from scanning a lakehouse table or running a search cluster, and when not to use it.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: 1f3355b5823e
+  reviewed: 3a81288
+  fingerprint: 7661dc3c9f29
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, CORE-STO-OP]
 engine: [spark, datafusion]

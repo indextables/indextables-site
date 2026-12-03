@@ -12,6 +12,7 @@
   rows:
     - { feature: IndexQuery full-text search, engine: [spark, datafusion], cites: [SPARK-RD-IQ, CORE-QRY-IQ, DF-AD-IQ], link: /guides/query/indexquery/ }
     - { feature: 'Exact match, range and null filters', engine: [spark, datafusion], cites: [SPARK-RD-FLT, CORE-QRY-CMP, DF-AD-PUSH], link: /guides/query/filters/ }
+    - { feature: Native source filter for companion reads, engine: [spark], cites: [CORE-SFLT], link: /guides/query/filters/ }
     - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
     - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/ }
@@ -24,10 +25,13 @@
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
+    - { feature: Dual writes to Delta and Iceberg, engine: [spark], cites: [SPARK-DW], link: /guides/companions/overview/ }
+    - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], link: /guides/companions/overview/ }
 - area: Catalogs
   rows:
     - { feature: Tables by name in the session catalog, engine: [spark], cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-DDL, SPARK-CAT-WR], link: /guides/catalogs/tables-by-name/ }
     - { feature: Companion lookup catalog, engine: [spark], cites: [SPARK-OPS-CAT], link: /guides/catalogs/companion-lookup/ }
+    - { feature: 'Companion links (LINK / UNLINK)', engine: [spark], cites: [SPARK-OPS-LINK, CORE-CAT-LINK], link: /guides/catalogs/companion-links/ }
     - { feature: CREATE EXTERNAL TABLE, engine: [datafusion], cites: [DF-AD-FAC], link: /guides/catalogs/datafusion/ }
     - { feature: Read-only catalog provider, engine: [datafusion], cites: [DF-AD-CAT], link: /guides/catalogs/datafusion/, note: Entry source supplied by the embedder }
 - area: Storage and credentials

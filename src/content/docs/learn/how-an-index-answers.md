@@ -2,9 +2,10 @@
 title: How an index answers a question
 description: What happens between your query and the answer, without the jargon.
 sidebar: { order: 2 }
+status: changing
 lid:
-  reviewed: a865437
-  fingerprint: 57ccca3fb62c
+  reviewed: 3a81288
+  fingerprint: ed42d5e1694b
   class: derived
   cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK]
 ---
@@ -15,7 +16,7 @@ lid:
 
 **Splits.** The index is stored as many files called *splits*. Each split covers a batch of rows and holds everything needed to search them. A split is never changed after it is written.
 
-**The transaction log.** A small set of files that lists which splits currently make up the table. Adding data adds splits to the list; nothing is edited in place. Readers see one consistent version of the list for the whole query.
+**The transaction log.** A small set of files that lists which splits currently make up the table. Adding data adds splits to the list; nothing is edited in place. The selected log state determines which splits a query considers.
 
 **Your query engine.** Spark or DataFusion. It decides which splits to look at and combines the results.
 
@@ -42,9 +43,9 @@ To find a word inside a sentence, the index must store the sentence as separate 
 
 You choose per column when you write the table. See [field types](/guides/tables/field-types/).
 
-## Why the second query is faster than the first
+## Caches
 
-Splits live in cloud storage, which is slow to reach compared with local disk. The first time a split is used, the parts that were needed are kept on the machine's local disk. Later queries reuse them. You can also fill this cache ahead of time, which is called *prewarming*.
+IndexTables has several cache tiers. Their placement, ownership and sizing are changing upstream; prewarming can request cache fills before queries use the selected components. See [caches and prewarm](/guides/operations/caches-and-prewarm/).
 
 ## Where next
 

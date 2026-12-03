@@ -2,9 +2,10 @@
 title: Search text with IndexQuery
 description: The indexquery operator and its query syntax, with terms, phrases, wildcards, ranges and boolean logic.
 sidebar: { order: 1 }
+status: changing
 lid:
-  reviewed: a865437
-  fingerprint: b0185d878d0d
+  reviewed: 3a81288
+  fingerprint: 877a83b54dd2
   class: derived
   cites: [SPARK-RD-IQ, CORE-QRY-IQ, CORE-QRY-IQV, DF-AD-IQ]
   docs: [spark/read/read-design.md#IndexQuery in Spark]
@@ -58,7 +59,7 @@ The query must be a string literal. Spark also registers function forms such as 
 
 ## Query syntax
 
-Several words with no operator must all match: **AND is the default**.
+Several words with no operator are combined with **AND**.
 
 | Syntax | Matches | Example |
 |---|---|---|
@@ -70,7 +71,7 @@ Several words with no operator must all match: **AND is the default**.
 | `"a b"` | The exact phrase | `"connection refused"` |
 | `"a b"~2` | The phrase with up to two words between or out of place | `"connection refused"~2` |
 | `'a b'` | Every word, in any order | `'refused connection'` |
-| `"a b"*` | A phrase whose last word is a prefix | `"connection ref"*` |
+| `"a b"*` | Exact phrase-prefix matching (planned) | `"connection ref"*` |
 | `wor*`, `w?rd` | Wildcards on whole terms: `*` any run of characters, `?` one character | `time*` |
 | `field:/re/` | A regular expression over the field's terms | `host:/web-[0-9]+/` |
 | `field:[a TO b]`, `field:{a TO b}` | A range, `[ ]` inclusive and `{ }` exclusive; `*` is an open bound | `status:[500 TO 599]` |

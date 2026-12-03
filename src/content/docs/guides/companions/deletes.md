@@ -3,8 +3,8 @@ title: Row-level deletes
 description: How Delta deletion vectors and Iceberg position deletes, equality deletes and deletion vectors are honoured, at read time or at build time.
 sidebar: { order: 6 }
 lid:
-  reviewed: a865437
-  fingerprint: 1e2f74d3e511
+  reviewed: 3a81288
+  fingerprint: 322bbf52c9a8
   class: derived
   cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL]
   docs: [spark/companion-sync/companion-sync-design.md#Source deletes]

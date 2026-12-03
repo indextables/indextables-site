@@ -3,8 +3,8 @@ title: Keep a companion in sync
 description: Incremental sync, the watermark, scheduled and streaming runs, and what happens when a sync is interrupted.
 sidebar: { order: 5 }
 lid:
-  reviewed: a865437
-  fingerprint: bc8e41c620b3
+  reviewed: 3a81288
+  fingerprint: faea6150ec6d
   class: derived
   cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN]
   docs: [spark/companion-sync/companion-sync-design.md#Watermark, spark/companion-sync/companion-sync-design.md#Streaming]
