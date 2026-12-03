@@ -35,75 +35,113 @@ const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace
 const code = (s) => '`' + s + '`';
 
 // ---- configuration reference -------------------------------------------------
-// @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003
-const REGISTRY = 'spark/src/main/scala/io/indextables/spark/config/KeyRegistry.scala';
-const GROUPS = {
-  credentialsAndStorage: 'Credentials and storage', read: 'Reads and prewarm', writeAndIndexing: 'Writes and indexing',
-  maintenance: 'Maintenance', companionSync: 'Companion sync', companionSlice14: 'Companion sources',
-  nativeBoundary: 'Native library and memory', observability: 'Observability', transactionLog: 'Transaction log', cache: 'Caches',
-};
-export function parseRegistry(src) {
-  const keys = [];
-  const groupAt = [...src.matchAll(/private (?:val|def) (\w+): Seq\[KeySpec\]/g)].map((m) => ({ name: m[1], at: m.index }));
-  const groupOf = (i) => groupAt.filter((g) => g.at < i).pop()?.name;
-  for (const m of src.matchAll(/\b(k|fam)\(\s*(s?"[^"]*"(?:\s*\+\s*\w+)?)\s*,\s*/g)) {
-    const group = groupOf(m.index);
-    if (!GROUPS[group]) continue;
-    // read the balanced argument list
-    let i = m.index + m[1].length + 1, depth = 1, inStr = false;
-    for (; i < src.length && depth; i++) {
-      const c = src[i];
-      if (c === '"' && src[i - 1] !== '\\') inStr = !inStr;
-      else if (!inStr && c === '(') depth++;
-      else if (!inStr && c === ')') depth--;
+const REGISTRY = 'docs/reference/config-registry.json';
+// @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004
+export function readRegistry(json) {
+  const shapeChanged = () => new Error("configuration registry export's shape changed; expected format 1 and at least 100 key or family entries");
+  if (json?.format !== 1 || typeof json.prefix !== 'string' || !json.prefix || !Array.isArray(json.keys)) throw shapeChanged();
+
+  const entries = json.keys.filter((entry) => entry?.kind === 'key' || entry?.kind === 'family');
+  if (entries.length < 100) throw shapeChanged();
+
+  const relative = (name) => name.startsWith(json.prefix) ? name.slice(json.prefix.length) : name;
+  const scopeNote = (entry) => {
+    if (entry.scope === 'catalog') {
+      return 'Catalog-scoped: read by spark/catalog at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources';
     }
-    const args = src.slice(m.index + m[1].length + 1, i - 1);
-    const tail = src.slice(i, i + 80);
-    let name = m[2].replace(/^s?"/, '').replace(/"\s*\+\s*\w+$/, '<name>').replace(/"$/, '').replace(/\$\{?\w+\}?/g, '<name>');
-    const rest = args.slice(m[2].length).replace(/^\s*,\s*/, '');
-    const type = rest.match(/^(Enum\(Seq\(([^)]*)\)\)|\w+)/);
-    const enumVals = type?.[2]?.match(/"[^"]*"/g)?.map((s) => s.slice(1, -1));
-    const def = rest.match(/Some\("([^"]*)"\)/);
-    const aliases = rest.match(/aliases = Seq\(([^)]*)\)/)?.[1].match(/"[^"]*"/g)?.map((s) => s.slice(1, -1)) ?? [];
-    const bound = (k) => { const b = rest.match(new RegExp(`${k} = (One|Zero|MaxInt|Some\\(BigDecimal\\(([^)]*)\\)\\))`)); return b ? (b[1] === 'One' ? '1' : b[1] === 'Zero' ? '0' : b[1] === 'MaxInt' ? '2147483647' : b[2]) : null; };
-    keys.push({
-      group, name, family: m[1] === 'fam',
-      type: enumVals ? enumVals.join(' \\| ') : type?.[1] === 'Policy' ? 'fallback \\| warn \\| refuse' : type?.[1] ?? '',
-      default: def?.[1] ?? null, aliases, min: bound('min'), max: bound('max'),
-      exclusive: /^\s*\.copy\(minExclusive = true/.test(tail),
-      process: /processScoped = true/.test(rest),
-    });
-  }
+    if (entry.scope !== 'process') return '';
+    const change = {
+      fails: 'a later differing value fails',
+      warns: 'a later differing value is ignored with a warning',
+    }[entry.processKind];
+    const source = {
+      firstOperation: 'the first operation that creates the object',
+      sparkConf: "that JVM's SparkConf at library load",
+    }[entry.processSource];
+    if (!change || !source) throw shapeChanged();
+    return `Process-scoped: ${change}; the value comes from ${source}`;
+  };
+  const normalize = (entry) => {
+    if (!entry || typeof entry.name !== 'string' || !['key', 'family', 'noOp', 'streamReadOption'].includes(entry.kind)) {
+      throw shapeChanged();
+    }
+    return {
+      name: `${relative(entry.name)}${entry.kind === 'family' ? '*' : ''}`,
+      kind: entry.kind,
+      type: entry.type,
+      values: Array.isArray(entry.values) ? entry.values : [],
+      default: entry.default ?? null,
+      defaultDescription: entry.defaultDescription ?? '',
+      aliases: Array.isArray(entry.aliases) ? entry.aliases.map(relative) : [],
+      min: entry.min ?? null,
+      max: entry.max ?? null,
+      minExclusive: entry.minExclusive === true,
+      scopeNote: scopeNote(entry),
+    };
+  };
+
+  const sections = [];
+  const sectionByName = new Map();
   const noops = [];
-  const nb = src.match(/private val noOps[\s\S]*?(?=\n  private val CredentialReason)/)?.[0] ?? '';
-  for (const s of nb.matchAll(/s?"([^"]+)"/g)) noops.push(s[1].replace(/\$\{?\w+\}?/g, '<name>'));
-  return { keys, noops };
+  const streamOptions = [];
+  for (const entry of json.keys) {
+    const key = normalize(entry);
+    if (entry.kind === 'noOp') {
+      noops.push(key.name);
+    } else if (entry.kind === 'streamReadOption') {
+      streamOptions.push(key);
+    } else {
+      if (typeof entry.section !== 'string' || !entry.section) throw shapeChanged();
+      let section = sectionByName.get(entry.section);
+      if (!section) {
+        section = { label: entry.section, keys: [] };
+        sections.push(section);
+        sectionByName.set(entry.section, section);
+      }
+      section.keys.push(key);
+    }
+  }
+  return { sections, noops, streamOptions, entryCount: json.keys.length };
 }
-const UNITS = { Size: 'size', DurationMs: 'ms', DurationSeconds: 'seconds', DurationHours: 'hours', Bool: 'boolean', Str: 'string', Int: 'integer', Long: 'integer', Double: 'number', ListOf: 'list', AutoOrInt: 'auto or integer' };
+const CONFIG_TYPES = {
+  size: 'size', int: 'integer', bool: 'boolean', enum: 'enum', string: 'string', ms: 'ms',
+  list: 'list', double: 'number', seconds: 'seconds', hours: 'hours', intOrAuto: 'auto or integer', long: 'integer',
+};
+
 {
-  const { keys, noops } = parseRegistry(readFileSync(join(dir, REGISTRY), 'utf8'));
-  if (keys.length < 100) throw new Error(`only ${keys.length} keys parsed from the registry; its shape has changed`);
-  let body = `Every configuration key the Spark binding accepts, read from the [key registry](${blob(REGISTRY)}) at upstream commit \`${short}\`. Defaults and keys are still changing upstream, so this page is regenerated on every sync and is the only place the site states a default.\n\n`;
-  body += `Keys are case-insensitive and are shown relative to \`spark.indextables.\`. An option on the operation overrides a table property in the log, then the session configuration, then \`spark.indextables.*\` in the Hadoop configuration. Credentials and credential-steering keys cannot be table properties.\n\n`;
-  body += `**Process-scoped** keys are read once per JVM, from the Spark configuration at start-up; a later different value is ignored with a warning. A key with no default shown is unset unless you set it.\n\n`;
-  for (const [g, label] of Object.entries(GROUPS)) {
-    const rows = keys.filter((k) => k.group === g);
-    if (!rows.length) continue;
-    body += `## ${label}\n\n| Key | Type | Default | Notes |\n|---|---|---|---|\n`;
-    for (const k of rows) {
+  // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004
+  const { sections, noops, streamOptions, entryCount } = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  const keyCount = sections.reduce((count, section) => count + section.keys.length, 0);
+  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This generated page is the only place the site states configuration defaults.\n\n`;
+  body += `Configuration keys are case-insensitive and are shown relative to \`spark.indextables.\`. Session-scoped keys are resolved for each operation from that operation's sources in precedence order, so operation, session and table values can differ. Credentials and credential-steering keys cannot be table properties.\n\n`;
+  body += `Process-scoped settings have one value per JVM. Each process-scoped entry states whether a later differing value fails or is ignored with a warning, and whether the value comes from the first operation that creates the object or that JVM's \`SparkConf\` at library load. Catalog-scoped settings are read by \`spark/catalog\` at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources.\n\n`;
+  for (const section of sections) {
+    body += `## ${section.label}\n\n| Key | Type | Default | Notes |\n|---|---|---|---|\n`;
+    for (const k of section.keys) {
       const notes = [];
-      if (k.family) notes.push('Prefix: every key under it');
-      if (k.min !== null || k.max !== null) notes.push(`${k.min !== null ? `${k.exclusive ? '>' : '≥'} ${k.min}` : ''}${k.min !== null && k.max !== null ? ', ' : ''}${k.max !== null ? `≤ ${k.max}` : ''}`);
-      if (k.process) notes.push('Process-scoped');
+      if (k.kind === 'family') notes.push('Prefix: every key under it');
+      if (k.min !== null || k.max !== null) notes.push(`${k.min !== null ? `${k.minExclusive ? '>' : '≥'} ${k.min}` : ''}${k.min !== null && k.max !== null ? ', ' : ''}${k.max !== null ? `≤ ${k.max}` : ''}`);
+      if (k.values.length) notes.push(`Values: ${k.values.join(', ')}`);
       if (k.aliases.length) notes.push(`Also ${k.aliases.map(code).join(', ')}`);
-      body += `| ${code(k.name + (k.family ? '*' : ''))} | ${UNITS[k.type] ?? k.type} | ${k.default === null ? '' : code(k.default)} | ${esc(notes.join('. '))} |\n`;
+      if (k.scopeNote) notes.push(k.scopeNote);
+      if (k.defaultDescription && k.defaultDescription !== k.default) notes.push(`Default description: ${k.defaultDescription}`);
+      body += `| ${code(k.name)} | ${CONFIG_TYPES[k.type] ?? k.type} | ${k.default === null ? '' : code(k.default)} | ${esc(notes.join('. '))} |\n`;
     }
     body += '\n';
   }
-  body += `## Accepted and ignored\n\nThese keys from IndexTables 0.5.x are accepted so that existing jobs keep running, and have no effect.\n\n${noops.map((n) => `- ${code(n.replace(/</g, '<').replace(/>/g, '>'))}`).join('\n')}\n`;
+  body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | Type | Default | Notes |\n|---|---|---|---|\n`;
+  for (const option of streamOptions) {
+    const notes = [];
+    if (option.min !== null || option.max !== null) notes.push(`${option.min !== null ? `${option.minExclusive ? '>' : '≥'} ${option.min}` : ''}${option.min !== null && option.max !== null ? ', ' : ''}${option.max !== null ? `≤ ${option.max}` : ''}`);
+    if (option.values.length) notes.push(`Values: ${option.values.join(', ')}`);
+    if (option.aliases.length) notes.push(`Also ${option.aliases.map(code).join(', ')}`);
+    if (option.defaultDescription && option.defaultDescription !== option.default) notes.push(`Default description: ${option.defaultDescription}`);
+    body += `| ${code(option.name)} | ${CONFIG_TYPES[option.type] ?? option.type} | ${option.default === null ? '' : code(option.default)} | ${esc(notes.join('. '))} |\n`;
+  }
+  body += `\n## Accepted and ignored\n\nThese no-op keys are accepted and have no effect.\n\n${noops.map((n) => `- ${code(n)}`).join('\n')}\n`;
   write('reference/configuration.mdx', {
-    title: 'Configuration reference', description: `All ${keys.length} configuration keys with types, defaults, ranges and aliases, generated from the key registry.`,
-    cites: ['SPARK-CFG-KEY', 'SPARK-CFG-SRC', 'SPARK-CFG-VAL'], extra: { engine: ['spark'] },
+    title: 'Configuration reference', description: `All ${keyCount} configuration keys and ${entryCount - keyCount} other registry entries, with types, defaults, ranges, aliases and scope notes.`,
+    cites: ['SPARK-CFG-KEY', 'SPARK-CFG-SRC', 'SPARK-CFG-VAL', 'SPARK-CFG-REG'], extra: { engine: ['spark'] },
   }, body);
 }
 
@@ -115,7 +153,7 @@ const UNITS = { Size: 'size', DurationMs: 'ms', DurationSeconds: 'seconds', Dura
   const CLS = { implemented: 'available', gap: 'planned', deferred: 'deferred', planned: 'planned' };
   const ENG = { spark: 'Spark', datafusion: 'DataFusion' };
   const cites = new Set();
-  let body = `What works today, by feature and engine. Each status is computed from the upstream requirements the row cites at commit \`${short}\`: a row is **Available** when its cited requirements are implemented, **Planned** when none is yet, and **Deferred** when all are deferred. Where a few requirements of an available feature are still open, the Limits column gives the count.\n\nIndexTables is at version \`0.1.0-SNAPSHOT\`. Performance measurements are not published yet; the benchmark grid is the remaining roadmap item.\n\n`;
+  let body = `What works today, by feature and engine. Each status is computed from the upstream requirements the row cites at commit \`${short}\`: a row is **Available** when its cited requirements are implemented, **Planned** when none is yet, and **Deferred** when all are deferred. Where a few requirements of an available feature are still open, the Limits column gives the count.\n\nIndexTables is at version \`0.1.0-SNAPSHOT\`. Performance measurements are not published yet.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {

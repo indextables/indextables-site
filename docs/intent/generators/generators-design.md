@@ -6,9 +6,9 @@ Some product facts are still moving upstream: configuration keys and defaults, a
 
 ## Configuration reference
 
-Source: `spark/src/main/scala/io/indextables/spark/config/KeyRegistry.scala`. The generator reads each `k(...)` and `fam(...)` call inside the registry's key groups and extracts the name, type, default, aliases, range and process scope. Names built by string interpolation are shown with `<name>` in place of the variable part. Keys of the no-op group are listed separately as accepted and ignored.
+Source: `docs/reference/config-registry.json` at the pinned upstream commit. The generator reads the committed export of the key registry, showing names relative to `spark.indextables.`, literal defaults and their descriptions, aliases, ranges, enum values and scope behavior. Key and family entries are grouped by the export's sections; family entries use `*` for their chosen suffix. No-op keys are listed separately as accepted and ignored. Streaming read options appear in their own section as bare option names, separate from session configuration keys.
 
-The registry is Scala source, not data, so the parse is by pattern. The generator fails when it finds fewer than 100 keys, which catches a change of shape upstream without pretending to understand it.
+The generator accepts export format 1 and requires at least 100 key or family entries. It fails when the format changes or the export contains fewer entries, rather than generating a partial reference.
 
 No other page states a default. Guides name a key and link here.
 
@@ -28,6 +28,7 @@ The generator records a hash of every page it writes in `upstream/snapshot/gener
 
 | Decision | Chosen | Rejected and why |
 |---|---|---|
+| Configuration registry source | Read the committed JSON export | Parsing the Scala registry couples the generator to source syntax that changes; the export is the upstream's tested contract (SPARK-CFG-REG-007) |
 | Commit generated pages | Yes | Generating only at build time needs upstream access in every build and hides the diff from review |
 | Availability rule | Available when any cited requirement is implemented, with open ones counted | "Planned when any is open" marks finished features as planned because of internal refinements |
 | Error catalogue | Not generated yet | Upstream error texts are spread across specs without a common form; a pattern parse would be unreliable |
