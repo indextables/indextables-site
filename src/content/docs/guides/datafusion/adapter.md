@@ -3,8 +3,8 @@ title: The DataFusion adapter
 description: What is pushed down, how scans are partitioned, listing modes, memory and metrics, and what is not there yet.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: ec89318b64d3
+  reviewed: 3a81288
+  fingerprint: 72b82dfe2de4
   class: derived
   cites: [DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
 engine: [datafusion]
@@ -84,4 +84,5 @@ Behind the feature `comet-contrib`, the crate provides the native half of a Come
 - Writes and maintenance. Use Spark.
 - Fast mode. The adapter always returns complete results.
 - `avg`, bucket and expression aggregates; sort and top-N pushdown.
+- Float filter pushdown through struct paths is still planned.
 - Ready-made catalog entry sources for Glue, Hive Metastore and Polaris.

@@ -3,8 +3,8 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: a865437
-  fingerprint: 5eadf16e28ec
+  reviewed: 3a81288
+  fingerprint: fb651e30c224
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP]
   docs: [high-level-design.md#Wire compatibility at the latest format]
@@ -61,6 +61,8 @@ The compatibility baseline is the released IndexTables 0.5.5.
 | Tables written here, read by 0.5.5 | Yes, except where a table uses a feature 0.5.5 lacks: recorded row-level deletes, Variant columns |
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
+
+Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A protocol-5/5 create for a read-time-delete companion before its first add is still open; see `CORE-TF-PROT-430` and the product requirements for current availability.
 
 ## Feature availability
 

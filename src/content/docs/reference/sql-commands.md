@@ -3,8 +3,8 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: 97cb8e72a347
+  reviewed: 3a81288
+  fingerprint: 7967dc1bb4e2
   class: derived
   cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT]
 engine: [spark]
@@ -63,9 +63,23 @@ REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
   AT LOCATION '<target root>/_transaction_log'
 ```
 
+If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
+
 See [maintenance](/guides/maintenance/overview/).
 
 ## Companions
+
+Companion links on Delta and Iceberg source tables:
+
+```text
+LINK INDEXTABLES COMPANION '<companion root>' TO <source table>
+  [NAME '<link name>'] [REGION '<region>'] [DRY RUN]
+
+UNLINK INDEXTABLES COMPANION FROM <source table>
+  [NAME '<link name>'] [REGION '<region>'] [DRY RUN]
+```
+
+See [link a source table to its companion](/guides/catalogs/companion-links/) for catalog lookup, named links and refusals.
 
 ```text
 BUILD INDEXTABLES COMPANION FOR (DELTA | PARQUET | ICEBERG) '<source>'

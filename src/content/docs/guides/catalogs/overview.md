@@ -3,8 +3,8 @@ title: Catalogs at a glance
 description: Which catalogs IndexTables works with, what each supports, and where to find a complete example.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: 2a83ad99b7a1
+  reviewed: 3a81288
+  fingerprint: 094ff66c0c56
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-UNS, SPARK-CAT-CMP, SPARK-CAT-CRED, SPARK-OPS-CAT, DF-AD-FAC, DF-AD-CAT]
 engine: [spark, datafusion]
@@ -37,6 +37,8 @@ A catalog lets you use a table by name instead of by storage path. IndexTables w
 **3. Catalogs as a source of tables to index.** A companion build names an Iceberg or Delta table in a catalog. IndexTables resolves it there, and uses the credentials the catalog issues.
 
 **4. The companion lookup catalog.** A read-only catalog that maps a source table's name to its companion, so that `SELECT … FROM idx.prod.logs.events` searches the companion of `prod.logs.events`.
+
+Use [companion link statements](/guides/catalogs/companion-links/) to set or remove the source-table properties that the lookup catalog follows.
 
 ## What a catalog entry is, and is not
 

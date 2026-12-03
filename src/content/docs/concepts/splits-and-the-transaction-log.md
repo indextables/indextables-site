@@ -3,10 +3,10 @@ title: Splits and the transaction log
 description: The files a table is made of, how commits and snapshots work, and what checkpoints are for.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: fb719d2e3732
+  reviewed: 3a81288
+  fingerprint: 7a7abb51fef4
   class: derived
-  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE]
+  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007]
 engine: [spark, datafusion]
 ---
 
@@ -53,11 +53,15 @@ For each split the log records its partition values, row count, size, and the mi
 
 A **snapshot** is the set of live splits at one version. A query takes one snapshot and uses it throughout, so it sees a consistent table even while writes land. Earlier versions remain readable until they are truncated or their files purged.
 
+A read's `transaction.cache.ttl.ms` bound can allow its latest snapshot to use cached log state; writes and maintenance request a fresh latest snapshot regardless of that bound.
+
 ## Checkpoints
 
 Replaying thousands of version files to learn the table's state would be slow. A **checkpoint** stores the full state at one version in a compact form; a reader loads the newest checkpoint and replays only the versions after it.
 
 Checkpoints are written automatically. They also allow old version files to be deleted without losing the table.
+
+If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
 ## What removes files
 

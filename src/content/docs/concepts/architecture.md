@@ -3,8 +3,8 @@ title: Architecture
 description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: f788231da163
+  reviewed: 3a81288
+  fingerprint: 7c6509e75b02
   class: derived
   cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP]
   docs: [high-level-design.md#Key Design Decisions]

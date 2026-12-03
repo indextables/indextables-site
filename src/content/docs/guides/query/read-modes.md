@@ -3,8 +3,8 @@ title: Fast and exact read modes
 description: Fast mode limits how many rows a query hands back to you. Exact mode never does. What each guarantees.
 sidebar: { order: 4 }
 lid:
-  reviewed: a865437
-  fingerprint: 0946b36c8ac8
+  reviewed: 3a81288
+  fingerprint: 9147b19c64c4
   class: derived
   cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE]
   docs: [spark/read/read-design.md#Read Modes and the Fast-Mode Cap]

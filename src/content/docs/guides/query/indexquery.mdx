@@ -3,8 +3,8 @@ title: Search text with IndexQuery
 description: The indexquery operator and its query syntax, with terms, phrases, wildcards, ranges and boolean logic.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: b0185d878d0d
+  reviewed: 3a81288
+  fingerprint: 877a83b54dd2
   class: derived
   cites: [SPARK-RD-IQ, CORE-QRY-IQ, CORE-QRY-IQV, DF-AD-IQ]
   docs: [spark/read/read-design.md#IndexQuery in Spark]
@@ -79,6 +79,8 @@ Several words with no operator must all match: **AND is the default**.
 | `field:*` | Rows where the field has a value | `user_id:*` |
 | `field.path:word` | A path inside a JSON, struct or Variant column | `payload.user.city:Lisbon` |
 | `\` | Escapes the next character | `path:\/var\/log` |
+
+Exact phrase-prefix matching—matching every completion of the last word—is planned (`CORE-QRY-IQ-011`).
 
 Parsing is strict. A query the grammar rejects is an error, never a partial or empty result.
 

@@ -3,10 +3,10 @@ title: How an index answers a question
 description: What happens between your query and the answer, without the jargon.
 sidebar: { order: 2 }
 lid:
-  reviewed: a865437
-  fingerprint: 57ccca3fb62c
+  reviewed: 3a81288
+  fingerprint: 702e76af2797
   class: derived
-  cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK]
+  cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK, CORE-LOG-CACHE, SPARK-CFG-CORE-007]
 ---
 
 <div class="forwho"><b>For</b> readers who want the mechanism, not the code.</div>
@@ -16,6 +16,8 @@ lid:
 **Splits.** The index is stored as many files called *splits*. Each split covers a batch of rows and holds everything needed to search them. A split is never changed after it is written.
 
 **The transaction log.** A small set of files that lists which splits currently make up the table. Adding data adds splits to the list; nothing is edited in place. Readers see one consistent version of the list for the whole query.
+
+A read's `transaction.cache.ttl.ms` bound can allow its latest snapshot to use cached log state; writes and maintenance request a fresh latest snapshot regardless of that bound.
 
 **Your query engine.** Spark or DataFusion. It decides which splits to look at and combines the results.
 

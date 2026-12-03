@@ -3,8 +3,8 @@ title: Partitioning and pruning
 description: How partition columns work, what gets skipped at query time, and how to choose partition columns.
 sidebar: { order: 3 }
 lid:
-  reviewed: a865437
-  fingerprint: 2138894b584a
+  reviewed: 3a81288
+  fingerprint: dffa192cd2f1
   class: derived
   cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART]
 engine: [spark, datafusion]
@@ -15,7 +15,7 @@ A query skips work at three levels, from coarsest to finest:
 | Level | What is skipped | Based on |
 |---|---|---|
 | Partition pruning | Every file of a partition that cannot match | Partition values recorded in the transaction log |
-| Data skipping | Individual files that cannot match | Per-file minimum and maximum of each column |
+| Data skipping | Individual files that cannot match | Per-file min/max bounds for supported top-level columns |
 | Index lookup | Rows that do not match, inside the remaining files | The index |
 
 The first two happen while planning, without opening any index file.
@@ -39,7 +39,7 @@ Partition columns are fixed by the first write. Changing them needs a full overw
 
 Partition columns are not stored in the index. Each file belongs to exactly one combination of partition values, recorded in the transaction log and in the file's path. You can still select and filter on them like any column.
 
-Because of that:
+This means:
 
 - A filter on a partition column costs nothing per row.
 - A partition column cannot be the target of `indexquery`.
@@ -53,7 +53,7 @@ Because of that:
 
 ## Data skipping
 
-For each file the log records the minimum and maximum of its columns. A filter such as `ts >= '2026-11-01'` skips files whose maximum is earlier. Skipping works best when files hold narrow ranges, which appending in time order gives you naturally.
+A file's table-log entry can carry minimum and maximum values for supported top-level columns. When a file carries those bounds, a filter such as `ts >= '2026-11-01'` skips files whose maximum is earlier. Skipping works best when files hold narrow ranges, which appending in time order gives you naturally.
 
 ## In DataFusion
 

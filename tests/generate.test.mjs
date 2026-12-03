@@ -2,40 +2,93 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// The parser is exercised on a registry excerpt in the upstream form.
-const SRC = `
-  private val read: Seq[KeySpec] = Seq(
-    k("read.mode", Enum(Seq("fast", "exact", "complete")), Some("fast")),
-    k("read.defaultLimit", Int, Some("250"), min = One),
-    k("s3.pathStyleAccess", Bool, Some("false"), aliases = Seq("aws.pathStyleAccess", "aws.forcePathStyle")),
-    k("read.search.maxConcurrent", Int, min = One, processScoped = true),
-    k("merge.skipSplitThreshold", Double, Some("0.45"), min = Zero, max = One).copy(minExclusive = true),
-    fam("acceleration.column.", Policy)) ++
-    Seq("region", "endpoint").map(n => k(s"companion.parquet.aws.$n", Str))
-  private val noOps: Seq[KeySpec] =
-    noop("indexing.json.mode", "bloom.filters.enabled")
-  private val CredentialReason = Some("x")
-`;
+const PREFIX = 'spark.indextables.';
+const entry = (name, kind = 'key', section = 'Read', overrides = {}) => ({
+  name: kind === 'streamReadOption' ? name : PREFIX + name,
+  kind,
+  section,
+  aliases: [],
+  type: 'string',
+  values: [],
+  min: null,
+  max: null,
+  minExclusive: false,
+  default: null,
+  defaultDescription: 'unset',
+  scope: 'session',
+  processKind: null,
+  processSource: null,
+  specs: ['SPARK-CFG-KEY'],
+  ...overrides,
+});
 
-// @spec SITE-GEN-CFG-001, SITE-GEN-CFG-003
-test('registry parse extracts name, type, default, aliases, range and scope', async () => {
+function registryFixture() {
+  const keys = [
+    entry('cache.disk.enabled', 'key', 'Caches', {
+      type: 'bool',
+      defaultDescription: 'unset (automatic when a writable local disk is available)',
+      scope: 'process',
+      processKind: 'fails',
+      processSource: 'firstOperation',
+    }),
+    entry('observability.enabled', 'key', 'Observability', {
+      type: 'bool',
+      default: 'false',
+      defaultDescription: 'false',
+      scope: 'process',
+      processKind: 'warns',
+      processSource: 'sparkConf',
+    }),
+    entry('catalog.allowedClasses', 'key', 'Catalog', {
+      type: 'list',
+      defaultDescription: 'unset (the built-in supported session catalogs only)',
+      scope: 'catalog',
+    }),
+    entry('cache.custom.', 'family', 'Caches', { type: 'enum', values: ['on', 'off'] }),
+    entry('legacy.setting', 'noOp', 'No-op keys'),
+    entry('maxFilesPerTrigger', 'streamReadOption', 'Streaming read', {
+      type: 'int',
+      default: '1000',
+      defaultDescription: '1,000 files per micro-batch',
+    }),
+  ];
+  keys[0].aliases = [PREFIX + 'cache.legacyPath'];
+  keys.push(...Array.from({ length: 96 }, (_, index) => entry(`fixture.${index}`, 'key', 'Filler')));
+  return { format: 1, prefix: PREFIX, keys };
+}
+
+async function loadRegistryReader() {
   const text = readFileSync(new URL('../scripts/generate.mjs', import.meta.url), 'utf8');
-  const fn = text.slice(text.indexOf('export function parseRegistry'), text.indexOf('const UNITS'));
-  const groups = text.slice(text.indexOf('const GROUPS = {'), text.indexOf('export function parseRegistry'));
-  const { parseRegistry } = await import('data:text/javascript,' + encodeURIComponent(groups + fn));
-  const { keys, noops } = parseRegistry(SRC);
-  const by = Object.fromEntries(keys.map((k) => [k.name, k]));
-  assert.equal(by['read.mode'].default, 'fast');
-  assert.match(by['read.mode'].type, /fast.*exact.*complete/);
-  assert.equal(by['read.defaultLimit'].min, '1');
-  assert.deepEqual(by['s3.pathStyleAccess'].aliases, ['aws.pathStyleAccess', 'aws.forcePathStyle']);
-  assert.equal(by['read.search.maxConcurrent'].process, true);
-  assert.equal(by['read.search.maxConcurrent'].default, null);
-  assert.equal(by['merge.skipSplitThreshold'].exclusive, true);
-  assert.equal(by['merge.skipSplitThreshold'].max, '1');
-  assert.equal(by['acceleration.column.'].family, true);
-  assert.ok(by['companion.parquet.aws.<name>']);
-  assert.deepEqual(noops, ['indexing.json.mode', 'bloom.filters.enabled']);
+  const start = text.indexOf('export function readRegistry');
+  assert.notEqual(start, -1, 'readRegistry export is missing');
+  const end = text.indexOf('\nconst CONFIG_TYPES', start);
+  assert.ok(end > start, 'readRegistry helper boundary is missing');
+  const source = text.slice(start, end);
+  return (await import('data:text/javascript,' + encodeURIComponent(source))).readRegistry;
+}
+
+// @spec SITE-GEN-CFG-001, SITE-GEN-CFG-003, SITE-GEN-CFG-004
+test('configuration export preserves scope notes, groups, aliases and separate entry kinds', async () => {
+  const readRegistry = await loadRegistryReader();
+  const registry = readRegistry(registryFixture());
+  const byName = Object.fromEntries(registry.sections.flatMap(({ keys }) => keys).map((key) => [key.name, key]));
+
+  assert.match(byName['cache.disk.enabled'].scopeNote, /Process-scoped.*later differing value fails.*first operation that creates the object/);
+  assert.match(byName['observability.enabled'].scopeNote, /Process-scoped.*ignored with a warning.*SparkConf at library load/);
+  assert.match(byName['catalog.allowedClasses'].scopeNote, /Catalog-scoped.*each statement.*operation options and table properties are not sources/);
+  assert.equal(byName['cache.custom.*'].kind, 'family');
+  assert.deepEqual(byName['cache.disk.enabled'].aliases, ['cache.legacyPath']);
+  assert.match(byName['cache.disk.enabled'].defaultDescription, /automatic/);
+  assert.deepEqual(registry.noops, ['legacy.setting']);
+  assert.deepEqual(registry.streamOptions.map(({ name }) => name), ['maxFilesPerTrigger']);
+});
+
+// @spec SITE-GEN-CFG-002
+test('configuration export rejects unsupported formats and too few keys', async () => {
+  const readRegistry = await loadRegistryReader();
+  const fixture = registryFixture();
+  assert.throws(() => readRegistry({ ...fixture, format: 2 }), /export.*shape changed/i);
+  assert.throws(() => readRegistry({ ...fixture, keys: fixture.keys.slice(0, 6) }), /export.*shape changed/i);
 });
 
 // @spec SITE-GEN-RUN-002, SITE-CONT-CLASS-002

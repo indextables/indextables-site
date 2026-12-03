@@ -3,10 +3,10 @@ title: Companion lookup catalog
 description: A read-only catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: a865437
-  fingerprint: 2447f2368dca
+  reviewed: 3a81288
+  fingerprint: 3930d7e24852
   class: derived
-  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP]
+  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK]
   docs: [spark/operations/operations-design.md#IndexTables catalog]
 engine: [spark]
 ---
@@ -30,7 +30,14 @@ WHERE message indexquery 'timeout';
 spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```
 
-**2. Tell the source table where its index is**, with table properties on the source.
+**2. Link the source table to the companion** with `LINK` (recommended). The link records the companion root itself and sets the relative path to `.`.
+
+```sql
+LINK INDEXTABLES COMPANION 's3://my-bucket/indexes/_indextables'
+  TO prod.logs.events;
+```
+
+To set the source properties manually instead, use `ALTER TABLE`:
 
 ```sql
 ALTER TABLE prod.logs.events SET TBLPROPERTIES (
@@ -38,7 +45,7 @@ ALTER TABLE prod.logs.events SET TBLPROPERTIES (
 );
 ```
 
-**3. Build the companion** at that root plus the relative path, which is `_indextables` unless you say otherwise.
+**3. Build the companion** at the linked root when using `LINK`; with manually set properties, build it under the index root plus the relative path.
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
@@ -76,6 +83,8 @@ The region is taken from `spark.indextables.aws.region`, then the Hadoop setting
 - **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by `catalog.cache.ttl.minutes`.
 - **It does not grant access.** The index is opened by its location with the credentials for that location, exactly as a read by path. Permission on the source table is needed to look the name up, and does not by itself allow reading the index.
 - **Commands accept its names.** `PREWARM INDEXTABLES CACHE idx.prod.logs.events` works like any other name.
+
+Create or remove the source-table properties it follows with [companion link statements](/guides/catalogs/companion-links/).
 
 ## Or register the companion directly
 

@@ -3,8 +3,8 @@ title: Maintenance overview
 description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: 7d0002188b59
+  reviewed: 3a81288
+  fingerprint: 14206ec2ed2f
   class: derived
   cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]
@@ -21,6 +21,8 @@ Tables are made of immutable files, so writing and deleting leave things behind:
 | `DROP INDEXTABLES PARTITIONS` | Remove whole partitions | To expire old data |
 | `CHECKPOINT INDEXTABLES` | Write a compact snapshot of the log | Rarely; it happens automatically |
 | `REPAIR INDEXFILES TRANSACTION LOG` | Rebuild a log that lists only files that exist | After files were lost |
+
+If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
 ## Naming the table
 

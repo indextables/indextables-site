@@ -3,8 +3,8 @@ title: Choose how columns are indexed
 description: Field kinds, indexing modes, tokenizers and field options, and how to set them when you write.
 sidebar: { order: 2 }
 lid:
-  reviewed: a865437
-  fingerprint: ca2531bc00e1
+  reviewed: 3a81288
+  fingerprint: 27cf76226abe
   class: derived
   cites: [CORE-FM-TYPE, CORE-FM-MODE, CORE-FM-TOK, CORE-FM-OPT, CORE-FM-CFG, CORE-FM-APP]
   docs: [core/field-model/field-model-design.md#Indexing modes, core/field-model/field-model-design.md#Tokenizers and token length]

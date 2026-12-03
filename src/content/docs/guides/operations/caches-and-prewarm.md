@@ -3,10 +3,10 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: a865437
-  fingerprint: cc71d04968b7
+  reviewed: 3a81288
+  fingerprint: 4cb5bf9c7301
   class: derived
-  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE]
+  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
 engine: [spark]
 ---
@@ -33,8 +33,8 @@ The disk cache is what makes repeated queries fast, so point it at fast local st
 spark.indextables.cache.disk.path=/local_disk0/indextables-cache
 ```
 
-- When neither a path nor an enablement setting is given, a writable `/local_disk0` is used automatically. Otherwise the disk cache is off until configured.
-- Executors on one machine that share a directory share one cache.
+- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor; otherwise there is no L2 cache.
+- The planned L2 slot design lets up to N processes share one root in N slots, each process holding one slot sized to one Nth of the root's cache size (`CORE-CACHE-L2-620` is open).
 - Cluster drivers hold no disk cache.
 - Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
 

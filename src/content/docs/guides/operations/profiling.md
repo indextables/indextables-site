@@ -4,14 +4,14 @@ description: The aggregate profiler, per-query traces and CPU profiles. Output c
 sidebar: { order: 3 }
 status: changing
 lid:
-  reviewed: a865437
-  fingerprint: 054702f544e0
+  reviewed: 3a81288
+  fingerprint: 3b81db319c2f
   class: derived
   cites: [SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, CORE-OBS-AGG, CORE-OBS-XPT]
 engine: [spark]
 ---
 
-IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The commands below are settled. The rows, columns and span names they report are being extended upstream, so they are not documented here yet.
+IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The commands below are settled. Query profiles include wall-time rows for the query, native work, host work, attributed time and unattributed time; `BY EXECUTOR` adds native, attributed and unattributed rows per executor. Profiles also include category rows and object-request rows, with section wall-time and share columns. Inexact attribution and request counts are marked in the returned rows.
 
 ## Aggregate profiler
 
