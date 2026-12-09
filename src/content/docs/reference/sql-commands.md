@@ -3,8 +3,8 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 7967dc1bb4e2
+  reviewed: 59220b4
+  fingerprint: 4c4ba3017233
   class: derived
   cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT]
 engine: [spark]

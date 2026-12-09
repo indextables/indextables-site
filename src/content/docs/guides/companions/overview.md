@@ -3,8 +3,8 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 5927fdee302b
+  reviewed: 59220b4
+  fingerprint: a7d31ca7defa
   class: derived
   cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP]
   docs: [spark/companion-sync/companion-sync-design.md#Grammar]
@@ -43,7 +43,7 @@ To query a companion under its source table's name, see the [companion lookup ca
 
 Use [companion link statements](/guides/catalogs/companion-links/) to connect a Delta or Iceberg source table to its companion.
 
-**Planned:** [dual writes to Delta and Iceberg](/guides/companions/dual-write/) and reading the unsynced tail are not available yet. See the [availability matrix](/reference/availability/).
+**Still being built:** [dual writes](/guides/companions/dual-write/) are limited to appends to Delta tables so far, and reading the unsynced tail is not available yet. See the [availability matrix](/reference/availability/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 

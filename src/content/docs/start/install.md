@@ -3,8 +3,8 @@ title: Install
 description: Artifacts, supported Spark versions, platforms and how to build from source.
 sidebar: { order: 3 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 2ba7416d6b0f
+  reviewed: 59220b4
+  fingerprint: dfd0de4fbce4
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP]
 engine: [spark, datafusion]

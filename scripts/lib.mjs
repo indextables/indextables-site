@@ -128,3 +128,24 @@ export function drift(oldSnap, newSnap, pageList) {
   }
   return { changed: changed.size, removed: removed.size, added: added.size, affected };
 }
+
+// @spec SITE-GEN-AVAIL-004, SITE-GEN-AVAIL-005
+export function readRoadmap(text) {
+  const line = (name) => {
+    const m = text.match(new RegExp(`^${name} slices:[ \\t]*(.*?)[ \\t]*\\.?[ \\t]*$`, 'm'));
+    if (!m) throw new Error(`implementation roadmap's shape changed; expected a "${name} slices:" line`);
+    const entries = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+    for (const e of entries) if (!/^\d+$/.test(e)) throw new Error(`implementation roadmap's "${name} slices:" line has an entry that is not a slice number: ${e}`);
+    return new Set(entries.map(Number));
+  };
+  return { completed: line('Completed'), started: line('Started') };
+}
+
+// @spec SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-004
+export function rowStatus(row, n, roadmap) {
+  if (row.force) return row.force;
+  const byMarkers = n.implemented ? 'implemented' : n.gap ? 'gap' : 'deferred';
+  if (!row.slices || byMarkers !== 'implemented') return byMarkers;
+  if (row.slices.every((s) => roadmap.completed.has(s))) return 'implemented';
+  return row.slices.some((s) => roadmap.completed.has(s) || roadmap.started.has(s)) ? 'partial' : 'gap';
+}

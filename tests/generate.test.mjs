@@ -83,6 +83,19 @@ test('configuration export preserves scope notes, groups, aliases and separate e
   assert.deepEqual(registry.streamOptions.map(({ name }) => name), ['maxFilesPerTrigger']);
 });
 
+// @spec SITE-GEN-CFG-005
+test('process-scoped notes cover every process kind and reject an unknown one', async () => {
+  const readRegistry = await loadRegistryReader();
+  const withKind = (processKind) => {
+    const fixture = registryFixture();
+    fixture.keys.push(entry('native.allocator.backgroundThreads', 'key', 'Native', { scope: 'process', processKind, processSource: 'sparkConf' }));
+    return fixture;
+  };
+  const key = readRegistry(withKind('ignores')).sections.flatMap(({ keys }) => keys).find(({ name }) => name === 'native.allocator.backgroundThreads');
+  assert.match(key.scopeNote, /Process-scoped.*ignored without a check.*SparkConf at library load/);
+  assert.throws(() => readRegistry(withKind('other')), /export.*shape changed/i);
+});
+
 // @spec SITE-GEN-CFG-002
 test('configuration export rejects unsupported formats and too few keys', async () => {
   const readRegistry = await loadRegistryReader();
@@ -99,4 +112,24 @@ test('committed generated pages carry the generator comment and the pinned commi
     assert.match(t, /class: generated/);
     assert.ok(t.includes(`@${lock.slice(0, 7)}. Do not edit.`), p);
   }
+});
+
+// @spec SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-004, SITE-GEN-AVAIL-005
+test('a row naming slices is Available only when all are completed, Partial when one is started', async () => {
+  const { readRoadmap, rowStatus } = await import('../scripts/lib.mjs');
+  const roadmap = readRoadmap('# Roadmap\n\nCompleted slices: 0, 1, 54\n\nStarted slices: 55, 61\n');
+  assert.deepEqual([...roadmap.completed], [0, 1, 54]);
+  const some = { implemented: 3, gap: 5, deferred: 0 }, none = { implemented: 0, gap: 5, deferred: 0 };
+  assert.equal(rowStatus({}, some, roadmap), 'implemented');
+  assert.equal(rowStatus({ slices: [1, 54] }, some, roadmap), 'implemented');
+  assert.equal(rowStatus({ slices: [55, 56] }, some, roadmap), 'partial');
+  assert.equal(rowStatus({ slices: [54, 56] }, some, roadmap), 'partial');
+  assert.equal(rowStatus({ slices: [56] }, some, roadmap), 'gap');
+  assert.equal(rowStatus({ slices: [55] }, none, roadmap), 'gap');
+  assert.equal(rowStatus({ slices: [55], force: 'planned' }, some, roadmap), 'planned');
+  assert.throws(() => readRoadmap('Completed slices: 1\n'), /Started slices/);
+  const loose = readRoadmap('Completed slices: 1, 2,.\nStarted slices:\n');
+  assert.deepEqual([...loose.completed], [1, 2]);
+  assert.equal(loose.started.size, 0);
+  assert.throws(() => readRoadmap('Completed slices: 1, two\nStarted slices: 3\n'), /not a slice number: two/);
 });

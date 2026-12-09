@@ -8,13 +8,15 @@ Some product facts are still moving upstream: configuration keys and defaults, a
 
 Source: `docs/reference/config-registry.json` at the pinned upstream commit. The generator reads the committed export of the key registry, showing names relative to `spark.indextables.`, literal defaults and their descriptions, aliases, ranges, enum values and scope behavior. Key and family entries are grouped by the export's sections; family entries use `*` for their chosen suffix. No-op keys are listed separately as accepted and ignored. Streaming read options appear in their own section as bare option names, separate from session configuration keys.
 
+A process-scoped entry's note says what a later differing value does, from the export's process kind: it fails (`fails`), is ignored with a warning (`warns`) or is ignored without a check (`ignores`), and where the value comes from. A process kind or source the generator does not know is a change of shape, not a note to leave blank.
+
 The generator accepts export format 1 and requires at least 100 key or family entries. It fails when the format changes or the export contains fewer entries, rather than generating a partial reference.
 
 No other page states a default. Guides name a key and link here.
 
 ## Availability matrix
 
-Source: `data/availability.yaml`, a list of features with engines, cited upstream prefixes, a link and an optional limit note. The status of a row comes from the markers of its cited requirements: Available when at least one is implemented, Planned when none is and at least one is an open gap, Deferred when all are deferred. Open requirements of an available feature are counted in the Limits column. A row may set `force: planned` where upstream gates a feature outside its specs (Azure and GCS writes); the note then says why.
+Source: `data/availability.yaml`, a list of features with engines, cited upstream prefixes, a link and an optional limit note. The status of a row comes from the markers of its cited requirements: Available when at least one is implemented, Planned when none is and at least one is an open gap, Deferred when all are deferred. A feature delivered by roadmap slices that are not all complete would read as finished under that rule, so a row may name its `slices`, and the generator reads the `Completed slices:` and `Started slices:` lines of upstream `docs/decisions/implementation-roadmap.md`: such a row is Available only when every named slice is completed, Partial when some requirement is implemented and at least one named slice is completed or started, and Planned otherwise. Each roadmap line is read as upstream's own `spec-check.py` reads it: a comma-separated list that may be empty and may end in a period; an entry that is not a number fails the generator. Open requirements of an available or partial feature are counted in the Limits column. A row may set `force: planned` where upstream gates a feature outside its specs (Azure and GCS writes); the note then says why.
 
 ## Specification browser
 

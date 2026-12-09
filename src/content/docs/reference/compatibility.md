@@ -3,8 +3,8 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: 3a81288
-  fingerprint: fb651e30c224
+  reviewed: 59220b4
+  fingerprint: 1932ca2ce527
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP]
   docs: [high-level-design.md#Wire compatibility at the latest format]

@@ -3,8 +3,8 @@ title: Splits and the transaction log
 description: The files a table is made of, how commits and snapshots work, and what checkpoints are for.
 sidebar: { order: 3 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 7a7abb51fef4
+  reviewed: 59220b4
+  fingerprint: 6f82ef11ec1d
   class: derived
   cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007]
 engine: [spark, datafusion]

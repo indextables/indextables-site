@@ -3,8 +3,8 @@ title: Glossary
 description: The terms used on this site, in one or two sentences each.
 sidebar: { order: 3 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 9a9c3f45b531
+  reviewed: 59220b4
+  fingerprint: c45574d8741c
   class: derived
   cites: [CORE-SF-BUN, CORE-TF-LAYOUT, CORE-CF-MAN, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-CAT-ENT, CORE-CACHE-L2]
 ---
