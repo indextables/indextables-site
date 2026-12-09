@@ -44,7 +44,7 @@ a.spec:hover { color: var(--accent); border-color: var(--accent); }
 .spec[data-m='gap']::after { content: ' · planned'; color: var(--plan); }
 .spec[data-m='deferred']::after { content: ' · deferred'; color: var(--defer); }
 .badge-s { display: inline-block; font: 600 .68rem var(--sl-font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 0 .45em; border: 1px solid currentColor; vertical-align: middle; }
-.badge-s.available { color: var(--ok); } .badge-s.planned, .badge-s.changing { color: var(--plan); } .badge-s.deferred { color: var(--defer); }
+.badge-s.available { color: var(--ok); } .badge-s.planned, .badge-s.changing, .badge-s.partial { color: var(--plan); } .badge-s.deferred { color: var(--defer); }
 .eng { display: inline-block; font: 500 .68rem var(--sl-font-mono); border: 1px solid var(--rule); background: var(--card); color: var(--muted); padding: 0 .45em; vertical-align: middle; }
 .page-meta { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .6rem; }
 .page-meta .md { margin-left: auto; font: 500 .72rem var(--sl-font-mono); color: var(--muted); border: 1px solid var(--rule); padding: 1px 7px; text-decoration: none; background: var(--card); }

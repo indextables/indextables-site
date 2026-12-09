@@ -113,3 +113,19 @@ test('committed generated pages carry the generator comment and the pinned commi
     assert.ok(t.includes(`@${lock.slice(0, 7)}. Do not edit.`), p);
   }
 });
+
+// @spec SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-004
+test('a row naming slices is Available only when all are completed, Partial when one is started', async () => {
+  const { readRoadmap, rowStatus } = await import('../scripts/lib.mjs');
+  const roadmap = readRoadmap('# Roadmap\n\nCompleted slices: 0, 1, 54\n\nStarted slices: 55, 61\n');
+  assert.deepEqual([...roadmap.completed], [0, 1, 54]);
+  const some = { implemented: 3, gap: 5, deferred: 0 }, none = { implemented: 0, gap: 5, deferred: 0 };
+  assert.equal(rowStatus({}, some, roadmap), 'implemented');
+  assert.equal(rowStatus({ slices: [1, 54] }, some, roadmap), 'implemented');
+  assert.equal(rowStatus({ slices: [55, 56] }, some, roadmap), 'partial');
+  assert.equal(rowStatus({ slices: [54, 56] }, some, roadmap), 'partial');
+  assert.equal(rowStatus({ slices: [56] }, some, roadmap), 'gap');
+  assert.equal(rowStatus({ slices: [55] }, none, roadmap), 'gap');
+  assert.equal(rowStatus({ slices: [55], force: 'planned' }, some, roadmap), 'planned');
+  assert.throws(() => readRoadmap('Completed slices: 1\n'), /Started slices/);
+});

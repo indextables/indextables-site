@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint } from './lib.mjs';
+import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint, readRoadmap, rowStatus } from './lib.mjs';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: generate.mjs <upstream-dir>'); process.exit(2); }
@@ -37,6 +37,8 @@ const code = (s) => '`' + s + '`';
 // ---- configuration reference -------------------------------------------------
 const REGISTRY = 'docs/reference/config-registry.json';
 // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005
+const ROADMAP = 'docs/decisions/implementation-roadmap.md';
+
 export function readRegistry(json) {
   const shapeChanged = () => new Error("configuration registry export's shape changed; expected format 1 and at least 100 key or family entries");
   if (json?.format !== 1 || typeof json.prefix !== 'string' || !json.prefix || !Array.isArray(json.keys)) throw shapeChanged();
@@ -150,19 +152,20 @@ const CONFIG_TYPES = {
 // @spec SITE-GEN-AVAIL-001, SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-003
 {
   const areas = YAML.parse(readFileSync(join(ROOT, 'data/availability.yaml'), 'utf8'));
-  const LABEL = { implemented: 'Available', gap: 'Planned', deferred: 'Deferred', planned: 'Planned' };
-  const CLS = { implemented: 'available', gap: 'planned', deferred: 'deferred', planned: 'planned' };
+  const roadmap = readRoadmap(readFileSync(join(dir, ROADMAP), 'utf8'));
+  const LABEL = { implemented: 'Available', partial: 'Partial', gap: 'Planned', deferred: 'Deferred', planned: 'Planned' };
+  const CLS = { implemented: 'available', partial: 'partial', gap: 'planned', deferred: 'deferred', planned: 'planned' };
   const ENG = { spark: 'Spark', datafusion: 'DataFusion', python: 'Python' };
   const cites = new Set();
-  let body = `What works today, by feature and engine. Each status is computed from the upstream requirements the row cites at commit \`${short}\`: a row is **Available** when its cited requirements are implemented, **Planned** when none is yet, and **Deferred** when all are deferred. Where a few requirements of an available feature are still open, the Limits column gives the count.\n\nIndexTables is at version \`0.1.0-SNAPSHOT\`. Performance measurements are not published yet.\n\n`;
+  let body = `What works today, by feature and engine. Each status is computed from the upstream requirements the row cites at commit \`${short}\`: a row is **Available** when some of them are implemented, **Planned** when none is yet, and **Deferred** when all are deferred. A feature the upstream roadmap is still delivering is **Partial** until every roadmap slice that delivers it is complete. Where requirements of an available or partial feature are still open, the Limits column gives the count.\n\nIndexTables is at version \`0.1.0-SNAPSHOT\`. Performance measurements are not published yet.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {
       const ids = r.cites.flatMap((c) => { const x = resolveCitation(c, snap.specs); if (!x.length) throw new Error(`availability: ${c} resolves to nothing`); cites.add(c); return x; });
       const n = { implemented: 0, gap: 0, deferred: 0 };
       for (const id of ids) n[snap.specs[id].m]++;
-      const st = r.force ?? (n.implemented ? 'implemented' : n.gap ? 'gap' : 'deferred');
-      const open = n.gap && st === 'implemented' ? `${n.gap} of ${ids.length} requirements open` : '';
+      const st = rowStatus(r, n, roadmap);
+      const open = n.gap && (st === 'implemented' || st === 'partial') ? `${n.gap} of ${ids.length} requirements open` : '';
       r.note = [r.note, open].filter(Boolean).join('; ');
       body += `| [${esc(r.feature)}](${r.link}) | ${r.engine.map((e) => ENG[e]).join(', ')} | <span class="badge-s ${CLS[st]}">${LABEL[st]}</span> | ${esc(r.note ?? '')} | ${r.cites.map(code).join(' ')} |\n`;
     }

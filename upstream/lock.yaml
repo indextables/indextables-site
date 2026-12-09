@@ -1,9 +1,7 @@
 # The upstream commit every page of this site is checked against.
 upstream:
   repo: indextables/indextables
-  commit: 59220b4166d80a02ff24677397961eb2375c3403
+  commit: ec98522349c9b0d3c504e080a28710a14028cb3d
   pinned_at: 2026-12-09
   lid_version: 1.4.0
   channel: next
-  # Upstream IDs carried by two requirement lines at this commit. Remove an ID when upstream renumbers it.
-  known_duplicates: [CORE-CACHE-MEM-018]

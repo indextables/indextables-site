@@ -1,4 +1,4 @@
-{"commit":"59220b4166d80a02ff24677397961eb2375c3403","specs":{
+{"commit":"ec98522349c9b0d3c504e080a28710a14028cb3d","specs":{
 "BENCH-ALLOC-MAN-001":{"m":"implemented","h":"773ee485fccc","f":"docs/intent/benchmark/allocator/allocator-specs.md"},
 "BENCH-ALLOC-MAN-002":{"m":"implemented","h":"0ebe76dc4a3c","f":"docs/intent/benchmark/allocator/allocator-specs.md"},
 "BENCH-ALLOC-MAN-003":{"m":"implemented","h":"1e5c252e7cf0","f":"docs/intent/benchmark/allocator/allocator-specs.md"},
@@ -968,8 +968,9 @@
 "CORE-CACHE-MEM-015":{"m":"implemented","h":"90f458052119","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-016":{"m":"implemented","h":"1b43a9636109","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-017":{"m":"implemented","h":"993a598c3bf3","f":"docs/intent/core/cache/cache-specs.md"},
-"CORE-CACHE-MEM-018":{"m":"gap","h":"dfc20103244c","f":"docs/intent/core/cache/cache-specs.md"},
+"CORE-CACHE-MEM-269":{"m":"implemented","h":"a0d401613d96","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-268":{"m":"implemented","h":"f2e4c452aa6a","f":"docs/intent/core/cache/cache-specs.md"},
+"CORE-CACHE-MEM-018":{"m":"gap","h":"2359a8312fdd","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-019":{"m":"gap","h":"d6967f464ad6","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-020":{"m":"gap","h":"938b6a1abe8c","f":"docs/intent/core/cache/cache-specs.md"},
 "CORE-CACHE-MEM-030":{"m":"gap","h":"5caff222c295","f":"docs/intent/core/cache/cache-specs.md"},

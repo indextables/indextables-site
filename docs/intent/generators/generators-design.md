@@ -16,7 +16,7 @@ No other page states a default. Guides name a key and link here.
 
 ## Availability matrix
 
-Source: `data/availability.yaml`, a list of features with engines, cited upstream prefixes, a link and an optional limit note. The status of a row comes from the markers of its cited requirements: Available when at least one is implemented, Planned when none is and at least one is an open gap, Deferred when all are deferred. Open requirements of an available feature are counted in the Limits column. A row may set `force: planned` where upstream gates a feature outside its specs (Azure and GCS writes); the note then says why.
+Source: `data/availability.yaml`, a list of features with engines, cited upstream prefixes, a link and an optional limit note. The status of a row comes from the markers of its cited requirements: Available when at least one is implemented, Planned when none is and at least one is an open gap, Deferred when all are deferred. A feature delivered by roadmap slices that are not all complete would read as finished under that rule, so a row may name its `slices`, and the generator reads the `Completed slices:` and `Started slices:` lines of upstream `docs/decisions/implementation-roadmap.md`: such a row is Available only when every named slice is completed, Partial when some requirement is implemented and at least one named slice is completed or started, and Planned otherwise. Open requirements of an available or partial feature are counted in the Limits column. A row may set `force: planned` where upstream gates a feature outside its specs (Azure and GCS writes); the note then says why.
 
 ## Specification browser
 
