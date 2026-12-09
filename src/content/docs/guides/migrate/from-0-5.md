@@ -3,10 +3,10 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 0e5d99c531f8
+  reviewed: ec98522
+  fingerprint: 25ea7f266b4d
   class: derived
-  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
+  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-CACHE-L2-610, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark]
 ---

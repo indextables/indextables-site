@@ -129,12 +129,14 @@ export function drift(oldSnap, newSnap, pageList) {
   return { changed: changed.size, removed: removed.size, added: added.size, affected };
 }
 
-// @spec SITE-GEN-AVAIL-004
+// @spec SITE-GEN-AVAIL-004, SITE-GEN-AVAIL-005
 export function readRoadmap(text) {
   const line = (name) => {
-    const m = text.match(new RegExp(`^${name} slices: ([0-9, ]+)$`, 'm'));
+    const m = text.match(new RegExp(`^${name} slices:[ \\t]*(.*?)[ \\t]*\\.?[ \\t]*$`, 'm'));
     if (!m) throw new Error(`implementation roadmap's shape changed; expected a "${name} slices:" line`);
-    return new Set(m[1].split(',').map((s) => Number(s.trim())));
+    const entries = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+    for (const e of entries) if (!/^\d+$/.test(e)) throw new Error(`implementation roadmap's "${name} slices:" line has an entry that is not a slice number: ${e}`);
+    return new Set(entries.map(Number));
   };
   return { completed: line('Completed'), started: line('Started') };
 }

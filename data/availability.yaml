@@ -28,13 +28,13 @@
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
-    - { feature: 'Dual writes (appends to Delta)', engine: [spark], cites: [SPARK-DW], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Off by default. Iceberg, overwrites, creating and row-level statements are refused' }
+    - { feature: Dual writes, engine: [spark], cites: [SPARK-DW], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Delta appends only so far, off by default. Iceberg, creating and row-level statements are refused; Delta overwrites are deferred' }
     - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], link: /guides/companions/overview/ }
 - area: Catalogs
   rows:
     - { feature: Tables by name in the session catalog, engine: [spark], cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-DDL, SPARK-CAT-WR], link: /guides/catalogs/tables-by-name/ }
     - { feature: Companion lookup catalog, engine: [spark], cites: [SPARK-OPS-CAT], link: /guides/catalogs/companion-lookup/ }
-    - { feature: 'Companion links (LINK / UNLINK)', engine: [spark], cites: [SPARK-OPS-LINK, CORE-CAT-LINK], slices: [53], link: /guides/catalogs/companion-links/, note: The upstream slice that delivers links is still open }
+    - { feature: 'Companion links (LINK / UNLINK)', engine: [spark], cites: [SPARK-OPS-LINK, CORE-CAT-LINK], slices: [53], link: /guides/catalogs/companion-links/ }
     - { feature: CREATE EXTERNAL TABLE, engine: [datafusion], cites: [DF-AD-FAC], link: /guides/catalogs/datafusion/ }
     - { feature: Read-only catalog provider, engine: [datafusion], cites: [DF-AD-CAT], link: /guides/catalogs/datafusion/, note: Entry source supplied by the embedder }
 - area: Storage and credentials

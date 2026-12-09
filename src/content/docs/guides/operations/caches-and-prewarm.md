@@ -34,7 +34,7 @@ spark.indextables.cache.disk.path=/local_disk0/indextables-cache
 ```
 
 - **Queries need a disk cache.** An executor refuses queries and prewarms unless its disk cache is configured and started, or you turn it off with `cache.disk.enabled=false`. The error names both remedies. Writes, commits and maintenance run either way.
-- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor. Where it is not, set one of the two keys.
+- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor. Where it is not, set `cache.disk.path`, or set `cache.disk.enabled=false` to run without a disk cache.
 - Several executors on one host share one cache directory in slots: each process holds one slot, sized to its share of the directory's limit, and evicts and clears only inside it. `cache.disk.slots` sets the number of slots. If other live processes hold every slot, queries on the executor left without one are refused with an error naming the holders.
 - Cluster drivers hold no disk cache and are exempt. In local mode the driver is the process that reads, so the rule applies to it.
 - Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
@@ -78,8 +78,6 @@ Without `FOR SEGMENTS`, `TERM` and `POSTINGS` are warmed.
 On a companion, prewarm warms the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
 
 Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
-
-
 
 ### In the background
 

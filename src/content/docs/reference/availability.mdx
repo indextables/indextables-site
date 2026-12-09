@@ -115,7 +115,7 @@ IndexTables is at version `0.1.0-SNAPSHOT`. Performance measurements are not pub
 | [Streaming sync](/guides/companions/sync/) | Spark | <span class="badge-s available">Available</span> |  | `SPARK-SYNC-STRM` |
 | [Row-level deletes](/guides/companions/deletes/) | Spark | <span class="badge-s available">Available</span> |  | `SPARK-SYNC-DEL` `CORE-SRD-DEL` `CORE-CF-DEL` |
 | [Reading companions](/concepts/standalone-and-companion/) | Spark, DataFusion | <span class="badge-s available">Available</span> | 14 of 78 requirements open | `SPARK-STR-CMP` `CORE-SRCH-CMP` `DF-AD-SCAN` |
-| [Dual writes (appends to Delta)](/guides/companions/dual-write/) | Spark | <span class="badge-s partial">Partial</span> | Off by default. Iceberg, overwrites, creating and row-level statements are refused; 88 of 125 requirements open | `SPARK-DW` |
+| [Dual writes](/guides/companions/dual-write/) | Spark | <span class="badge-s partial">Partial</span> | Delta appends only so far, off by default. Iceberg, creating and row-level statements are refused; Delta overwrites are deferred; 88 of 125 requirements open | `SPARK-DW` |
 | [Reading the unsynced tail](/guides/companions/overview/) | Spark | <span class="badge-s planned">Planned</span> |  | `CORE-TAIL` |
 
 ## Catalogs
@@ -124,7 +124,7 @@ IndexTables is at version `0.1.0-SNAPSHOT`. Performance measurements are not pub
 |---|---|---|---|---|
 | [Tables by name in the session catalog](/guides/catalogs/tables-by-name/) | Spark | <span class="badge-s available">Available</span> | 4 of 106 requirements open | `SPARK-CAT-ENT` `SPARK-CAT-RES` `SPARK-CAT-DDL` `SPARK-CAT-WR` |
 | [Companion lookup catalog](/guides/catalogs/companion-lookup/) | Spark | <span class="badge-s available">Available</span> | 3 of 49 requirements open | `SPARK-OPS-CAT` |
-| [Companion links (LINK / UNLINK)](/guides/catalogs/companion-links/) | Spark | <span class="badge-s partial">Partial</span> | The upstream slice that delivers links is still open | `SPARK-OPS-LINK` `CORE-CAT-LINK` |
+| [Companion links (LINK / UNLINK)](/guides/catalogs/companion-links/) | Spark | <span class="badge-s partial">Partial</span> |  | `SPARK-OPS-LINK` `CORE-CAT-LINK` |
 | [CREATE EXTERNAL TABLE](/guides/catalogs/datafusion/) | DataFusion | <span class="badge-s available">Available</span> |  | `DF-AD-FAC` |
 | [Read-only catalog provider](/guides/catalogs/datafusion/) | DataFusion | <span class="badge-s available">Available</span> | Entry source supplied by the embedder | `DF-AD-CAT` |
 

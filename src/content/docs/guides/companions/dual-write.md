@@ -1,14 +1,14 @@
 ---
 title: Dual writes
-description: One write that adds rows to a Delta or Iceberg source table and indexes the same files in its companion. Delta appends are being built; the rest is planned.
+description: One write that adds rows to a Delta or Iceberg source table and indexes the same files in its companion. Delta appends are being built; Iceberg, creating and row-level statements are planned; Delta overwrites are deferred.
 sidebar: { order: 8 }
 status: changing
 lid:
-  reviewed: 59220b4
-  fingerprint: 218de3767db4
+  reviewed: ec98522
+  fingerprint: da24aa1505e7
   class: derived
-  cites: [SPARK-DW]
-  docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation]
+  cites: [SPARK-DW, CORE-DW-TGT]
+  docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, core/dual-commit/dual-commit-design.md#Log stores]
 engine: [spark]
 ---
 
@@ -46,7 +46,15 @@ If the companion step fails after the source commit, the rows are in the source 
 
 A dual write to a Delta table is an append. An overwrite, or a write whose input reads the table it writes, is refused: make those changes with the table's own engine and then sync the companion.
 
-A Delta commit is published by creating the version file atomically. That excludes every other writer that creates versions the same way. A table whose other writers coordinate through a log store that does not, such as one coordinated through DynamoDB, is refused, and the configuration reference lists the opt-in for a single-driver log store. The rule rests on every Delta writer of the table being configured as your session declares.
+A Delta commit is published by creating the version file atomically. That excludes every other writer that creates versions the same way, and no other. Whether the table's other Delta writers do depends on the Delta log store your session configures for the table's storage:
+
+- **The S3 log store coordinated through DynamoDB:** always refused. No setting admits it.
+- **Log-store settings that disagree with each other:** always refused.
+- **Azure (`abfs`, `abfss`, `wasb`, `wasbs`) and GCS (`gs`)** with no log store configured, Delta's default, or Delta's own store for that service: admitted.
+- **S3 (`s3`, `s3a`, `s3n`) with any other store, Delta's default included:** refused unless you set `spark.indextables.dualWrite.delta.allowSingleDriverLogStore`.
+- **Local disk, and any other storage or log-store class:** refused unless you set the same key.
+
+Setting `dualWrite.delta.allowSingleDriverLogStore` is your statement that no other writer of a kind a dual write cannot exclude writes the table at the same time. It never admits the DynamoDB store. The rule rests on every Delta writer of the table, in every deployment, being configured as your session is.
 
 A dual write checkpoints the Delta table at the table's own checkpoint interval and removes no log file. Tables whose Delta protocol or features the commit cannot write are refused; write those with their own engine and sync.
 
@@ -55,4 +63,7 @@ A dual write checkpoints the Delta table at the table's own checkpoint interval 
 - Iceberg source tables.
 - Creating a source table and its companion in one statement.
 - Row-level statements, where the source engine runs the operation and a catch-up follows.
-- Delta overwrites.
+
+## Deferred
+
+- Delta overwrites. No roadmap slice plans them yet; overwrite with the table's own engine and sync the companion.
