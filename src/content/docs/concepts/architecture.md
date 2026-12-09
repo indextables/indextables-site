@@ -3,10 +3,10 @@ title: Architecture
 description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 7c6509e75b02
+  reviewed: 59220b4
+  fingerprint: 1dbf4fb9a6a4
   class: derived
-  cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP]
+  cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ]
   docs: [high-level-design.md#Key Design Decisions]
 engine: [spark, datafusion]
 ---
@@ -48,6 +48,10 @@ Spark talks to the core through JNI. Rows cross the boundary as Arrow batches an
 ## The DataFusion adapter
 
 A Rust crate that exposes a table as a DataFusion `TableProvider`. It calls the core directly, with no JVM. Today it reads; it does not write.
+
+## The Python binding
+
+Planned, not available yet. A Python extension links the core directly, with no JVM and no DataFusion, and exposes a table to Polars as a lazy source: Polars passes projections and predicates down and receives Arrow batches. It reads a pinned snapshot of a table from a single process.
 
 ## Storage
 

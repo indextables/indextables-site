@@ -83,6 +83,19 @@ test('configuration export preserves scope notes, groups, aliases and separate e
   assert.deepEqual(registry.streamOptions.map(({ name }) => name), ['maxFilesPerTrigger']);
 });
 
+// @spec SITE-GEN-CFG-005
+test('process-scoped notes cover every process kind and reject an unknown one', async () => {
+  const readRegistry = await loadRegistryReader();
+  const withKind = (processKind) => {
+    const fixture = registryFixture();
+    fixture.keys.push(entry('native.allocator.backgroundThreads', 'key', 'Native', { scope: 'process', processKind, processSource: 'sparkConf' }));
+    return fixture;
+  };
+  const key = readRegistry(withKind('ignores')).sections.flatMap(({ keys }) => keys).find(({ name }) => name === 'native.allocator.backgroundThreads');
+  assert.match(key.scopeNote, /Process-scoped.*ignored without a check.*SparkConf at library load/);
+  assert.throws(() => readRegistry(withKind('other')), /export.*shape changed/i);
+});
+
 // @spec SITE-GEN-CFG-002
 test('configuration export rejects unsupported formats and too few keys', async () => {
   const readRegistry = await loadRegistryReader();

@@ -3,8 +3,8 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 4cb5bf9c7301
+  reviewed: 59220b4
+  fingerprint: 1a05ceb33f98
   class: derived
   cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
@@ -33,9 +33,10 @@ The disk cache is what makes repeated queries fast, so point it at fast local st
 spark.indextables.cache.disk.path=/local_disk0/indextables-cache
 ```
 
-- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor; otherwise there is no L2 cache.
-- The planned L2 slot design lets up to N processes share one root in N slots, each process holding one slot sized to one Nth of the root's cache size (`CORE-CACHE-L2-620` is open).
-- Cluster drivers hold no disk cache.
+- **Queries need a disk cache.** An executor refuses queries and prewarms unless its disk cache is configured and started, or you turn it off with `cache.disk.enabled=false`. The error names both remedies. Writes, commits and maintenance run either way.
+- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor. Where it is not, set one of the two keys.
+- Several executors on one host share one cache directory in slots: each process holds one slot, sized to its share of the directory's limit, and evicts and clears only inside it. `cache.disk.slots` sets the number of slots. If other live processes hold every slot, queries on the executor left without one are refused with an error naming the holders.
+- Cluster drivers hold no disk cache and are exempt. In local mode the driver is the process that reads, so the rule applies to it.
 - Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
 
 ## Prewarm
@@ -76,7 +77,9 @@ Without `FOR SEGMENTS`, `TERM` and `POSTINGS` are warmed.
 
 On a companion, prewarm warms the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
 
-When no disk cache applies, prewarm reports `not_applicable` instead of doing work that would be thrown away.
+Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
+
+
 
 ### In the background
 

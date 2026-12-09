@@ -13,7 +13,7 @@ if (!dir) { console.error('usage: upstream-snapshot.mjs <upstream-dir> [--repin|
 const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim();
 const head = git('rev-parse', 'HEAD');
 const lock = readLock();
-const snap = buildSnapshot(dir);
+const snap = buildSnapshot(dir, lock.known_duplicates ?? []);
 
 if (flag === '--drift') {
   const d = drift(readSnapshot(), snap, pages());

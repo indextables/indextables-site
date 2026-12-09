@@ -15,6 +15,7 @@
     - { feature: Native source filter for companion reads, engine: [spark], cites: [CORE-SFLT], link: /guides/query/filters/ }
     - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
+    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], link: /concepts/architecture/ }
     - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/ }
 - area: Companions
   rows:
@@ -25,7 +26,7 @@
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
-    - { feature: Dual writes to Delta and Iceberg, engine: [spark], cites: [SPARK-DW], link: /guides/companions/dual-write/ }
+    - { feature: 'Dual writes (appends to Delta)', engine: [spark], cites: [SPARK-DW], link: /guides/companions/dual-write/, note: 'Off by default. Iceberg, overwrites, creating and row-level statements are refused' }
     - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], link: /guides/companions/overview/ }
 - area: Catalogs
   rows:

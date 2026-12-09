@@ -3,8 +3,8 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: fe96f8c1ce7b
+  reviewed: 59220b4
+  fingerprint: 0e5d99c531f8
   class: derived
   cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
@@ -48,6 +48,7 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | **Bucket-function arguments** | Non-literal bounds read as unbounded; extra arguments ignored | Fail at analysis |
 | **Iceberg row-level deletes in companions** | Not applied | Honoured; no deleted row is returned |
 | **`NULL` in filters** | Two-valued shortcuts in places | SQL three-valued logic throughout |
+| **Disk cache** | Optional | Queries are refused on an executor with no disk cache unless `cache.disk.enabled=false`. A writable `/local_disk0` is used automatically; otherwise set `cache.disk.path` |
 | **Transaction-log caching** | Cached for a period by default | A read sees new commits immediately unless staleness is configured |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |

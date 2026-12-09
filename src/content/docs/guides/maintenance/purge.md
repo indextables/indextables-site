@@ -3,8 +3,8 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 5787af138020
+  reviewed: 59220b4
+  fingerprint: dbdc1f9e925d
   class: derived
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET]
   docs: [spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
@@ -43,7 +43,7 @@ Note the singular `INDEXTABLE`.
 ### What is safe
 
 - **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept.
-- **Recent files are kept.** A very short retention is rejected unless you disable the check with `purge.retentionCheckEnabled`. Even then, unreferenced files younger than one hour are never deleted, so the uploads of a write that is about to commit are safe.
+- **Recent files are kept.** A retention shorter than the orphan floor (`purge.orphanFloor`) is rejected unless you disable the check with `purge.retentionCheckEnabled`. Even then, unreferenced files younger than the orphan floor are never deleted, so the uploads of a write that is about to commit are safe.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 

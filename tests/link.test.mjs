@@ -34,6 +34,21 @@ test('duplicate upstream IDs fail', () => {
   assert.throws(() => buildSnapshot(upstream(SPECS + '- [x] **SPARK-RD-IQ-001**: Again.\n')), /duplicate/);
 });
 
+// @spec SITE-LINK-SNAP-004
+test('a known duplicate is one entry with the least implemented marker and a hash of every text', () => {
+  const dup = SPECS + '- [ ] **SPARK-RD-IQ-001**: Again.\n';
+  const s = buildSnapshot(upstream(dup), ['SPARK-RD-IQ-001']);
+  assert.equal(s.specs['SPARK-RD-IQ-001'].m, 'gap');
+  assert.notEqual(s.specs['SPARK-RD-IQ-001'].h, buildSnapshot(upstream(SPECS)).specs['SPARK-RD-IQ-001'].h);
+  assert.notEqual(s.specs['SPARK-RD-IQ-001'].h, buildSnapshot(upstream(dup.replace('Again', 'Changed')), ['SPARK-RD-IQ-001']).specs['SPARK-RD-IQ-001'].h);
+  assert.throws(() => buildSnapshot(upstream(dup), ['SPARK-RD-IQ-002']), /duplicate upstream spec ID SPARK-RD-IQ-001/);
+});
+
+// @spec SITE-LINK-SNAP-005
+test('a known duplicate that is no longer duplicated fails', () => {
+  assert.throws(() => buildSnapshot(upstream(SPECS), ['SPARK-RD-IQ-001']), /no longer duplicated/);
+});
+
 // @spec SITE-LINK-CITE-001, SITE-LINK-CITE-002
 test('citations resolve by ID or hyphen-bounded prefix', () => {
   const { specs } = buildSnapshot(upstream(SPECS));

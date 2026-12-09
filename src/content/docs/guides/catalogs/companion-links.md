@@ -4,8 +4,8 @@ description: Set, name, regionalize and remove the companion links on Delta and 
 sidebar: { order: 8 }
 status: available
 lid:
-  reviewed: 3a81288
-  fingerprint: ef09402a3224
+  reviewed: 59220b4
+  fingerprint: 32e51e42a594
   class: derived
   cites: [SPARK-OPS-LINK, CORE-CAT-LINK, SPARK-OPS-CAT-4901, SPARK-OPS-CAT-4902, SPARK-OPS-CAT-4903, SPARK-OPS-CAT-4904, SPARK-OPS-CAT-4905, SPARK-OPS-CAT-4908, SPARK-OPS-CAT-4909, SPARK-OPS-CAT-4910, SPARK-OPS-CAT-4911, SPARK-OPS-CAT-4912, SPARK-OPS-CAT-4913, SPARK-OPS-CAT-4914, SPARK-OPS-CAT-4916, SPARK-OPS-CAT-4917, SPARK-OPS-CAT-4918, SPARK-OPS-CAT-4919, SPARK-OPS-CAT-5001, SPARK-OPS-CAT-5002, SPARK-OPS-CAT-5003, SPARK-OPS-CAT-5004, SPARK-OPS-CAT-5005, SPARK-OPS-CAT-5006, SPARK-OPS-CAT-5008, SPARK-OPS-CAT-5009, SPARK-OPS-CAT-5010]
   docs: [high-level-design.md#Key Design Decisions, spark/operations/operations-design.md#Companion links, spark/catalog/catalog-design.md#Companion Tables and the IndexTables Catalog, core/catalog-entry/catalog-entry-design.md#Companion Links]

@@ -3,8 +3,8 @@ title: Get started with DataFusion
 description: Register an IndexTables table in a DataFusion session and search it from Rust.
 sidebar: { order: 2 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 76a93c01095b
+  reviewed: 59220b4
+  fingerprint: ebb11303e9c4
   class: derived
   cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT]
 engine: [datafusion]
@@ -19,11 +19,11 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
 1. **Add the crate.**
 
-   The crate is `indextables-datafusion`, in `native/datafusion` of the [product repository](https://github.com/indextables/indextables). It needs Rust 1.95.0 or later and exactly the DataFusion version its workspace pins.
+   The crate is `indextables-datafusion`, in `native/datafusion` of the [product repository](https://github.com/indextables/indextables). It needs Rust 1.99.0 or later and exactly the DataFusion version its workspace pins.
 
    ```toml
    [package]
-   rust-version = "1.95.0"
+   rust-version = "1.99.0"
 
    [dependencies]
    indextables-datafusion = { git = "https://github.com/indextables/indextables" }
@@ -42,11 +42,25 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
    ```rust
    use std::sync::Arc;
    use datafusion::execution::memory_pool::GreedyMemoryPool;
-   use indextables_datafusion::register_process_host;
+   use indextables_datafusion::{
+       register_process_host_with_cache, CacheConfig, L2Config, WarmupSettings,
+   };
 
    let pool = Arc::new(GreedyMemoryPool::new(2 * 1024 * 1024 * 1024));
-   let _host = register_process_host(tokio::runtime::Handle::current(), pool, None)?;
+   let cache = CacheConfig {
+       l2: L2Config::explicit("/tmp/indextables-cache").into(),
+       ..CacheConfig::default()
+   };
+   let _host = register_process_host_with_cache(
+       tokio::runtime::Handle::current(),
+       pool,
+       WarmupSettings { threads: 2, regex_compile_budget: None },
+       cache,
+       None,
+   )?;
    ```
+
+   Queries need a disk cache. Give the registration a directory on local disk, as above, or pass `CacheConfig::explicitly_disabled()` to run without one. A registration that does neither fails every scan during planning with a configuration error that names both remedies.
 
 3. **Build a session with the table factory.**
 

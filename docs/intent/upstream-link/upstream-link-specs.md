@@ -4,7 +4,9 @@
 - [x] **SITE-LINK-LOCK-002**: If the upstream checkout given to the snapshot script is not at the pinned commit and `--repin` is not given, then the script shall exit non-zero naming both commits and write nothing.
 - [x] **SITE-LINK-LOCK-003**: When the snapshot script runs with `--repin`, it shall set the lock's commit and date to the checkout's HEAD and write the snapshot for that commit.
 - [x] **SITE-LINK-SNAP-001**: The snapshot script shall record, for every requirement line in `docs/intent/**/*-specs.md` of the upstream checkout, its ID, its marker as `implemented`, `gap` or `deferred`, a 12-hex-digit SHA-256 prefix of its trimmed text, and the path of its file.
-- [x] **SITE-LINK-SNAP-002**: If two upstream requirement lines carry the same ID, then the snapshot script shall fail naming the ID.
+- [x] **SITE-LINK-SNAP-002**: If two upstream requirement lines carry the same ID, then the snapshot script shall fail naming the ID, unless the lock's `known_duplicates` lists that ID.
+- [x] **SITE-LINK-SNAP-004**: Where the lock's `known_duplicates` lists an ID that two or more upstream requirement lines carry, the snapshot script shall record one entry for it whose marker is the least implemented of the lines (`gap`, then `deferred`, then `implemented`), whose hash covers the text of every line in file order, and whose path is that of the first line.
+- [x] **SITE-LINK-SNAP-005**: If the lock's `known_duplicates` lists an ID that fewer than two upstream requirement lines carry, then the snapshot script shall fail naming the ID and stating that it must be removed from the lock.
 - [x] **SITE-LINK-SNAP-003**: The snapshot script shall record a hash of each section of second level or deeper in every upstream `*-design.md` and in `docs/high-level-design.md`, keyed by path and heading text.
 - [x] **SITE-LINK-CITE-001**: When a citation equals an upstream requirement ID, it shall resolve to that ID only.
 - [x] **SITE-LINK-CITE-002**: When a citation equals no upstream requirement ID, it shall resolve to every ID that begins with the citation followed by a hyphen.

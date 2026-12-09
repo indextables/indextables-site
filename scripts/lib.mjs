@@ -33,16 +33,28 @@ export function walk(dir, test, out = []) {
 }
 
 // @spec SITE-LINK-SNAP-001, SITE-LINK-SNAP-002, SITE-LINK-SNAP-003
-export function buildSnapshot(upstreamDir) {
+export function buildSnapshot(upstreamDir, knownDuplicates = []) {
+  const allowed = new Set(knownDuplicates);
+  const seen = new Set();
+  const texts = {};
+  const RANK = { implemented: 0, deferred: 1, gap: 2 };
   const intent = join(upstreamDir, 'docs/intent');
   const specs = {};
   for (const f of walk(intent, (p) => p.endsWith('-specs.md'))) {
     const rel = relative(upstreamDir, f);
     for (const m of readFileSync(f, 'utf8').matchAll(/^- \[(x| |D)\] \*\*([A-Z0-9-]+)\*\*: (.*)$/gm)) {
-      if (specs[m[2]]) throw new Error(`duplicate upstream spec ID ${m[2]}`);
-      specs[m[2]] = { m: MARK[m[1]], h: sha(m[3].trim()), f: rel };
+      const id = m[2], text = m[3].trim(), mark = MARK[m[1]];
+      if (!specs[id]) { specs[id] = { m: mark, h: sha(text), f: rel }; texts[id] = [text]; continue; }
+      if (!allowed.has(id)) throw new Error(`duplicate upstream spec ID ${id}`);
+      // @spec SITE-LINK-SNAP-004
+      seen.add(id);
+      texts[id].push(text);
+      specs[id].h = sha(texts[id].join('\n'));
+      if (RANK[mark] > RANK[specs[id].m]) specs[id].m = mark;
     }
   }
+  // @spec SITE-LINK-SNAP-005
+  for (const id of allowed) if (!seen.has(id)) throw new Error(`upstream spec ID ${id} is listed in known_duplicates but is no longer duplicated; remove it from the lock`);
   const sections = {};
   const designs = walk(intent, (p) => p.endsWith('-design.md'));
   designs.push(join(upstreamDir, 'docs/high-level-design.md'));

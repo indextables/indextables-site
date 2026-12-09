@@ -14,6 +14,8 @@ The snapshot is committed so that building and checking the site needs no access
 
 `scripts/upstream-snapshot.mjs <upstream-dir>` reads every `docs/intent/**/*-specs.md` and records, per requirement ID: its marker (`implemented`, `gap`, `deferred`), a 12-hex-digit SHA-256 prefix of its text, and the file it is in. It also records a hash of every `##`-or-deeper section of each `*-design.md` and of `docs/high-level-design.md`, keyed `<path under docs, without intent/>#<heading>`. Without `--repin` it refuses to run on a checkout that is not at the pinned commit.
 
+An ID names one requirement, so two requirement lines with the same ID fail the snapshot. When the upstream carries such a pair at the commit the site must pin, the lock lists the ID under `known_duplicates`. The snapshot then records one entry for it: the least implemented marker of the lines, so a page citing it is never called available on the strength of one of them, and a hash over every line's text, so a change to any of them is drift. A listed ID that is no longer duplicated fails the snapshot, which keeps the list from outliving the upstream defect.
+
 ## Citations
 
 A page cites upstream through `lid.cites` (requirement IDs or prefixes) and `lid.docs` (design-section keys). A citation resolves to the ID itself when it exists, otherwise to every ID that starts with the citation followed by a hyphen. `SPARK-RD-IQ` therefore resolves to `SPARK-RD-IQ-001…` and never to `SPARK-RD-IQV-…`.
@@ -34,4 +36,5 @@ A fingerprint mismatch at an unchanged pin means the page's citations were edite
 |---|---|---|
 | Hash length | 12 hex digits | Full hashes triple the snapshot size for no practical gain in collision safety at this scale |
 | Section fingerprints | Opt-in per page through `lid.docs` | Fingerprinting whole design files flags every page on any edit |
+| Duplicate upstream IDs | Fail, with a named exception list in the lock | Always failing blocks every sync on one upstream numbering error; always merging hides the error and lets it spread |
 | Drift output | A Markdown report on stdout | Opening pull requests from the script binds the site to one forge and one agent |
