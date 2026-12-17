@@ -4,9 +4,9 @@ description: Which SQL filters the index answers, which the engine re-checks, an
 sidebar: { order: 2 }
 lid:
   reviewed: 44c04db
-  fingerprint: 639301adbb67
+  fingerprint: e7793b59a5f5
   class: derived
-  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR]
+  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]
 engine: [spark, datafusion]
 ---
@@ -75,7 +75,14 @@ Predicates the index was never going to answer, such as `LIKE` or a function cal
 
 ## Companion tables
 
-A companion can leave columns out of the index. When the core receives a supported residual filter, it tests comparisons, `IN` and null checks on the Parquet values it retrieves. If a struct member used by a condition is missing in a file, the reader skips that condition for pruning and leaves it for the engine to check. The separate [native source filter](/reference/availability/) is planned.
+A companion can leave columns out of the index. When the core receives a supported residual filter, it tests comparisons, `IN` and null checks on the Parquet values it retrieves.
+
+A missing struct member can affect both the result columns and the filter. For example, consider a query that selects `payload` and filters on `payload.x` when an older file lacks `x`.
+
+- **Check the projected schema first.** For ordinary structs, the reader can supply null for a missing nullable member when the companion records a Parquet source or a Delta source with column mapping explicitly disabled. If the source metadata does not establish that match by name, or the missing member itself is non-nullable, the scan fails before returning rows from that file.
+- **Only if the scan can proceed**, the reader leaves a residual condition that depends on the missing member for the engine to recheck. It cannot drop rows from that file on the strength of that condition. Other independent conditions can still filter rows.
+
+The separate [native source filter](/reference/availability/) is planned.
 
 ## In DataFusion
 

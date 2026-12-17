@@ -5,9 +5,9 @@ sidebar: { order: 8 }
 status: changing
 lid:
   reviewed: 44c04db
-  fingerprint: 0dd7ae27fa64
+  fingerprint: cb060a5220fd
   class: derived
-  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP]
+  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
 engine: [spark]
 ---
@@ -31,7 +31,9 @@ Delta commits first. The companion then tries to cover that version, using the s
 |---|---|
 | `current` | The companion covers the source commit. Query it normally. |
 | `trailing` | The rows are committed to Delta. [Sync the companion](/guides/companions/sync/) to catch up. Do not repeat the append. |
-| Source commit uncertain | Check Delta's history and the data before deciding whether to retry. |
+| Source commit uncertain | Do not retry while the outcome is uncertain. Check the Delta commit log for the operation ID. |
+
+A matching `indextables.dualWrite` tag in a Delta commit’s `commitInfo` identifies the operation that committed. If it matches your operation ID, sync the companion instead of appending again. Failure to find the tag alone does not establish that the write failed.
 
 A trailing companion can accompany a successful statement. With `dualWrite.failOnTrailing=true`, Spark reports an error for that outcome. The error does not undo the Delta commit.
 
