@@ -3,10 +3,10 @@ title: Partitioning and pruning
 description: How partition columns work, what gets skipped at query time, and how to choose partition columns.
 sidebar: { order: 3 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 67078ca3b774
+  reviewed: 44c04db
+  fingerprint: 7e2c26ce665f
   class: derived
-  cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART]
+  cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART, SPARK-WR-SORT, SPARK-WR-VAL, CORE-BLD-PART, CORE-SCAN, SPARK-RD-IQ, SPARK-MNT-GEN]
 engine: [spark, datafusion]
 ---
 
@@ -35,13 +35,17 @@ LOCATION 's3://my-bucket/events';
 
 Partition columns are fixed by the first write. Changing them needs a full overwrite with `overwriteSchema=true`.
 
+## Sorting a partitioned write
+
+In sorted mode Spark orders each task's rows by the partition columns. The writer can close a partition as soon as its rows end. With optimized write disabled, that ordering needs no shuffle. Enabling `spark.indextables.write.fanout.enabled` lets a task write several partitions without requiring that order. See [configuration](/reference/configuration/).
+
 ## What partition columns are
 
 Partition columns are not stored in the index. Each file belongs to exactly one combination of partition values, recorded in the transaction log and in the file's path. You can still select and filter on them like any column.
 
 This means:
 
-- A filter on a partition column costs nothing per row.
+- The planner can eliminate entire partitions before reading rows.
 - A partition column cannot be the target of `indexquery`.
 - Maintenance commands take `WHERE` predicates on partition columns only.
 

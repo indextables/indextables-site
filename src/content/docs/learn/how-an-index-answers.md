@@ -3,10 +3,10 @@ title: How an index answers a question
 description: What happens between your query and the answer, without the jargon.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
-  fingerprint: ffc6924552ec
+  reviewed: 44c04db
+  fingerprint: 378d37dc5ee2
   class: derived
-  cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK, CORE-LOG-CACHE, SPARK-CFG-CORE-007]
+  cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-CACHE-PRE, SPARK-OPS-PRE, CORE-SRCH-CMP]
 ---
 
 <div class="forwho"><b>For</b> readers who want the mechanism, not the code.</div>
@@ -44,9 +44,9 @@ To find a word inside a sentence, the index must store the sentence as separate 
 
 You choose per column when you write the table. See [field types](/guides/tables/field-types/).
 
-## Why the second query is faster than the first
+## How queries reuse index data
 
-Splits live in cloud storage, which is slow to reach compared with local disk. The first time a split is used, the parts that were needed are kept on the machine's local disk. Later queries reuse them. You can also fill this cache ahead of time, which is called *prewarming*.
+With a disk cache, the machine that reads a split can keep the parts it used. A later query on that machine can reuse them while they remain cached. [Prewarming](/guides/operations/caches-and-prewarm/) fills the cache ahead of time.
 
 ## Where next
 

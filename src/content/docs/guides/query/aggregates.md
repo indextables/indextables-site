@@ -3,7 +3,7 @@ title: Counts, sums and grouped results
 description: Aggregates computed in the index, bucket functions for histograms, and what happens when an aggregate cannot be pushed.
 sidebar: { order: 3 }
 lid:
-  reviewed: 59220b4
+  reviewed: 44c04db
   fingerprint: a868a5e36cd1
   class: derived
   cites: [SPARK-RD-AGG, SPARK-RD-BKT, CORE-AGG-EXEC, CORE-AGG-META, CORE-AGG-BKT, CORE-AGG-CAP, SPARK-CFG-ACC, DF-AD-AGG]
@@ -57,7 +57,7 @@ A bucket is returned only when at least one row falls in it. Arguments must be l
 
 ## When an aggregate cannot be pushed
 
-An aggregate that the engine computes itself has to read every matching row, which on a large table is far slower than the index. **In Spark, such an aggregate is refused by default**, so a slow query does not go unnoticed. The error names the table, the column, the reason and the setting to change.
+When Spark computes an aggregate itself, it may need to read every matching row. Set the aggregation policy to `refuse` to catch that fallback. The error names the table, the column, the reason and the setting to change.
 
 Common reasons:
 

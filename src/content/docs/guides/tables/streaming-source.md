@@ -3,7 +3,7 @@ title: Read a table as a stream
 description: Use a standalone table as a Structured Streaming source, by path or by name.
 sidebar: { order: 5 }
 lid:
-  reviewed: a865437
+  reviewed: 44c04db
   fingerprint: 5d6114bf99f7
   class: derived
   cites: [SPARK-STR-IF, SPARK-STR-OPT, SPARK-STR-OFF, SPARK-STR-ADM, SPARK-STR-CHG, SPARK-STR-CMP, SPARK-CAT-STR]
@@ -22,7 +22,7 @@ stream = spark.readStream.table("logs.events")
 
 (stream.where("message indexquery 'error'")
   .writeStream.format("console")
-  .option("checkpointLocation", "/tmp/chk")
+  .option("checkpointLocation", "/data/stream-checkpoint")
   .start())
 ```
 

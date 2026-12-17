@@ -1,19 +1,19 @@
 ---
 title: How this site is verified
-description: Every statement about the product is tied to a tested requirement at a known commit of the product repository.
+description: Every statement about the product is tied to a requirement at a known commit of the product repository.
 sidebar: { order: 3 }
 lid:
   class: authored
 ---
 
-IndexTables is built with [Linked-Intent Development](https://github.com/jszmajda/lid). The product's behavior is written down as several thousand one-line requirements. Each requirement has an ID, tests that cite it and code that cites it.
+IndexTables is built with [Linked-Intent Development](https://github.com/jszmajda/lid). The product's behavior is written down as several thousand one-line requirements. Each requirement has an ID and a marker showing whether it is implemented, open or deferred.
 
 This site is built the same way and is linked to those requirements.
 
 ## What that means for a reader
 
 - **Each page lists what it rests on.** At the foot of a documentation page, "Verified against" shows the requirement groups the page was written from and the product commit it was checked at.
-- **Status is computed.** [Availability](/reference/availability/) is worked out from the requirements' own markers: implemented, open or deferred.
+- **Status is computed.** [Availability](/reference/availability/) combines the markers with the roadmap. A feature can be partial when work has started and some requirements are implemented. A registered setting alone does not mean the feature is ready.
 - **Moving facts are generated.** The [configuration reference](/reference/configuration/) is produced from the product's key registry. No other page states a default, so a default cannot be out of date somewhere else.
 - **Changes upstream flag pages here.** When a requirement a page cites changes, the page is listed for review before the site moves to the newer product commit.
 

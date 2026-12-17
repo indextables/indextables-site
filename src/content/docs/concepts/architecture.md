@@ -3,10 +3,10 @@ title: Architecture
 description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 1dbf4fb9a6a4
+  reviewed: 44c04db
+  fingerprint: be38a2237e8f
   class: derived
-  cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ]
+  cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ, CORE-SCAN, SPARK-RD-PLAN-7401, PY-HOST, SPARK-WR-HOOK, SPARK-OPS-TRACE, CORE-TF-PROT, SPARK-RD-MODE]
   docs: [high-level-design.md#Key Design Decisions]
 engine: [spark, datafusion]
 ---
@@ -31,7 +31,7 @@ IndexTables has three layers.
 
 The core owns everything that defines a table: the file formats, the transaction log, how a predicate becomes an index query, search, aggregation, building index files, caching and storage access. It is written in Rust on the tantivy search library and the quickwit split format.
 
-Because the core owns these, both engines read the same tables and return the same answers. A differential test harness runs the same queries through both.
+Spark and DataFusion read the same table format. See [read modes](/guides/query/read-modes/) for how each engine handles result limits.
 
 ## The Spark binding
 
@@ -44,6 +44,8 @@ A Spark DataSource V2 implementation plus a session extension. It:
 - integrates with Spark's session catalog.
 
 Spark talks to the core through JNI. Rows cross the boundary as Arrow batches and requests as protobuf messages. There is no row-by-row conversion, and native memory is reserved from Spark's own memory manager, so Spark's limits are respected.
+
+Spark scans are available. The move of scan planning into the shared core is [partially implemented](/reference/availability/).
 
 ## The DataFusion adapter
 
@@ -75,5 +77,5 @@ The core reads and writes object storage itself. It does not go through Hadoop f
 
 - **Correct before fast.** A pushed filter or aggregate must be exact, or the engine re-checks it, or the query is refused. It is never approximately right.
 - **Fail loudly.** A setting that is malformed, a statement that cannot be honoured, or an index that cannot answer a query produces an error naming the cause and the remedy.
-- **Compatible on disk.** Tables written by IndexTables 0.5.5 are readable and writable.
-- **Observable.** Every operation emits structured spans across the driver, executors and native code.
+- **Compatible on disk.** See the [compatibility limits for 0.5.5](/reference/compatibility/).
+- **Observable.** Spark can collect [traces](/guides/operations/profiling/) from the driver and executors.

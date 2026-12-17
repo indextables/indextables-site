@@ -3,10 +3,10 @@ title: Why IndexTables
 description: The problem it solves, how it differs from scanning a lakehouse table or running a search cluster, and when not to use it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: cc34c3a0137c
+  reviewed: 44c04db
+  fingerprint: ec8d5ebb8e6c
   class: authored
-  cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, CORE-STO-OP]
+  cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, CORE-STO-OP, CORE-STO-LOC, CORE-TF-CMT, CORE-LOG-SNAP, DF-AD-PROV, DF-AD-PUSH, SPARK-WR-MODE, CORE-SRCH-CMP]
 engine: [spark, datafusion]
 ---
 
@@ -63,4 +63,4 @@ The first column describes Delta, Iceberg and Parquet in general terms. Each has
 
 ## About speed
 
-This site describes *why* retrieval is fast, an index lookup instead of a scan, and does not yet quote figures for the current version. The rebuilt engine's benchmarks have not been published. The [conference talk](/why/talks/) reports measurements for IndexTables 0.5.x.
+An index lookup can skip files and rows a scan would inspect. How much work it saves depends on the query and the data. The [conference talk](/why/talks/) reports measurements for IndexTables 0.5.x.
