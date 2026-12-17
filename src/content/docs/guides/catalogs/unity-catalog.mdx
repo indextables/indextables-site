@@ -3,10 +3,10 @@ title: Unity Catalog
 description: Use Unity Catalog credentials to read and write IndexTables tables by path, and build companions over governed tables. Registration in Unity Catalog is refused.
 sidebar: { order: 5 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 91822aced9f7
+  reviewed: 44c04db
+  fingerprint: c394c4851c12
   class: derived
-  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID]
+  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906]
   docs: [spark/config-auth/config-auth-design.md#Unity Catalog credential vending]
 engine: [spark]
 ---
@@ -99,7 +99,7 @@ With the Unity Catalog provider configured and no `spark.indextables.iceberg.uri
 
 ## Query by the source table's name
 
-To search a companion as `idx.main.logs.events`, add the read-only [companion lookup catalog](/guides/catalogs/companion-lookup/).
+To search a companion as `idx.main.logs.events`, add the [companion lookup catalog](/guides/catalogs/companion-lookup/). For external Delta tables on S3-compatible storage, see the [connector version limits on changing links](/guides/catalogs/companion-links/#refusals-and-limits).
 
 ## Settings
 

@@ -3,17 +3,17 @@ title: Keep a companion in sync
 description: Incremental sync, the watermark, scheduled and streaming runs, and what happens when a sync is interrupted.
 sidebar: { order: 5 }
 lid:
-  reviewed: 3a81288
-  fingerprint: faea6150ec6d
+  reviewed: 44c04db
+  fingerprint: 37543d4bfa67
   class: derived
-  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN]
-  docs: [spark/companion-sync/companion-sync-design.md#Watermark, spark/companion-sync/companion-sync-design.md#Streaming]
+  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN, SPARK-SYNC-DEL, SPARK-SYNC-META, SPARK-SYNC-CMD, SPARK-MNT-DROP, CORE-DW-OUT]
+  docs: [spark/companion-sync/reconcile/reconcile-design.md#Watermark, spark/companion-sync/run-modes/run-modes-design.md#Streaming]
 engine: [spark]
 ---
 
-A companion reflects its source as of its last sync. Rows added to the source since then are not found through the companion until the next sync; rows deleted since then may be handled at read time, see [row-level deletes](/guides/companions/deletes/).
+Sync applies source changes to a companion. Between syncs, new rows can be missing and deleted rows can still appear. Even [read-time deletes](/guides/companions/deletes/) use information recorded by a sync. If a [dual write](/guides/companions/dual-write/) reports a trailing companion, sync it to pick up the committed rows.
 
-Syncing is the same command as building. It is safe to run as often as you like: when nothing changed it reports `no_action`.
+Run the build command again to sync. Even with no new data files, a sync can commit metadata to advance the watermark or finish a change of delete mode.
 
 ## Incremental and full
 
@@ -23,11 +23,11 @@ Syncing is the same command as building. It is safe to run as often as you like:
 | Used when | A Delta or Iceberg companion has a watermark | First build; Parquet sources; the watermark's version is gone; the gap is too large; you pass `FULL` |
 | Result | Identical | Identical |
 
-Both index new files and invalidate index files whose source files were removed. Neither re-indexes files that are already covered.
+Both index new files and invalidate index files whose source files were removed. A change to delete information can require re-indexing an existing file.
 
 ## The watermark
 
-The watermark is the Delta version or Iceberg snapshot the companion covers. It is stored in the companion's own transaction log.
+The watermark is the Delta version or Iceberg snapshot fully covered within the sync scope. It is stored in the companion's own transaction log.
 
 - It advances only in a sync's **last** commit, after every earlier commit succeeded.
 - A sync that fails leaves it where it was.

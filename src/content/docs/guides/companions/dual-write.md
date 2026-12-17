@@ -1,69 +1,54 @@
 ---
 title: Dual writes
-description: One write that adds rows to a Delta or Iceberg source table and indexes the same files in its companion. Delta appends are being built; Iceberg, creating and row-level statements are planned; Delta overwrites are deferred.
+description: Append to an existing Delta table and index the same files. Check prerequisites and recover when the companion trails.
 sidebar: { order: 8 }
 status: changing
 lid:
-  reviewed: ec98522
-  fingerprint: da24aa1505e7
+  reviewed: 44c04db
+  fingerprint: 0dd7ae27fa64
   class: derived
-  cites: [SPARK-DW, CORE-DW-TGT]
-  docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, core/dual-commit/dual-commit-design.md#Log stores]
+  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP]
+  docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
 engine: [spark]
 ---
 
-:::caution[Still being built]
-Dual writes are off unless you enable them, and only **appends to an existing Delta table** are being delivered so far. Iceberg tables, statements that create a table with its companion, and row-level statements are refused. The statement forms and settings can still change; the settings are listed under `dualWrite.*` in the [configuration reference](/reference/configuration/).
-:::
+Spark can append rows to an existing Delta table and index the same Parquet files in its companion. The two tables commit separately. **Check the source commit before retrying a failed append.** Repeating it can insert the same rows twice.
 
-A dual write is one write, asked for explicitly, that adds rows to a Delta or Iceberg source table as Parquet data files and indexes exactly those files in the table's companion. The result is an ordinary Delta or Iceberg table, readable by any engine, and a companion that is current as of the write.
+## Prepare the target
 
-Without a dual write, the source table needs its own writer and the companion needs a later sync to catch up. Between them, the companion trails the source.
+1. [Build the companion](/guides/companions/delta/) over the whole Delta table. A companion restricted by a `WHERE` clause needs a sync instead. Complete a sync with [read-time deletes](/guides/companions/deletes/) enabled. The companion must have reached reader protocol 5.
+2. Match the source schema and partitioning. Use Delta's own `ALTER TABLE` for schema changes and sync afterwards. A dual write refuses schema merging and schema replacement.
+3. Choose a target. Use the companion root, its session-catalog entry, or the source name under a [lookup catalog](/guides/catalogs/companion-lookup/) with a [link](/guides/catalogs/companion-links/) to the companion.
+4. Set `spark.indextables.dualWrite.enabled=true` in the Spark session **before loading a named target**. For a path write, you can set it on the write itself. See [configuration](/reference/configuration/) for the `dualWrite.*` settings.
 
-## What a dual write targets
+A linked name fails if the linked root holds no table. A path write to an empty root creates a **standalone table**, even if a source points there. Build the companion before writing to that path.
 
-The target is always a companion, and the source table is always the one that companion indexes. With dual writes enabled, a write reaches a companion in one of two ways:
+## What to do after an append
 
-- **By the source table's name under an IndexTables catalog.** The catalog loads the source table and follows its [companion link](/guides/catalogs/companion-links/).
-- **By the companion's own root or session-catalog entry.** The source is the one the companion records.
+Delta commits first. The companion then tries to cover that version, using the splits prepared during the write.
 
-With dual writes not enabled, a write to a companion is refused, as before, and nothing else about reads, writes or syncs changes.
+| Outcome | What to do |
+|---|---|
+| `current` | The companion covers the source commit. Query it normally. |
+| `trailing` | The rows are committed to Delta. [Sync the companion](/guides/companions/sync/) to catch up. Do not repeat the append. |
+| Source commit uncertain | Check Delta's history and the data before deciding whether to retry. |
 
-The companion must exist first. Create it with `BUILD INDEXTABLES COMPANION … AT LOCATION` before the first dual write. A write by path to a root that holds no IndexTables table creates a standalone table there, whatever a source table's link says.
+A trailing companion can accompany a successful statement. With `dualWrite.failOnTrailing=true`, Spark reports an error for that outcome. The error does not undo the Delta commit.
 
-The DataFrame must match the source table's schema. Change the schema with the source table's own `ALTER TABLE`; the next sync applies it to the companion. Replacing the source table's definition is refused, because a replaced table needs a new companion.
+## Delta requirements
 
-## Commit order
+Use an independent input. Spark refuses unknown input sources and inputs that overlap the source or companion, including a read of the same table. Use the source engine for overwrites and operations that read their own target, then sync.
 
-The two logs cannot commit as one, so the order is fixed.
+A dual write publishes a version file by atomic creation. The log-store check relies on **every Delta writer** using the configuration declared by this session.
 
-1. **The source table commits first.** IndexTables writes the commit to the table's own log itself. A companion ahead of its source would return rows the table does not have.
-2. **The companion step follows.** It brings the companion's log to that source version, as a sync would, using the splits built for the files this write produced.
+- Any `S3DynamoDBLogStore` declaration blocks the write. So do conflicting settings under the two Delta prefixes or setting both a global class and a class for the target scheme.
+- S3 and local file systems require `spark.indextables.dualWrite.delta.allowSingleDriverLogStore=true`. Use this only if you can exclude concurrent writers that could replace a version file.
+- The log-store check accepts Azure and GCS with no class, Delta's corresponding service class or its delegating store. Other combinations require the same opt-in. The [storage write restrictions](/guides/storage/azure-gcs/) still apply. The opt-in cannot enable a backend or bypass the atomic creation requirement.
 
-If the companion step fails after the source commit, the rows are in the source table, durably, and the statement says so. The companion trails, the state it is in between any two syncs, and the next dual write or a sync brings it up to date. A failure never loses or doubles a row.
+Delta tables with legacy writer versions 3 through 6 are refused, even without an explicit check constraint. On a table with writer features, `checkConstraints` and `identityColumns` also block the append. Catalog-managed or coordinated commits are unsupported. For a refused table, write with its own engine and sync.
 
-## Delta: appends only
+A dual write uses the table's `delta.checkpointInterval` for checkpoints and removes no Delta log files.
 
-A dual write to a Delta table is an append. An overwrite, or a write whose input reads the table it writes, is refused: make those changes with the table's own engine and then sync the companion.
+## Availability
 
-A Delta commit is published by creating the version file atomically. That excludes every other writer that creates versions the same way, and no other. Whether the table's other Delta writers do depends on the Delta log store your session configures for the table's storage:
-
-- **The S3 log store coordinated through DynamoDB:** always refused. No setting admits it.
-- **Log-store settings that disagree with each other:** always refused.
-- **Azure (`abfs`, `abfss`, `wasb`, `wasbs`) and GCS (`gs`)** with no log store configured, Delta's default, or Delta's own store for that service: admitted.
-- **S3 (`s3`, `s3a`, `s3n`) with any other store, Delta's default included:** refused unless you set `spark.indextables.dualWrite.delta.allowSingleDriverLogStore`.
-- **Local disk, and any other storage or log-store class:** refused unless you set the same key.
-
-Setting `dualWrite.delta.allowSingleDriverLogStore` is your statement that no other writer of a kind a dual write cannot exclude writes the table at the same time. It never admits the DynamoDB store. The rule rests on every Delta writer of the table, in every deployment, being configured as your session is.
-
-A dual write checkpoints the Delta table at the table's own checkpoint interval and removes no log file. Tables whose Delta protocol or features the commit cannot write are refused; write those with their own engine and sync.
-
-## Planned
-
-- Iceberg source tables.
-- Creating a source table and its companion in one statement.
-- Row-level statements, where the source engine runs the operation and a catch-up follows.
-
-## Deferred
-
-- Delta overwrites. No roadmap slice plans them yet; overwrite with the table's own engine and sync the companion.
+[Dual writes are partial](/reference/availability/). Iceberg, creating a source and companion together, row-level statements and optimized task sizing are planned. Delta overwrites are deferred.

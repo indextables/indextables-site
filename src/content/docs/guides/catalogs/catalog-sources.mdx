@@ -3,7 +3,7 @@ title: Catalog sources for companions
 description: Build and sync companions from Iceberg tables in REST, Glue and Hive Metastore catalogs, and from Delta tables by name, with catalog-issued credentials.
 sidebar: { order: 6 }
 lid:
-  reviewed: 59220b4
+  reviewed: 44c04db
   fingerprint: 16b7de05b75b
   class: derived
   cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE]
@@ -46,15 +46,15 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 ```python
-spark.conf.set("spark.indextables.iceberg.uri", "thrift://metastore.internal:9083")
+spark.conf.set("spark.indextables.iceberg.uri", "thrift://metastore.example.com:9083")
 ```
 Tested as far as constructing the catalog.
 </TabItem>
 <TabItem label="S3-compatible storage">
 ```python
 spark.conf.set("spark.indextables.iceberg.catalogType", "rest")
-spark.conf.set("spark.indextables.iceberg.uri", "http://catalog.internal:8181")
-spark.conf.set("spark.indextables.iceberg.s3Endpoint", "http://minio.internal:9000")
+spark.conf.set("spark.indextables.iceberg.uri", "http://catalog.example.com:8181")
+spark.conf.set("spark.indextables.iceberg.s3Endpoint", "http://minio.example.com:9000")
 spark.conf.set("spark.indextables.iceberg.s3PathStyleAccess", "true")
 ```
 ```sql

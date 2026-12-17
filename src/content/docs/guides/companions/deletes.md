@@ -3,19 +3,19 @@ title: Row-level deletes
 description: How Delta deletion vectors and Iceberg position deletes, equality deletes and deletion vectors are honoured, at read time or at build time.
 sidebar: { order: 6 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 322bbf52c9a8
+  reviewed: 44c04db
+  fingerprint: b82e3add5990
   class: derived
-  cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL]
-  docs: [spark/companion-sync/companion-sync-design.md#Source deletes]
+  cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL, SPARK-SYNC-META-1223, CORE-TF-PROT, SPARK-SYNC-DW-010, CORE-DW-TGT]
+  docs: [high-level-design.md#Wire compatibility at the latest format, spark/companion-sync/reconcile/reconcile-design.md#Source deletes]
 engine: [spark]
 ---
 
-Delta and Iceberg can delete rows without rewriting a data file, by recording which rows of the file are deleted. A companion honours those records. **No row the source has deleted is returned**, in either mode below.
+Delta and Iceberg can delete rows without rewriting a data file, by recording which rows of the file are deleted. A companion honours those records. Both modes exclude rows covered by the deletes applied at sync.
 
 ## Two modes
 
-Set by `spark.indextables.companion.deletes.readTime`. A companion keeps the mode it was first built with.
+The setting is `spark.indextables.companion.deletes.readTime`. A change of mode applies across all live splits, including those outside a sync predicate. Run the sync to completion before using the companion for dual writes.
 
 | | Read-time | Build-time |
 |---|---|---|
@@ -45,4 +45,4 @@ A delete made in the source after the last sync is not yet known to the companio
 
 ## Compatibility with 0.5.5
 
-Recording deletes raises the companion's protocol version, so that IndexTables 0.5.5, which does not understand them, refuses operations that would be wrong instead of returning deleted rows. A companion with read-time deletes off whose source has no deletes keeps the older protocol and remains fully readable by 0.5.5. Details are in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
+Read-time delete records require a newer protocol. A companion created for dual writes starts at protocol 5 for both reading and writing, even before its first split. Avoid filtered counts from 0.5.5 on companions with recorded deletes. They can include deleted rows. See [Migrate from 0.5.x](/guides/migrate/from-0-5/).

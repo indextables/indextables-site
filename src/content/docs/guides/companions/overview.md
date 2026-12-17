@@ -3,11 +3,11 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: a7d31ca7defa
+  reviewed: 44c04db
+  fingerprint: b83410840b90
   class: derived
-  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP]
-  docs: [spark/companion-sync/companion-sync-design.md#Grammar]
+  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN]
+  docs: [spark/companion-sync/statement/statement-design.md#Grammar]
 engine: [spark, datafusion]
 ---
 
@@ -43,7 +43,7 @@ To query a companion under its source table's name, see the [companion lookup ca
 
 Use [companion link statements](/guides/catalogs/companion-links/) to connect a Delta or Iceberg source table to its companion.
 
-**Still being built:** [dual writes](/guides/companions/dual-write/) are limited to appends to Delta tables so far, and reading the unsynced tail is not available yet. See the [availability matrix](/reference/availability/).
+For an existing Delta table, a [dual write](/guides/companions/dual-write/) can append rows and update the companion. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
