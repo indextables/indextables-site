@@ -99,7 +99,9 @@ Companions accept indexing modes that keep the index small when a column holds l
 
 ## What the command returns
 
-A batch build returns one row with the companion and source locations, a `status` of `success`, `no_action` or `dry_run`, the source version now covered, counts of index files created and invalidated, source files indexed, bytes read and written, and the duration.
+A batch build returns one row with the companion and source locations, a `status` of `success`, `no_action` or `dry_run`, file counts, bytes read and written, and the duration.
+
+For Delta and Iceberg, `source_version` reports the watermark after the sync. A `DRY RUN` reports the watermark the sync would reach and leaves the companion unchanged. For Parquet directories, `source_version` is null.
 
 ## The source must not change underneath
 

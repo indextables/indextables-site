@@ -5,9 +5,9 @@ sidebar: { order: 7 }
 status: changing
 lid:
   reviewed: 44c04db
-  fingerprint: 214f4650ce34
+  fingerprint: a05b4dc7a722
   class: authored
-  cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-VAL-3502, SPARK-SYNC-PLAN-3501, SPARK-SYNC-PLAN-3504, SPARK-SYNC-DIFF-3501, SPARK-SYNC-META-3501, SPARK-CAT-DDL-021, SPARK-WR-SORT, CORE-LOG-CLU]
+  cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-VAL-3502, SPARK-SYNC-PLAN-3501, SPARK-SYNC-PLAN-3504, SPARK-SYNC-DIFF-3501, SPARK-SYNC-META-3501, SPARK-CAT-DDL-021, SPARK-WR-SORT, CORE-LOG-CLU, SPARK-SYNC-CFG-3501]
   docs: [spark/companion-sync/execution/execution-design.md#Clustering key]
 engine: [spark]
 ---
@@ -21,7 +21,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 ```
 
 - Name one to four distinct, quoted, top-level columns. Each must be indexed and support file statistics. Partition columns and strings indexed as `ip` or `json` are ineligible.
-- Use `CLUSTERED BY SOURCE` to clear the explicit choice and follow the source's declared clustering, or `CLUSTERED BY NONE` to disable clustering.
+- Use `CLUSTERED BY SOURCE` to clear the explicit choice and follow the source's declared clustering, or `CLUSTERED BY NONE` to disable clustering. If the source has no eligible declared key and `companion.clustering.inferKey` is enabled, sync can reuse an eligible recorded key or infer one from file statistics. See [configuration](/reference/configuration/).
 - Changing the key affects grouping for newly indexed files. The change alone does not rebuild existing splits.
 
 This clause is for companions. Standalone clustering is deferred. For a partitioned standalone table, see [sorting within a write task](/guides/tables/partitioning/).
