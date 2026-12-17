@@ -29,6 +29,7 @@
     - { feature: Delta companions, engine: [spark], cites: [SPARK-SYNC-DLT, CORE-SRD-DLT], link: /guides/companions/delta/ }
     - { feature: Delta Kernel reader, engine: [spark], cites: [CORE-DKE, CORE-SRD-DLT-6101, CORE-SRD-DLT-6102, CORE-SRD-DLT-6103], slices: [61], link: /guides/companions/delta/, note: Existing Delta sync remains available }
     - { feature: Iceberg companions, engine: [spark], cites: [SPARK-SYNC-ICE, CORE-SRD-ICE], link: /guides/companions/iceberg/, note: No time travel; no Avro or ORC delete files }
+    - { feature: Companion clustering, engine: [spark], cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501], slices: [35], link: /guides/companions/clustering/, note: Changing the key alone does not rebuild existing splits }
     - { feature: Incremental sync, engine: [spark], cites: [SPARK-SYNC-INC, SPARK-SYNC-WM], link: /guides/companions/sync/ }
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }

@@ -3,7 +3,10 @@ title: How this site is verified
 description: Every statement about the product is tied to a requirement at a known commit of the product repository.
 sidebar: { order: 3 }
 lid:
+  reviewed: 44c04db
+  fingerprint: 8c1edd3cec1e
   class: authored
+  cites: [SPARK-CFG-REG]
 ---
 
 IndexTables is built with [Linked-Intent Development](https://github.com/jszmajda/lid). The product's behavior is written down as several thousand one-line requirements. Each requirement has an ID and a marker showing whether it is implemented, open or deferred.

@@ -1,19 +1,27 @@
 ---
 title: Clustering
-description: Clustering companion indexes by column values. This area is still changing upstream.
+description: Group source files by column values when building or syncing a companion.
 sidebar: { order: 7 }
 status: changing
 lid:
+  reviewed: 44c04db
+  fingerprint: 214f4650ce34
   class: authored
+  cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-VAL-3502, SPARK-SYNC-PLAN-3501, SPARK-SYNC-PLAN-3504, SPARK-SYNC-DIFF-3501, SPARK-SYNC-META-3501, SPARK-CAT-DDL-021, SPARK-WR-SORT, CORE-LOG-CLU]
+  docs: [spark/companion-sync/execution/execution-design.md#Clustering key]
 engine: [spark]
 ---
 
-Upstream is adding clustering for companions: a `CLUSTERED BY` clause on `BUILD INDEXTABLES COMPANION`, with sync and `MERGE SPLITS` that keep the clustering.
+On a large unpartitioned source, grouping files with nearby values can help a range filter skip more splits. Use `CLUSTERED BY` on a [companion build or sync](/guides/companions/overview/).
 
-The syntax and behavior are not final, and they are not part of the product commit this site is checked against. This page will be written when the work lands.
+```sql
+BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
+  CLUSTERED BY ('event_time')
+  AT LOCATION 's3://my-bucket/indexes/events';
+```
 
-Until then, the supported ways to reduce what a query reads are:
+- Name one to four distinct, quoted, top-level columns. Each must be indexed and support file statistics. Partition columns and strings indexed as `ip` or `json` are ineligible.
+- Use `CLUSTERED BY SOURCE` to clear the explicit choice and follow the source's declared clustering, or `CLUSTERED BY NONE` to disable clustering.
+- Changing the key affects grouping for newly indexed files. The change alone does not rebuild existing splits.
 
-- [Partitioning](/guides/tables/partitioning/), inherited from the source table.
-- File statistics, which work best when the source is written in time order.
-- [Merging small index files](/guides/maintenance/merge-splits/).
+This clause is for companions. Standalone clustering is deferred. For a partitioned standalone table, see [sorting within a write task](/guides/tables/partitioning/).
