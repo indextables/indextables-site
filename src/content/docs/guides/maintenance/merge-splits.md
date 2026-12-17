@@ -3,11 +3,11 @@ title: Merge small index files
 description: MERGE SPLITS combines small splits into larger ones so queries open fewer files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 2ca5f54ebccc
+  reviewed: 44c04db
+  fingerprint: 4d6793fe37b6
   class: derived
-  cites: [SPARK-MNT-MRG, SPARK-WR-MOW, CORE-BLD-MRG]
-  docs: [spark/maintenance/maintenance-design.md#MERGE SPLITS]
+  cites: [SPARK-MNT-MRG, SPARK-WR-MOW, CORE-BLD-MRG, SPARK-OPS-DMJ, CORE-BLD-MRG-014]
+  docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#MERGE SPLITS]
 engine: [spark]
 ---
 
@@ -49,7 +49,7 @@ Clauses must appear in this order.
 - The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them.
 - A merge that conflicts with a concurrent change to the same splits fails its conflict check and can be run again.
 
-Merging works on standalone tables and on companions.
+Merging works on standalone tables and on companions. If 0.5.5 clusters still share a table, keep indexing modes consistent across appends. A 0.5.5 merge can fail after a change from JSON to raw text. See [compatibility](/reference/compatibility/).
 
 ## Merge automatically after writes
 

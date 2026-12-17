@@ -3,11 +3,11 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 59220b4
-  fingerprint: dbdc1f9e925d
+  reviewed: 44c04db
+  fingerprint: 1cc6d0d71dca
   class: derived
-  cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET]
-  docs: [spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
+  cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET, CORE-MAINT-PRG, SPARK-CFG-CORE]
+  docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
 engine: [spark]
 ---
 
@@ -43,11 +43,11 @@ Note the singular `INDEXTABLE`.
 ### What is safe
 
 - **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept.
-- **Recent files are kept.** A retention shorter than the orphan floor (`purge.orphanFloor`) is rejected unless you disable the check with `purge.retentionCheckEnabled`. Even then, unreferenced files younger than the orphan floor are never deleted, so the uploads of a write that is about to commit are safe.
+- **Recent orphans are kept.** A split retention shorter than the table’s `purge.orphanFloor` is rejected while the retention check is enabled. Disabling the check does not bypass the floor for orphaned splits or extend log retention.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 
-Until a file is purged, the earlier versions of the table that referenced it remain readable. The retention period is therefore also how far back earlier versions stay complete.
+File retention and log retention are separate. Reading an old version requires both its log history and the files it references. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
 
 ### Purge automatically after writes
 
@@ -70,6 +70,6 @@ Unlike `PURGE`, it applies no retention period. It does not delete index files; 
 
 It returns the checkpoint version, the number of versions and checkpoints deleted, and the number of live index files kept.
 
-Both commands are safe to run while the table is being written. A writer that planned against a version that has since been discarded fails without writing, and can retry.
+A writer whose planning version has been discarded can fail its conflict check. Replan against the current table before retrying.
 
 If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.

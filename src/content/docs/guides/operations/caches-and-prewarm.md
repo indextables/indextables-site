@@ -3,15 +3,15 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 1a05ceb33f98
+  reviewed: 44c04db
+  fingerprint: 27f47d7937f8
   class: derived
-  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016]
+  cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-CORE-614, SPARK-CFG-CORE-007, SPARK-OPS-INV, CORE-PLC-REQ]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
 engine: [spark]
 ---
 
-Index files live in object storage, which is slow to reach compared with local disk. Caches make the second query against a table much cheaper than the first.
+Index files live in object storage, which is slow to reach compared with local disk. A cache hit lets a query reuse bytes already on the machine.
 
 ## What is cached
 
@@ -23,28 +23,28 @@ Index files live in object storage, which is slow to reach compared with local d
 | Disk cache (L2) | Ranges of index files | Executor local disk | Yes |
 | Log state | The table's file list at a version | Driver and executor memory, spilling to disk | No |
 
-Cache sizing is being reworked upstream, so sizes and defaults are not stated here. They are in the [configuration reference](/reference/configuration/) under `cache.*` and `transaction.cache.*`.
+See the [configuration reference](/reference/configuration/) for `cache.*` and `transaction.cache.*` settings.
 
 ## Give executors a disk cache
 
-The disk cache is what makes repeated queries fast, so point it at fast local storage such as NVMe instance disks.
+Choose fast local storage such as NVMe instance disks for cached ranges.
 
 ```text
-spark.indextables.cache.disk.path=/local_disk0/indextables-cache
+spark.indextables.cache.disk.path=/data/indextables-cache
 ```
 
 - **Queries need a disk cache.** An executor refuses queries and prewarms unless its disk cache is configured and started, or you turn it off with `cache.disk.enabled=false`. The error names both remedies. Writes, commits and maintenance run either way.
-- When neither `cache.disk.enabled` nor `cache.disk.path` is set, the binding chooses `/local_disk0` automatically when it is writable on the executor. Where it is not, set `cache.disk.path`, or set `cache.disk.enabled=false` to run without a disk cache.
+- Set `cache.disk.path` to a writable local directory on each executor or explicitly disable the cache in `SparkConf`. The driver can catch missing configuration before submitting tasks. A task can still fail if its executor cannot use the directory.
 - Several executors on one host share one cache directory in slots: each process holds one slot, sized to its share of the directory's limit, and evicts and clears only inside it. `cache.disk.slots` sets the number of slots. If other live processes hold every slot, queries on the executor left without one are refused with an error naming the holders.
 - Cluster drivers hold no disk cache and are exempt. In local mode the driver is the process that reads, so the rule applies to it.
-- Set cache keys in the Spark configuration at start-up. They are read once per process and cannot be changed per query.
+- Set disk cache keys in `SparkConf` at application startup. A session change after the native library loads cannot reconfigure a process.
 
 ## Prewarm
 
-Prewarming reads parts of a table's index files into the disk cache ahead of time, so the first queries do not pay for object storage.
+Prewarming reads selected index components into the disk cache so later queries can reuse those ranges.
 
 ```sql
--- Everything needed for term lookups on all fields
+-- Warm a table
 PREWARM INDEXTABLES CACHE logs.events;
 
 -- Chosen components, fields and partitions
@@ -73,9 +73,9 @@ Clauses must appear in this order.
 | `FASTFIELD` | Fast data | Range filters and aggregates |
 | `STORE` | Stored rows | Returning rows from a standalone table |
 
-Without `FOR SEGMENTS`, `TERM` and `POSTINGS` are warmed.
+Use `FOR SEGMENTS` to pick components explicitly. For read-time prewarm settings, see `prewarm.segments` in the [configuration reference](/reference/configuration/).
 
-On a companion, prewarm warms the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
+On a companion, prewarm loads the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
 
 Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
 
@@ -114,7 +114,7 @@ INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR logs.events;
 
 These commands reach the driver and every live executor, and report a row for each. An executor that could not be reached is reported as such; a command that changes state fails if any target was not reached.
 
-You should rarely need to flush. Index files are immutable and cached by identity, so a cache never serves stale data for a table that changed.
+The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge.
 
 ## Log-state memory
 

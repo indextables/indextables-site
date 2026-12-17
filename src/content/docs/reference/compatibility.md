@@ -3,10 +3,10 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 1932ca2ce527
+  reviewed: 44c04db
+  fingerprint: f04d90a0f6e6
   class: derived
-  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP]
+  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-STO-OP, SPARK-SYNC-DLT, SPARK-SYNC-ICE, CORE-SRD-DLT, CORE-SRD-ICE, CORE-SRD-DEL, CORE-FM-JSON, SPARK-OPS-CPU-012, SPARK-MNT-PRG, CORE-CACHE-L2]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark, datafusion]
 ---
@@ -58,11 +58,18 @@ The compatibility baseline is the released IndexTables 0.5.5.
 | Tables written by 0.5.5 | Read and extended in place |
 | Tables in the 0.5.4 form | Read and extended. Concurrent writers using the 0.5.4 commit scheme are not supported |
 | Older protocols; JSON or Parquet checkpoints | Not supported |
-| Tables written here, read by 0.5.5 | Yes, except where a table uses a feature 0.5.5 lacks: recorded row-level deletes, Variant columns |
+| Tables written here, read by 0.5.5 | Subject to the limits below, including read-time deletes, Variant columns and `text_and_string` companions |
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
 
-Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A protocol-5/5 create for a read-time-delete companion before its first add is still open; see `CORE-TF-PROT-430` and the product requirements for current availability.
+Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A companion created for dual writes with read-time deletes starts at reader and writer protocol 5 before its first split.
+
+### When both versions use the same table
+
+- A 0.5.5 reader cannot read Variant columns written here. On companions with recorded deletes, a filtered count in 0.5.5 can include deleted rows.
+- A 0.5.5 merge can fail if an append changed a field's indexing mode, for example from JSON to raw text. Use the new version for compaction with compatible split schemas.
+- Avoid nesting table roots under a table maintained by 0.5.5. Its purge can remove files belonging to the nested table.
+- A 0.5.5 reader can continue using a cached snapshot after log history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
 
 ## Feature availability
 

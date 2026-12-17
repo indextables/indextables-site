@@ -3,10 +3,10 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: ec98522
-  fingerprint: 25ea7f266b4d
+  reviewed: 44c04db
+  fingerprint: ef6b94d28d59
   class: derived
-  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-CACHE-L2-610, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT]
+  cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-CACHE-L2-610, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-CACHE-L2, SPARK-CFG-CORE-610, SPARK-CFG-CORE-613, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-NB-PKG, DF-AD-PROV, SPARK-STR-IF, CORE-FM-JSON, SPARK-OPS-TRACE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-STO-LOC, SPARK-CAT-DDL]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark]
 ---
@@ -41,15 +41,15 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | Area | 0.5.x | Now |
 |---|---|---|
 | **Fast mode** | Limited every partition reader, including the input to writes, caches and aggregates | Limits only rows returned to a client. Inputs to other computations are always complete |
-| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Refused by default; enable fallback with a column, operation-kind or global acceleration policy, or `read.requireAggregatePushdown=false` |
+| **Aggregates the index cannot compute** | Controlled by `read.requireAggregatePushdown` | Control fallback with a column, operation-kind or global acceleration policy, or `read.requireAggregatePushdown=false` |
 | **`indexquery` that cannot reach the index** | Could evaluate to true and return every row | Fails with an error |
 | **All-columns search over a join** | Returned every row | Fails at analysis and suggests a subquery |
 | **Malformed settings** | Warned and used fallback behavior | Fail before the operation runs |
 | **Bucket-function arguments** | Non-literal bounds read as unbounded; extra arguments ignored | Fail at analysis |
-| **Iceberg row-level deletes in companions** | Not applied | Honoured; no deleted row is returned |
+| **Iceberg row-level deletes in companions** | Not applied | Sync applies deletes before the companion serves the updated snapshot |
 | **`NULL` in filters** | Two-valued shortcuts in places | SQL three-valued logic throughout |
-| **Disk cache** | Optional | Queries are refused on an executor with no disk cache unless `cache.disk.enabled=false`. A writable `/local_disk0` is used automatically; otherwise set `cache.disk.path` |
-| **Transaction-log caching** | Cached for a period by default | A read sees new commits immediately unless staleness is configured |
+| **Disk cache** | Optional | Configure a usable local cache on executors and the local-mode driver or explicitly set `cache.disk.enabled=false` in `SparkConf` |
+| **Transaction-log caching** | Cached log state | A latest read can reuse a snapshot within its freshness bound. A recent commit may be absent from that snapshot |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |
 
@@ -94,12 +94,19 @@ During a migration, some clusters may still run 0.5.5.
 - **Variant columns** written by the new version on Spark 4.2 cannot be read by 0.5.5.
 - **Tables by name**: 0.5.5 on Spark 3.5 cannot read catalog entries by name. Keep reading by path there.
 
-Companion splits indexed with `text_and_string` are readable only by this implementation. Released 0.5.5 rejects the mode when building and fails loudly when reading such a companion; it never returns wrong rows. Zstandard-compressed FileEntry manifests remain readable by 0.5.5. Creating a read-time-delete companion with protocol 5/5 before its first add is still open under `CORE-TF-PROT-430`.
+Companion splits indexed with `text_and_string` are readable only by this implementation. Released 0.5.5 rejects the mode when building and fails loudly when reading such a companion; it never returns wrong rows. Zstandard-compressed FileEntry manifests remain readable by 0.5.5. A companion created for dual writes starts at reader and writer protocol 5, even before its first split.
+
+### Maintenance during a rolling upgrade
+
+- Keep separate disk-cache directories. A 0.5.5 disk-cache flush can remove the newer cache if the two share a path.
+- A 0.5.5 reader can keep serving a cached snapshot after `PURGE` removes log history or `TRUNCATE TIME TRAVEL` discards it. Avoid expiring history while those readers depend on it.
+- Keep the retention check on for a 0.5.5 purge. A short retention with the check disabled can remove uploads from a concurrent write.
+- Run merges with the new version if appends changed a field's indexing mode. A 0.5.5 merge can fail when a field changes from JSON to raw text.
 
 ## A migration path
 
 1. **Upgrade every 0.5.x cluster to 0.5.5** if it is not already there.
-2. **Try the new version read-only** against production tables from a separate cluster. Compare results for your important queries. Expect differences only where the table above says behavior changed.
+2. **Try the new version read-only** against production tables from a separate cluster. Compare results for your important queries. Check the [compatibility limits](/reference/compatibility/) before sharing tables.
 3. **Fix what the new version refuses.** Typical cases: an aggregate that used to fall back silently, a malformed setting, an `indexquery` applied after `cache()`.
 4. **Move writers**, one table at a time. From then on, run maintenance for that table from the new version only.
 5. **Sync companions** from the new version, so that row-level deletes are recorded.
@@ -107,6 +114,7 @@ Companion splits indexed with `text_and_string` are readable only by this implem
 
 ## New since 0.5.x
 
+- [Dual writes](/guides/companions/dual-write/) for appends to existing Delta tables. If the source committed, sync the companion instead of repeating the append.
 - A [DataFusion adapter](/guides/datafusion/adapter/) for Rust.
 - [Tables by name](/guides/catalogs/tables-by-name/) in Spark's session catalog, with `CREATE TABLE … AS SELECT`, `saveAsTable` and `writeTo`.
 - [Iceberg and Delta row-level deletes](/guides/companions/deletes/) and incremental sync for both.

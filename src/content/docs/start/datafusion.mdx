@@ -3,10 +3,10 @@ title: Get started with DataFusion
 description: Register an IndexTables table in a DataFusion session and search it from Rust.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
-  fingerprint: ebb11303e9c4
+  reviewed: 44c04db
+  fingerprint: 3c8c429799a9
   class: derived
-  cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT]
+  cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT, DF-AD-DEP, SPARK-RD-MODE, CORE-CACHE-L2]
 engine: [datafusion]
 ---
 import { Steps } from '@astrojs/starlight/components';
@@ -48,7 +48,7 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
    let pool = Arc::new(GreedyMemoryPool::new(2 * 1024 * 1024 * 1024));
    let cache = CacheConfig {
-       l2: L2Config::explicit("/tmp/indextables-cache").into(),
+       l2: L2Config::explicit("/data/indextables-cache").into(),
        ..CacheConfig::default()
    };
    let _host = register_process_host_with_cache(
@@ -90,7 +90,7 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
    ```rust
    ctx.sql("CREATE EXTERNAL TABLE docs STORED AS INDEXTABLES \
-            LOCATION '/tmp/indextables-quickstart'").await?;
+            LOCATION '/data/indextables-quickstart'").await?;
 
    ctx.sql("SELECT id, title FROM docs \
             WHERE indexquery(title, 'fox') AND region = 'us'")
@@ -108,7 +108,7 @@ You can also construct a provider directly and register it under any name:
 ```rust
 use indextables_datafusion::IndexTablesProvider;
 
-let provider = IndexTablesProvider::try_new("/tmp/indextables-quickstart", Default::default(), None).await?;
+let provider = IndexTablesProvider::try_new("/data/indextables-quickstart", Default::default(), None).await?;
 ctx.register_table("docs", Arc::new(provider))?;
 ```
 
@@ -121,7 +121,7 @@ The third argument pins a table version; `None` reads the latest.
 | Search syntax | `title indexquery 'fox'` | `indexquery(title, 'fox')` |
 | All-columns search | `indexqueryall('fox')` | `indexqueryall('fox')` |
 | Writes | Yes | Not yet |
-| Read mode | Fast by default, exact on request | Always complete results |
+| Read mode | Fast or exact | Always complete results |
 | Aggregate pushdown | Counts, sums, min, max, and bucket functions | `count`, `sum`, `min`, `max` |
 | Maintenance commands | Yes | Run them from Spark |
 
