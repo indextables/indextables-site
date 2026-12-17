@@ -8,6 +8,8 @@ Some product facts are still moving upstream: configuration keys and defaults, a
 
 Source: `docs/reference/config-registry.json` at the pinned upstream commit. The generator reads the committed export of the key registry, showing names relative to `spark.indextables.`, literal defaults and their descriptions, aliases, ranges, enum values and scope behavior. Key and family entries are grouped by the export's sections; family entries use `*` for their chosen suffix. No-op keys are listed separately as accepted and ignored. Streaming read options appear in their own section as bare option names, separate from session configuration keys.
 
+The page cites the registry contract and the requirement groups named by the export's entries. A group drops the final numeric suffix of a requirement ID. A prefix already naming a group stays intact. This keeps the citation list short while covering changes to the behavior of individual keys, including keys governed outside configuration. Registration alone does not establish feature availability.
+
 A process-scoped entry's note says what a later differing value does, from the export's process kind: it fails (`fails`), is ignored with a warning (`warns`) or is ignored without a check (`ignores`), and where the value comes from. A process kind or source the generator does not know is a change of shape, not a note to leave blank.
 
 The generator accepts export format 1 and requires at least 100 key or family entries. It fails when the format changes or the export contains fewer entries, rather than generating a partial reference.
