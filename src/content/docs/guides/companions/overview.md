@@ -3,11 +3,11 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: a7d31ca7defa
+  reviewed: 44c04db
+  fingerprint: 8d67aab1f7c9
   class: derived
-  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP]
-  docs: [spark/companion-sync/companion-sync-design.md#Grammar]
+  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP]
+  docs: [spark/companion-sync/statement/statement-design.md#Grammar]
 engine: [spark, datafusion]
 ---
 
@@ -43,7 +43,7 @@ To query a companion under its source table's name, see the [companion lookup ca
 
 Use [companion link statements](/guides/catalogs/companion-links/) to connect a Delta or Iceberg source table to its companion.
 
-**Still being built:** [dual writes](/guides/companions/dual-write/) are limited to appends to Delta tables so far, and reading the unsynced tail is not available yet. See the [availability matrix](/reference/availability/).
+For an existing Delta table, a [dual write](/guides/companions/dual-write/) can append rows and update the companion. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
@@ -68,6 +68,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 | `INDEXING MODES` | How each column is indexed, as for [standalone tables](/guides/tables/field-types/), plus compact modes for long strings |
 | `FASTFIELDS MODE` | Where fast data for filters and aggregates comes from; see below |
 | `HASHED FASTFIELDS INCLUDE` / `EXCLUDE` | Which string columns get a compact hash for grouping |
+| `CLUSTERED BY` | [Group files by a clustering key](/guides/companions/clustering/) during sync |
 | `WHERE` | Index only the partitions matching a partition predicate. `WHERE ALL` clears a stored predicate |
 | `TARGET INPUT SIZE`, `WRITER HEAP SIZE` | How much source data goes into one index file, and the memory to build it |
 | `FULL` | Reconcile against the whole source instead of syncing incrementally |
@@ -98,7 +99,9 @@ Companions accept indexing modes that keep the index small when a column holds l
 
 ## What the command returns
 
-One row: the companion and source locations, a `status` of `success`, `no_action` or `dry_run`, the source version now covered, counts of index files created and invalidated, source files indexed, bytes read and written, and the duration.
+A batch build returns one row with the companion and source locations, a `status` of `success`, `no_action` or `dry_run`, file counts, bytes read and written, and the duration.
+
+For Delta and Iceberg, `source_version` reports the watermark after the sync. A `DRY RUN` reports the watermark the sync would reach and leaves the companion unchanged. For Parquet directories, `source_version` is null.
 
 ## The source must not change underneath
 

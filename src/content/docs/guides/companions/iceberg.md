@@ -3,8 +3,8 @@ title: Iceberg companions
 description: Build a companion over an Iceberg table in a REST, Glue or Hive Metastore catalog, with incremental sync and row-level deletes.
 sidebar: { order: 4 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 0f03d6306a27
+  reviewed: 44c04db
+  fingerprint: 970c32218e2d
   class: derived
   cites: [SPARK-SYNC-ICE, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-SYNC-PART, CORE-SRD-ICE, CORE-SRD-DEL, CORE-SRD-PART]
 engine: [spark]
@@ -55,11 +55,11 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
-`FROM SNAPSHOT` means "apply only the changes after this snapshot". The snapshot must be an ancestor of the current one. It is not time travel: a companion always reflects the current table.
+`FROM SNAPSHOT` means "apply only the changes after this snapshot". The snapshot must be an ancestor of the current one. It is not time travel: the sync targets the current snapshot.
 
 ## Deletes
 
-Position deletes, equality deletes and Iceberg v3 deletion vectors are honoured; no deleted row is returned. See [row-level deletes](/guides/companions/deletes/).
+A sync applies position deletes, equality deletes and Iceberg v3 deletion vectors. Later deletes become visible after another sync. See [row-level deletes](/guides/companions/deletes/).
 
 ## Partitioning
 

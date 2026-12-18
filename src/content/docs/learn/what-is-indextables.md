@@ -3,10 +3,10 @@ title: What is IndexTables?
 description: The idea in plain words. What an index is, why scans are slow, and where IndexTables fits.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 30a5e1c01746
+  reviewed: 44c04db
+  fingerprint: c5f2a98813f5
   class: authored
-  cites: [SPARK-RD-IQ, SPARK-SYNC-CMD]
+  cites: [SPARK-RD-IQ, SPARK-SYNC-CMD, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-WR-MODE, DF-AD-PROV, DF-AD-PUSH, CORE-SRCH-CMP, SPARK-SYNC-WM, CORE-STO-OP]
 ---
 
 <div class="forwho"><b>For</b> anyone. No Spark or database background needed.</div>
@@ -41,7 +41,7 @@ The index answers several kinds of question:
 
 **As the table itself.** You store your data in an IndexTables table. The rows and the index are kept together. This is called a *standalone* table.
 
-**As an index over a table you already have.** Your data stays where it is, in a Delta, Iceberg or Parquet table. IndexTables builds an index that points into it, and keeps the index up to date as the table changes. This is called a *companion* table.
+**As an index over a table you already have.** Your data stays where it is, in a Delta, Iceberg or Parquet table. IndexTables builds an index that points into those files. [Sync the index](/guides/companions/sync/) to pick up changes. This is called a *companion* table.
 
 ## Where it runs
 

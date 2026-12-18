@@ -3,10 +3,10 @@ title: Parquet companions
 description: Build and refresh a companion over a directory of Parquet files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 3a81288
-  fingerprint: b64d091e6a6d
+  reviewed: 44c04db
+  fingerprint: a07132525ed0
   class: derived
-  cites: [SPARK-SYNC-PQ, SPARK-SYNC-CMD, SPARK-SYNC-PART, CORE-SRD-PQ]
+  cites: [SPARK-SYNC-PQ, SPARK-SYNC-CMD, SPARK-SYNC-PART, CORE-SRD-PQ, CORE-SRCH-CMP, SPARK-SYNC-STRM]
 engine: [spark]
 ---
 
@@ -28,6 +28,8 @@ BUILD INDEXTABLES COMPANION FOR PARQUET 's3://my-bucket/raw/events'
   SCHEMA SOURCE 's3://my-bucket/raw/events/day=2026-11-01/part-0000.parquet'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
+
+When a Parquet file lacks a nullable member of a requested struct, the reader supplies null for that member. A missing non-nullable member fails the scan and the error identifies the file and member.
 
 ## Refreshing
 

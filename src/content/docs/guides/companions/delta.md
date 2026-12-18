@@ -3,10 +3,10 @@ title: Delta companions
 description: Build a companion over a Delta table by path or by name, with incremental sync, deletion vectors and column mapping.
 sidebar: { order: 3 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 92b73d0f375a
+  reviewed: 44c04db
+  fingerprint: a5a31e20ec6c
   class: derived
-  cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL]
+  cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL, CORE-DKE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, SPARK-CFG-CRED]
 engine: [spark]
 ---
 
@@ -45,7 +45,7 @@ See [keep a companion in sync](/guides/companions/sync/) for scheduling, streami
 
 ## Deletes and updates
 
-Rows deleted through Delta deletion vectors are never returned. See [row-level deletes](/guides/companions/deletes/) for the two ways this is done.
+Once synced, the companion excludes rows covered by Delta deletion vectors. For new rows, [dual writes](/guides/companions/dual-write/) can append to an existing Delta table and update its companion. See [row-level deletes](/guides/companions/deletes/) for the two ways this is done.
 
 ## Column mapping
 
@@ -53,7 +53,7 @@ Tables with column mapping in `name` or `id` mode are supported. Columns are ind
 
 ## Scale
 
-The Delta log is planned with a listing on the driver, and its checkpoints and commit files are read in executor tasks. The driver does not hold the log's contents or the list of live files, so very large tables do not need a large driver.
+Delta sync is available. The move to a reader built on Delta Kernel is [partially implemented](/reference/availability/).
 
 ## What is refused
 

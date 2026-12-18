@@ -3,10 +3,10 @@ title: Standalone and companion tables
 description: The two kinds of table, what each stores, and how to choose.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 0ccb09b8c0e1
+  reviewed: 44c04db
+  fingerprint: f188d9508103
   class: derived
-  cites: [CORE-TF-LAYOUT, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-SYNC-CMD, SPARK-WR-MODE]
+  cites: [CORE-TF-LAYOUT, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-SYNC-CMD, SPARK-WR-MODE, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT]
   docs: [high-level-design.md#Companion source lifetime]
 engine: [spark, datafusion]
 ---
@@ -18,7 +18,7 @@ IndexTables has two kinds of table. They are queried the same way and differ in 
 | Rows are stored | In the IndexTables table | In your Delta, Iceberg or Parquet files |
 | The table contains | Index and data | Index only, pointing at source files |
 | You write with | `df.write.format("indextables")` | Your existing pipeline; then `BUILD INDEXTABLES COMPANION` |
-| Updated by | Appends and overwrites | Syncing from the source |
+| Updated by | Appends and overwrites | Syncing from the source or a [Delta dual append](/guides/companions/dual-write/) |
 | Other tools read the data | Through IndexTables | Directly from the source table, as before |
 | Credentials needed to read | The table's location | The companion's location and the source's |
 | Search, filters, aggregates | Yes | Yes |
@@ -51,7 +51,7 @@ Choose a companion when:
 - **Freshness.** A companion reflects its source as of the last sync. See [keep a companion in sync](/guides/companions/sync/).
 - **Two sets of credentials.** Readers need the companion's and the source's.
 - **Source files must stay put.** A companion points at specific files. They must remain byte-identical while an index that references them can be queried. Normal Delta and Iceberg writes are fine; sync before cleaning up old files.
-- **Deletes.** Rows deleted in the source are never returned. See [row-level deletes](/guides/companions/deletes/).
+- **Deletes.** A source delete becomes visible when the companion applies it during sync. See [row-level deletes](/guides/companions/deletes/).
 
 ### What a companion can leave out
 

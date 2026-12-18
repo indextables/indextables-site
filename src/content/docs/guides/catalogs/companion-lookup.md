@@ -1,12 +1,12 @@
 ---
 title: Companion lookup catalog
-description: A read-only catalog that lets you query a companion under its source table's name, with per-region index roots.
+description: A catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 3930d7e24852
+  reviewed: 44c04db
+  fingerprint: 92a138730665
   class: derived
-  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK]
+  cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK, SPARK-DW-ENT, SPARK-DW-TGT-002, CORE-DW-TGT, SPARK-SYNC-CMD, SPARK-SYNC-ICE]
   docs: [spark/operations/operations-design.md#IndexTables catalog]
 engine: [spark]
 ---
@@ -30,7 +30,15 @@ WHERE message indexquery 'timeout';
 spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```
 
-**2. Link the source table to the companion** with `LINK` (recommended). The link records the companion root itself and sets the relative path to `.`.
+**2. Build the companion** before linking it. This example uses an Iceberg table in a REST catalog.
+
+```sql
+BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
+  CATALOG 'prod' TYPE 'rest'
+  AT LOCATION 's3://my-bucket/indexes/_indextables';
+```
+
+**3. Link the source table to the companion** with `LINK` (recommended). The link records the companion root itself and sets the relative path to `.`.
 
 ```sql
 LINK INDEXTABLES COMPANION 's3://my-bucket/indexes/_indextables'
@@ -41,16 +49,9 @@ To set the source properties manually instead, use `ALTER TABLE`:
 
 ```sql
 ALTER TABLE prod.logs.events SET TBLPROPERTIES (
-  'indextables.companion.indexroot' = 's3://my-bucket/indexes'
+  'indextables.companion.indexroot' = 's3://my-bucket/indexes',
+  'indextables.companion.tableroot.relativepath' = '_indextables'
 );
-```
-
-**3. Build the companion** at the linked root when using `LINK`; with manually set properties, build it under the index root plus the relative path.
-
-```sql
-BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
-  CATALOG 'prod' TYPE 'rest'
-  AT LOCATION 's3://my-bucket/indexes/_indextables';
 ```
 
 ## How a name resolves
@@ -61,7 +62,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
 |---|---|
 | `indextables.companion.indexroot.<region>` | The index root for one region. Used when it matches the region the session runs in |
 | `indextables.companion.indexroot` | The index root otherwise |
-| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Defaults to `_indextables`; `.` means the root itself |
+| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Use `.` for the root itself |
 
 ## Per-region roots
 
@@ -79,12 +80,12 @@ The region is taken from `spark.indextables.aws.region`, then the Hadoop setting
 
 ## What it is and is not
 
-- **Read-only.** It creates, alters, renames and drops nothing.
+- **Writes.** Enable [dual writes](/guides/companions/dual-write/) before loading a name to append to an eligible Delta source and update its companion. The lookup catalog cannot create, rename or drop tables.
 - **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by `catalog.cache.ttl.minutes`.
 - **It does not grant access.** The index is opened by its location with the credentials for that location, exactly as a read by path. Permission on the source table is needed to look the name up, and does not by itself allow reading the index.
 - **Commands accept its names.** `PREWARM INDEXTABLES CACHE idx.prod.logs.events` works like any other name.
 
-Create or remove the source-table properties it follows with [companion link statements](/guides/catalogs/companion-links/).
+Select a named link with the catalog option `companion.link`. The same option on a scan or write fails planning. Create or remove the source-table properties it follows with [companion link statements](/guides/catalogs/companion-links/).
 
 ## Or register the companion directly
 

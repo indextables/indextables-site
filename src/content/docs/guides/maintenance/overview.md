@@ -3,10 +3,10 @@ title: Maintenance overview
 description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 59220b4
-  fingerprint: 0095a4841ceb
+  reviewed: 44c04db
+  fingerprint: bbfbc8bdbbd5
   class: derived
-  cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP]
+  cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]
 engine: [spark]
 ---
@@ -57,7 +57,7 @@ On a companion, dropping partitions clears the sync watermark, so the next sync 
 CHECKPOINT INDEXTABLES logs.events;
 ```
 
-Writes a compact state of the table at its latest version, so readers need not replay the whole log. Checkpoints are written automatically as the log grows; run this by hand before a burst of readers, or after a large import. `COMPACT INDEXTABLES` is a synonym. It is unrelated to `MERGE SPLITS`, which compacts index files.
+A checkpoint saves a compact table state so readers can replay only later versions. The final compaction step can include commits that arrived during the operation. Checkpoints are written automatically as the log grows; run this by hand before a burst of readers, or after a large import. `COMPACT INDEXTABLES` is a synonym. It is unrelated to `MERGE SPLITS`, which compacts index files.
 
 ## Repair
 
@@ -78,7 +78,7 @@ For a table with continuous small writes:
 2. Run `PURGE INDEXTABLE` daily.
 3. Run `DROP INDEXTABLES PARTITIONS` for data past its lifetime.
 
-Maintenance commits are checked for conflicts like any write. A maintenance command that loses to a concurrent write fails without harm and can be run again.
+Maintenance commits are checked for conflicts. If a command stops, inspect the result before retrying. A purge can already have removed some eligible files.
 
 ## 0.5.x spellings
 

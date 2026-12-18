@@ -83,12 +83,16 @@ export function readRegistry(json) {
     };
   };
 
+  // @spec SITE-GEN-CFG-006
+  const cites = new Set(['SPARK-CFG-REG']);
   const sections = [];
   const sectionByName = new Map();
   const noops = [];
   const streamOptions = [];
   for (const entry of json.keys) {
     const key = normalize(entry);
+    if (!Array.isArray(entry.specs)) throw shapeChanged();
+    for (const id of entry.specs) cites.add(id.replace(/-\d+$/, ''));
     if (entry.kind === 'noOp') {
       noops.push(key.name);
     } else if (entry.kind === 'streamReadOption') {
@@ -104,7 +108,7 @@ export function readRegistry(json) {
       section.keys.push(key);
     }
   }
-  return { sections, noops, streamOptions, entryCount: json.keys.length };
+  return { sections, noops, streamOptions, cites: [...cites].sort(), entryCount: json.keys.length };
 }
 const CONFIG_TYPES = {
   size: 'size', int: 'integer', bool: 'boolean', enum: 'enum', string: 'string', ms: 'ms',
@@ -113,9 +117,9 @@ const CONFIG_TYPES = {
 
 {
   // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005
-  const { sections, noops, streamOptions, entryCount } = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  const { sections, noops, streamOptions, cites, entryCount } = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
   const keyCount = sections.reduce((count, section) => count + section.keys.length, 0);
-  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This generated page is the only place the site states configuration defaults.\n\n`;
+  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. A registered setting can precede the feature it controls. Check [availability](/reference/availability/) before using it.\n\n`;
   body += `Configuration keys are case-insensitive and are shown relative to \`spark.indextables.\`. Session-scoped keys are resolved for each operation from that operation's sources in precedence order, so operation, session and table values can differ. Credentials and credential-steering keys cannot be table properties.\n\n`;
   body += `Process-scoped settings have one value per JVM. Each process-scoped entry states whether a later differing value fails, is ignored with a warning or is ignored without a check, and whether the value comes from the first operation that creates the object or that JVM's \`SparkConf\` at library load. Catalog-scoped settings are read by \`spark/catalog\` at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources.\n\n`;
   for (const section of sections) {
@@ -144,7 +148,7 @@ const CONFIG_TYPES = {
   body += `\n## Accepted and ignored\n\nThese no-op keys are accepted and have no effect.\n\n${noops.map((n) => `- ${code(n)}`).join('\n')}\n`;
   write('reference/configuration.mdx', {
     title: 'Configuration reference', description: `All ${keyCount} configuration keys and ${entryCount - keyCount} other registry entries, with types, defaults, ranges, aliases and scope notes.`,
-    cites: ['SPARK-CFG-KEY', 'SPARK-CFG-SRC', 'SPARK-CFG-VAL', 'SPARK-CFG-REG'], extra: { engine: ['spark'] },
+    cites, extra: { engine: ['spark'] },
   }, body);
 }
 
@@ -156,8 +160,9 @@ const CONFIG_TYPES = {
   const LABEL = { implemented: 'Available', partial: 'Partial', gap: 'Planned', deferred: 'Deferred', planned: 'Planned' };
   const CLS = { implemented: 'available', partial: 'partial', gap: 'planned', deferred: 'deferred', planned: 'planned' };
   const ENG = { spark: 'Spark', datafusion: 'DataFusion', python: 'Python' };
-  const cites = new Set();
-  let body = `What works today, by feature and engine. Each status is computed from the upstream requirements the row cites at commit \`${short}\`: a row is **Available** when some of them are implemented, **Planned** when none is yet, and **Deferred** when all are deferred. A feature the upstream roadmap is still delivering is **Partial** until every roadmap slice that delivers it is complete. Where requirements of an available or partial feature are still open, the Limits column gives the count.\n\nIndexTables is at version \`0.1.0-SNAPSHOT\`. Performance measurements are not published yet.\n\n`;
+  // The unsupported operations listed below also need upstream citations.
+  const cites = new Set(['CORE-STO-LOC-004', 'SPARK-CAT-UNS', 'DF-AD-PROV-010']);
+  let body = `Availability at upstream commit \`${short}\` follows the cited requirements and the implementation roadmap. **Available** means at least one requirement is implemented and any delivery slices listed for the feature are complete. **Partial** means some requirements are implemented and delivery has started. **Planned** covers work still to start and features awaiting validation. **Deferred** means every cited requirement is deferred. Limits include any open requirements for available and partial features.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {
@@ -187,11 +192,15 @@ const CONFIG_TYPES = {
   }
   const tot = { implemented: 0, gap: 0, deferred: 0 };
   for (const f of Object.values(byFile)) for (const k of Object.keys(tot)) tot[k] += f.n[k];
-  const ROOTS = { core: 'Core (engine-neutral)', spark: 'Spark binding', datafusion: 'DataFusion adapter' };
-  let body = `IndexTables is built from written requirements. Each one has an ID, a test that cites it, and code that cites it. The documentation on this site cites the same IDs, so any statement here can be traced to the requirement it comes from.\n\nAt upstream commit \`${short}\` there are **${Object.keys(snap.specs).length.toLocaleString('en')} requirements**: ${tot.implemented.toLocaleString('en')} implemented, ${tot.gap} open and ${tot.deferred} deferred.\n\n`;
-  for (const [root, label] of Object.entries(ROOTS)) {
+  const labels = { core: 'Core (engine-neutral)', spark: 'Spark binding', datafusion: 'DataFusion adapter', python: 'Python', benchmark: 'Benchmarks' };
+  const roots = new Set([...Object.keys(labels), ...Object.keys(byFile).map(file => file.split('/')[2])]);
+  let body = `IndexTables is built from written requirements. Each has an ID and a status. The tables group these IDs by specification file. The documentation on this site cites the same IDs, so any statement here can be traced to the requirement it comes from.\n\nAt upstream commit \`${short}\` there are **${Object.keys(snap.specs).length.toLocaleString('en')} requirements**: ${tot.implemented.toLocaleString('en')} implemented, ${tot.gap} open and ${tot.deferred} deferred.\n\n`;
+  for (const root of roots) {
+    const files = Object.entries(byFile).filter(([path]) => path.startsWith(`docs/intent/${root}/`)).sort();
+    if (!files.length) continue;
+    const label = labels[root] ?? root;
     body += `## ${label}\n\n| Segment | Implemented | Open | Deferred | Requirement groups |\n|---|---|---|---|---|\n`;
-    for (const [file, f] of Object.entries(byFile).filter(([p]) => p.startsWith(`docs/intent/${root}/`)).sort()) {
+    for (const [file, f] of files) {
       const seg = file.split('/').at(-2);
       const groups = Object.entries(f.groups).map(([g, n]) => code(g) + (n.gap ? ` (${n.gap} open)` : '')).join(' ');
       body += `| [${seg}](${blob(file)}) | ${f.n.implemented} | ${f.n.gap} | ${f.n.deferred} | ${groups} |\n`;

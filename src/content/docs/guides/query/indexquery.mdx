@@ -3,10 +3,10 @@ title: Search text with IndexQuery
 description: The indexquery operator and its query syntax, with terms, phrases, wildcards, ranges and boolean logic.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 877a83b54dd2
+  reviewed: 44c04db
+  fingerprint: 03a7d1cf6ff5
   class: derived
-  cites: [SPARK-RD-IQ, CORE-QRY-IQ, CORE-QRY-IQV, DF-AD-IQ]
+  cites: [SPARK-RD-IQ, CORE-QRY-IQ, CORE-QRY-IQV, DF-AD-IQ, CORE-SRCH-SCAN, CORE-TAIL-IQ-005, CORE-TF-ADD-3605]
   docs: [spark/read/read-design.md#IndexQuery in Spark]
 engine: [spark, datafusion]
 ---
@@ -58,7 +58,7 @@ The query must be a string literal. Spark also registers function forms such as 
 
 ## Query syntax
 
-Several words with no operator must all match: **AND is the default**.
+Adjacent words without an operator must all match.
 
 | Syntax | Matches | Example |
 |---|---|---|
@@ -80,7 +80,11 @@ Several words with no operator must all match: **AND is the default**.
 | `field.path:word` | A path inside a JSON, struct or Variant column | `payload.user.city:Lisbon` |
 | `\` | Escapes the next character | `path:\/var\/log` |
 
-Exact phrase-prefix matching—matching every completion of the last word—is planned (`CORE-QRY-IQ-011`).
+### Exact phrase prefixes
+
+`"connection ref"*` matches both "connection refused" and "connection reset". The last token can have any completion. The search keeps the relative positions produced by the analyzer and never cuts off the list of completions. A single token such as `"ref"*` matches any term beginning with that prefix.
+
+A multi-token phrase prefix requires indexed positions. If a field uses `basic` or `freq` instead, planning fails. For a broad prefix, the reader can verify candidate values when the split records the indexing token limit and the values are readable. Older splits without that limit require full expansion. If the engine cannot finish an exact search within its memory budget, the query fails.
 
 Parsing is strict. A query the grammar rejects is an error, never a partial or empty result.
 

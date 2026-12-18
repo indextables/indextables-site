@@ -3,7 +3,7 @@ title: Spark Connect
 description: What works over Spark Connect, and what a server operator has to configure.
 sidebar: { order: 4 }
 lid:
-  reviewed: 3a81288
+  reviewed: 44c04db
   fingerprint: 22a30ff59f4e
   class: derived
   cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT]
@@ -26,7 +26,7 @@ Settings that are read once per process, such as cache locations and the observa
 
 ```python
 from pyspark.sql import SparkSession
-spark = SparkSession.builder.remote("sc://connect.internal:15002").getOrCreate()
+spark = SparkSession.builder.remote("sc://connect.example.com:15002").getOrCreate()
 
 events = spark.read.format("indextables").load("s3://my-bucket/events")
 events.where("message indexquery 'timeout'").show()

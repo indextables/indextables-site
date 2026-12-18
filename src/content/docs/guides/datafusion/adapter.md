@@ -3,7 +3,7 @@ title: The DataFusion adapter
 description: What is pushed down, how scans are partitioned, listing modes, memory and metrics, and what is not there yet.
 sidebar: { order: 1 }
 lid:
-  reviewed: 3a81288
+  reviewed: 44c04db
   fingerprint: 72b82dfe2de4
   class: derived
   cites: [DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
@@ -46,7 +46,7 @@ Before scanning, the adapter needs the list of index files that survive pruning.
 
 | Mode | The file list is produced | Suits |
 |---|---|---|
-| Collected (default) | While planning, in the planning process | Most tables |
+| Collected | While planning, in the planning process | Most tables |
 | `ListingMode::Unit` | While executing: each partition lists its own share of the table | Very large tables, and distributed execution where planning should stay light |
 
 ```rust

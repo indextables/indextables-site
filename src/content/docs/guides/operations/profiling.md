@@ -4,10 +4,10 @@ description: The aggregate profiler, per-query traces and CPU profiles. Output c
 sidebar: { order: 3 }
 status: changing
 lid:
-  reviewed: 3a81288
-  fingerprint: 3b81db319c2f
+  reviewed: 44c04db
+  fingerprint: 8aa8813c68af
   class: derived
-  cites: [SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, CORE-OBS-AGG, CORE-OBS-XPT]
+  cites: [SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, CORE-OBS-AGG, CORE-OBS-XPT, SPARK-CFG-OBS]
 engine: [spark]
 ---
 
@@ -15,7 +15,7 @@ IndexTables can report where time goes: across the cluster in aggregate, for one
 
 ## Aggregate profiler
 
-Always available and enabled by default. It accumulates timings for storage, search, index building and the Spark binding, plus cache counters, per process.
+The aggregate profiler accumulates timings for storage, search, index building and the Spark binding, plus cache counters, per process.
 
 ```sql
 DESCRIBE INDEXTABLES PROFILER;
@@ -27,7 +27,7 @@ ENABLE INDEXTABLES PROFILER;
 
 ## Per-query traces
 
-Collection is off by default. Turn it on at application start:
+Enable trace collection at application start.
 
 ```text
 spark.plugins=io.indextables.spark.IndexTablesPlugin

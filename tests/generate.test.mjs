@@ -133,3 +133,48 @@ test('a row naming slices is Available only when all are completed, Partial when
   assert.equal(loose.started.size, 0);
   assert.throws(() => readRoadmap('Completed slices: 1, two\nStarted slices: 3\n'), /not a slice number: two/);
 });
+
+// @spec SITE-GEN-CFG-006
+test('configuration citations cover every entry kind and preserve group prefixes', async () => {
+  const readRegistry = await loadRegistryReader();
+  const fixture = registryFixture();
+  fixture.keys[0].specs = ['SPARK-CFG-CORE-610', 'SPARK-CFG-CORE-611'];
+  fixture.keys[3].specs = ['SPARK-CFG-FLD'];
+  fixture.keys[4].specs = ['SPARK-CFG-SRC-016'];
+  fixture.keys[5].specs = ['SPARK-STR-OPT-001'];
+  assert.deepEqual(readRegistry(fixture).cites, [
+    'SPARK-CFG-CORE', 'SPARK-CFG-FLD', 'SPARK-CFG-KEY', 'SPARK-CFG-REG', 'SPARK-CFG-SRC', 'SPARK-STR-OPT',
+  ]);
+});
+
+// @spec SITE-GEN-CFG-006
+test('the configuration page cites the contracts for the registry and cache settings', async () => {
+  const { splitFrontmatter } = await import('../scripts/lib.mjs');
+  const text = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  const { data } = splitFrontmatter(text);
+  for (const group of ['SPARK-CFG-REG', 'SPARK-CFG-CORE', 'SPARK-RD-PRE']) {
+    assert.ok(data.lid.cites.includes(group), group);
+  }
+});
+
+// @spec SITE-GEN-SPEC-001, SITE-GEN-SPEC-002
+test('specification browser links every snapshot file once at the pin with its marker counts', async () => {
+  const { readSnapshot, readLock } = await import('../scripts/lib.mjs');
+  const { repo, commit } = readLock();
+  const files = new Map();
+  for (const [id, { f, m }] of Object.entries(readSnapshot().specs)) {
+    if (!files.has(f)) files.set(f, { implemented: 0, gap: 0, deferred: 0, groups: new Set() });
+    files.get(f)[m]++;
+    files.get(f).groups.add(id.replace(/-\d+$/, ''));
+  }
+  const browser = readFileSync(new URL('../src/content/docs/reference/specifications.mdx', import.meta.url), 'utf8');
+  const rows = browser.split('\n').filter(line => line.startsWith('| ['));
+  assert.equal(rows.length, files.size);
+  for (const [file, n] of files) {
+    const link = `https://github.com/${repo}/blob/${commit}/${file}`;
+    const row = rows.find(line => line.includes(`](${link}) |`));
+    assert.ok(row, file);
+    assert.ok(row.includes(`| ${n.implemented} | ${n.gap} | ${n.deferred} |`), file);
+    assert.deepEqual(new Set([...row.matchAll(/`([A-Z0-9-]+)`/g)].map(match => match[1])), n.groups, file);
+  }
+});

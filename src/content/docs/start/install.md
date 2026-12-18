@@ -3,10 +3,10 @@ title: Install
 description: Artifacts, supported Spark versions, platforms and how to build from source.
 sidebar: { order: 3 }
 lid:
-  reviewed: 59220b4
-  fingerprint: dfd0de4fbce4
+  reviewed: 44c04db
+  fingerprint: a09a2f199655
   class: derived
-  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP]
+  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP, SPARK-OPS-GRAM, SPARK-RD-IQ, CORE-TF-PROT]
 engine: [spark, datafusion]
 ---
 
@@ -16,12 +16,14 @@ IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source unti
 
 | Spark | Scala | Artifact (`io.indextables`) | Maven profile |
 |---|---|---|---|
-| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` (default) |
+| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` |
 | 4.2.0 | 2.13 | `indextables-spark-4.2_2.13` | `spark-4.x` |
 
 These are the versions the build is pinned to and tested with. They are not a promise of compatibility with every Spark 4 release.
 
 The jar bundles a native library. Native builds cover Linux and macOS on `x86_64` and `aarch64`.
+
+For Spark 3.5 on Linux ARM64, package the Arrow Java 12.0.1 C Data JNI library as `aarch_64/libarrow_cdata_jni.so` in the artifact alongside the IndexTables native library. Stage it before packaging. Keep `arrow-c-data` on the same classpath as the Spark binding.
 
 Put the jar and its dependencies on the driver and executor classpaths, and enable the session extension:
 

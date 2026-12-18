@@ -3,10 +3,10 @@ title: Choose how columns are indexed
 description: Field kinds, indexing modes, tokenizers and field options, and how to set them when you write.
 sidebar: { order: 2 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 27cf76226abe
+  reviewed: 44c04db
+  fingerprint: 2b78fb10dcca
   class: derived
-  cites: [CORE-FM-TYPE, CORE-FM-MODE, CORE-FM-TOK, CORE-FM-OPT, CORE-FM-CFG, CORE-FM-APP]
+  cites: [CORE-FM-TYPE, CORE-FM-MODE, CORE-FM-TOK, CORE-FM-OPT, CORE-FM-CFG, CORE-FM-APP, CORE-TF-CMT-562, CORE-QRY-IQV-021]
   docs: [core/field-model/field-model-design.md#Indexing modes, core/field-model/field-model-design.md#Tokenizers and token length]
 engine: [spark]
 ---
@@ -19,7 +19,7 @@ For each string column, decide whether people will search **inside** it or match
 
 | Index as | Set | Answers | Typical columns |
 |---|---|---|---|
-| Whole value (the default) | nothing | `=`, `IN`, ranges, grouping | IDs, status codes, hostnames |
+| Whole value | `typemap.<column> = string` | `=`, `IN`, ranges, grouping | IDs, status codes, hostnames |
 | Words | `typemap.<column> = text` | Words and phrases anywhere in the value | Messages, titles, descriptions |
 
 ```python
@@ -28,9 +28,9 @@ For each string column, decide whether people will search **inside** it or match
   .save(root))
 ```
 
-## Default mapping
+## Column types
 
-Without any option, a column is indexed by its type:
+The field model maps source types to index fields. For strings, this table shows whole-value indexing.
 
 | Column type | Indexed as |
 |---|---|
@@ -54,7 +54,7 @@ Set a mode with `spark.indextables.indexing.typemap.<column>`.
 
 | Mode | For | Effect |
 |---|---|---|
-| `string` | String | Whole value, one term. The default |
+| `string` | String | Whole value, one term |
 | `text` | String | Tokenized into words |
 | `json` | String holding a JSON object | Parsed and indexed by path |
 | `ip` | String | An IP address, searchable by range |
@@ -89,5 +89,7 @@ Every column of a standalone table must be recoverable from the index, so a colu
 Defaults for all of these are in the [configuration reference](/reference/configuration/).
 
 ## Validation
+
+If two concurrent writes establish incompatible indexing settings for the same column, the conflicting commit fails. The error identifies the column and both field signatures.
 
 The whole configuration is checked before any row is written. Every problem is reported in one error, including options that name a column that does not exist or a partition column.

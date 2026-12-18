@@ -3,17 +3,17 @@ title: Fast and exact read modes
 description: Fast mode limits how many rows a query hands back to you. Exact mode never does. What each guarantees.
 sidebar: { order: 4 }
 lid:
-  reviewed: 3a81288
-  fingerprint: 9147b19c64c4
+  reviewed: 44c04db
+  fingerprint: b5e311789f45
   class: derived
-  cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE]
+  cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE, DF-AD-PUSH, SPARK-CFG-RD]
   docs: [spark/read/read-design.md#Read Modes and the Fast-Mode Cap]
 engine: [spark]
 ---
 
 IndexTables is often used interactively: search, look at some rows, refine. For that, returning a bounded number of rows quickly is better than returning millions slowly. Spark reads therefore have two modes.
 
-| | Fast (default) | Exact |
+| | Fast | Exact |
 |---|---|---|
 | Rows returned to you | At most a limit, `read.defaultLimit` | All of them |
 | Tells you when it stopped early | Yes | Not applicable |
@@ -34,7 +34,7 @@ It never applies where another computation consumes the rows, because there a pa
 
 So `spark.table("events").where(…).count()` is always the true count, and copying a table always copies every row, in either mode.
 
-Results that are computed, such as the output of a sort, join or aggregate, are complete by default. Set `read.capComputedResults` if you want the limit applied to those outputs too.
+Use `read.capComputedResults` to control whether the limit also applies to results of a sort, join or aggregate.
 
 The limit is per query, not per file or task, so the same query returns the same number of rows on any cluster. A query over a union of tables returns at most the limit in total.
 

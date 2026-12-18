@@ -4,10 +4,10 @@ description: Fast search and retrieval on lakehouse tables, inside Apache Spark 
 template: splash
 pagefind: false
 lid:
-  reviewed: 59220b4
-  fingerprint: 35a96f4c4c7a
+  reviewed: 44c04db
+  fingerprint: e5c953a70530
   class: authored
-  cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, DF-AD-IQ, DF-AD-PUSH, DF-AD-FAC, SPARK-SYNC-CMD]
+  cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, DF-AD-IQ, DF-AD-PUSH, DF-AD-FAC, SPARK-SYNC-CMD, CORE-STO-LOC, CORE-STO-OP, CORE-TF-CMT, SPARK-NB-PKG, SPARK-WR-MODE, SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-PQ, SPARK-OPS-CPU-012, DF-AD-AGG]
 engine: [spark, datafusion]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -157,7 +157,7 @@ A 36-minute conference talk on the problem, the design and how it is used.
 
 ## What works today
 
-IndexTables is being rebuilt from written requirements, and every page here is checked against them. The [availability matrix](/reference/availability/) is computed from those requirements, so it says what is implemented, not what is planned.
+Use the [availability matrix](/reference/availability/) to check support by engine. It combines requirement status with the delivery roadmap and lists the limits of partially implemented features.
 
 <div class="grid c3">
 <div>
