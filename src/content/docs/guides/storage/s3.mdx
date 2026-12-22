@@ -13,6 +13,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 S3 and S3-compatible stores support reads and writes. A table location is `s3://bucket/path` or `s3a://bucket/path`; both mean the same.
 
+Keep table locations to plain characters. A location with a space, a non-ASCII letter, or any of `% ? # ~ * [ ] { } < > ^ |` and similar characters is refused.
+
 ## Credentials
 
 Credentials are resolved for each table location. Choose one of these.
@@ -47,7 +49,7 @@ spark.hadoop.fs.s3a.secret.key=…
 spark.conf.set("spark.indextables.aws.credentialsProviderClass",
                "com.example.MyCredentialsProvider")
 ```
-The class must implement an AWS SDK credentials-provider interface. A class that does not fails loudly. Providers run wherever storage is accessed, on the driver and on executors, so long jobs always have fresh credentials.
+The class must implement the credentials-provider interface of the AWS SDK for Java, version 1 or 2, and have a public constructor that takes a `java.net.URI` and a Hadoop `Configuration`. A class that does not fails loudly. It replaces any static keys that are also set. Providers run wherever storage is accessed, on the driver and on executors, so long jobs always have fresh credentials.
 </TabItem>
 <TabItem label="Unity Catalog">
 See [Unity Catalog](/guides/catalogs/unity-catalog/).
@@ -61,7 +63,7 @@ Credentials can also be given per operation as read or write options. They are n
 For session-scoped storage settings, Spark uses the first applicable source in this list.
 
 1. Options on the read, write or command.
-2. Table properties in the table's transaction log (not credentials).
+2. Table properties in the table's transaction log. Credentials, endpoint, region and path-style access are refused there.
 3. The Spark session configuration.
 4. `spark.indextables.*` keys in the Hadoop configuration.
 
@@ -76,7 +78,7 @@ spark.conf.set("spark.indextables.s3.endpoint", "https://minio.example.com:9000"
 spark.conf.set("spark.indextables.s3.pathStyleAccess", "true")
 ```
 
-**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. Stores that do not can lose a concurrent commit. `s3.conditionalPut` controls the mechanism used. Conditional replacement is a separate capability. When conditional writes are enabled, IndexTables tests whether the store rejects a replacement with a mismatched validator.
+**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. Before its first commit to a store, IndexTables tests this with a small probe object, which it then deletes. If the store does not honour them, commits are refused, so a concurrent commit cannot be lost; reads still work. Setting `s3.conditionalPut` to `disabled` skips the test and refuses every commit. Credentials for writing therefore need permission to create and delete objects under the table's location.
 
 **Purging needs a clock bound.** On these stores `PURGE INDEXTABLE` deletes nothing until you [state how accurate the store's clock is](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 
