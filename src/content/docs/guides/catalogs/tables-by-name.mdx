@@ -264,4 +264,14 @@ When the session also configures a named catalog, Spark can redirect a `DataFram
 
 ## Spark versions
 
-Behavior is the same on Spark 3.5 and 4.2 under the built-in catalog, `DeltaCatalog` and Iceberg's `SparkSessionCatalog`.
+Behavior is the same on Spark 3.5 and 4.2 under the built-in catalog, `DeltaCatalog` and Iceberg's `SparkSessionCatalog`, with one exception.
+
+**On Spark 4.2, do not write to a table from a temporary view of the same table that was made from a DataFrame.** An `INSERT INTO` or `INSERT OVERWRITE` that also reads such a view, for example in a subquery, fails before it starts with `requirement failed`. Name the table itself in the query, or define the view in SQL:
+
+```sql
+CREATE OR REPLACE TEMPORARY VIEW known AS SELECT user_id FROM logs.events;
+
+INSERT INTO logs.events
+SELECT * FROM staging.events s
+WHERE NOT EXISTS (SELECT 1 FROM known k WHERE k.user_id = s.user_id);
+```

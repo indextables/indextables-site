@@ -59,6 +59,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `ErrorIfExists` in the message | The write names no save mode | Add `.mode("append")` or `.mode("overwrite")` |
 | `too many data columns`, or, on Spark 3.5, `Cannot find data for the output column` | The rows do not have the table's columns | Match the columns. To change them, use a full overwrite with `.option("overwriteSchema", "true")` |
 | `the configured field signature … equals none of the table's established signatures` | The write sets another index type for a column than the first write did | Leave the indexing options out of later appends |
+| `requirement failed` from an `INSERT`, on Spark 4.2 | The statement also reads a temporary view made from a DataFrame of the same table | Name the table itself, or define the view in SQL. See [Spark versions](/guides/catalogs/tables-by-name/#spark-versions) |
 | Dynamic partition overwrite is refused | It is not supported | Use `replaceWhere` with the partitions you replace |
 | `replaceWhere` rejects a column | Only partition columns can choose what to replace | Partition by that column, or overwrite the whole table |
 | `the root holds files that are not this table's` | A new table needs an empty directory | Choose another location |
