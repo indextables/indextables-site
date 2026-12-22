@@ -17,9 +17,9 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | Message or symptom | Cause | Do this |
 |---|---|---|
 | Spark reports a syntax error at `indexquery`, `MERGE SPLITS` or another IndexTables statement | The session extension is not loaded | Set `spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions` before the session starts. With other extensions, separate the names with commas |
-| `Failed to find data source: indextables` | The jar is not on the driver's classpath | Add the [IndexTables jar](/start/install/) with `--jars` or in the cluster's configuration |
+| `Failed to find the data source: indextables` | The jar is not on the driver's classpath | Add the [IndexTables jar](/start/install/) with `--jars` or in the cluster's configuration |
 | `IndexTablesNativeLoadException` | The native library does not match the machine, or cannot be unpacked | Check that the jar was built for this operating system and processor. If the temporary directory does not allow executables, set `native.extractionDir` to one that does |
-| `NoClassDefFoundError` or `NoSuchMethodError` | The jar was built for another Spark or Scala version | Use the [artifact for your Spark version](/reference/compatibility/) |
+| `NoClassDefFoundError`, also under `could not be instantiated` | The jar was built for another Spark or Scala version | Use the [artifact for your Spark version](/reference/compatibility/) |
 | `the L2 disk cache is not configured` | Queries need a local disk cache, or your explicit choice to go without | Set `spark.indextables.cache.disk.path` to a writable local directory, or `spark.indextables.cache.disk.enabled=false`, when the application starts. See [caches](/guides/operations/caches-and-prewarm/) |
 | `requires identifier-bearing session-catalog resolution` | Spark 4.2 needs the IndexTables session catalog for tables used by name | Set `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog` when the session starts. See [tables by name](/guides/catalogs/tables-by-name/) |
 | `is process-scoped`, or `cannot change while the JVM runs` | The setting is fixed when the process starts | Set it in the application's Spark configuration and restart. The [configuration reference](/reference/configuration/) marks these settings *process-scoped* |
