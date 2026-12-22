@@ -4,9 +4,9 @@ description: Artifacts, supported Spark versions, platforms and how to build fro
 sidebar: { order: 3 }
 lid:
   reviewed: 03d51a0
-  fingerprint: c8a01c672233
+  fingerprint: 36b869d8c1ab
   class: derived
-  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP, SPARK-OPS-GRAM, SPARK-RD-IQ, CORE-TF-PROT, SPARK-CFG-CORE-610, SPARK-CFG-SRC-016, SPARK-OPS-DENV]
+  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP, SPARK-OPS-GRAM, SPARK-RD-IQ, CORE-TF-PROT, SPARK-CFG-CORE-610, SPARK-CFG-SRC-016]
 engine: [spark, datafusion]
 ---
 
@@ -102,11 +102,9 @@ df = spark.createDataFrame([(1, "hello index")], ["id", "body"])
    .option("spark.indextables.indexing.typemap.body", "text")
    .mode("append").save(root))
 spark.read.format("indextables").load(root).where("body indexquery 'hello'").show()
-
-spark.sql("DESCRIBE INDEXTABLES ENVIRONMENT").show()
 ```
 
-The search returns the row. `DESCRIBE INDEXTABLES ENVIRONMENT` lists the settings each process is running with.
+The search returns the row. That proves the jars, the native library, the extension and the disk cache.
 
 If it fails:
 
@@ -116,6 +114,7 @@ If it fails:
 | `the L2 disk cache is not configured` | Set `spark.indextables.cache.disk.path`, or set `spark.indextables.cache.disk.enabled=false`. Set it before the application starts |
 | `spark.indextables.cache.disk.path is … but … is in effect in this JVM` | The cache path cannot change while Spark runs. Restart the application |
 | `NoClassDefFoundError: org/apache/arrow/c/ArrowArray` | The Arrow C Data jar is missing from the classpath |
+| `the memory reservation of category … was denied` | Spark has too little memory for the operation; `MERGE SPLITS` in a small local session is a common case. Raise `spark.driver.memory` in local mode, or `spark.executor.memory` on a cluster |
 | `requires identifier-bearing session-catalog resolution` | On Spark 4.2, tables by name need [the session-catalog setting](/guides/catalogs/tables-by-name/#set-up) |
 
 ## DataFusion
