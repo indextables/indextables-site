@@ -3,10 +3,10 @@ title: The DataFusion adapter
 description: What is pushed down, how scans are partitioned, listing modes, memory and metrics, and what is not there yet.
 sidebar: { order: 1 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 0a1a0f13f555
+  reviewed: 03d51a0
+  fingerprint: a75651a41d26
   class: derived
-  cites: [DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
+  cites: [DF-AD-REG, DF-AD-FAC, DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-IR, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
 engine: [datafusion]
 ---
 
@@ -29,6 +29,8 @@ For a first query, see [Get started with DataFusion](/start/datafusion/).
 
 Filters the index cannot answer exactly stay in DataFusion's plan, so results are always correct.
 
+Column names are matched exactly, with their case. DataFusion lowercases unquoted names in SQL, so write `"userId"` in double quotes for a column named `userId`.
+
 Aggregate pushdown is a physical optimizer rule that you install on the session:
 
 ```rust
@@ -40,6 +42,18 @@ Without it, queries still work, and aggregates are computed by DataFusion from s
 ## Partitions
 
 A scan is split into DataFusion partitions so that it runs in parallel, and it supports DataFusion's repartitioning to the session's target partition count.
+
+## A provider reads one version
+
+A provider reads the table version it was built at, for as long as it lives. That gives every query in a session the same view of the table. It also means that later commits stay invisible until you build a new provider or run `CREATE EXTERNAL TABLE` again.
+
+To read an older version, pass it to the constructor:
+
+```rust
+let provider = IndexTablesProvider::try_new(root, keys, Some(42)).await?;
+```
+
+The version's files must still exist: a purge can remove them.
 
 ## Listing modes
 
@@ -56,11 +70,23 @@ let factory = IndexTablesTableFactory::new(resolver).with_listing_mode(ListingMo
 
 ## The process host
 
-Caches, the table-log cache and memory accounting are shared by every session in a process. You register a Tokio runtime and a memory pool once:
+Caches, the table-log cache and memory accounting are shared by every session in a process. You register a Tokio runtime, a memory pool, warm-up settings and a cache configuration once:
 
 ```rust
-let _host = register_process_host(tokio::runtime::Handle::current(), pool, None)?;
+let cache = CacheConfig {
+    l2: L2Config::explicit("/data/indextables-cache").into(),
+    ..CacheConfig::default()
+};
+let _host = register_process_host_with_cache(
+    tokio::runtime::Handle::current(),
+    pool,
+    WarmupSettings { threads: 2, regex_compile_budget: None },
+    cache,
+    None,
+)?;
 ```
+
+`threads` sizes the pool that prepares queries. Queries need a disk cache: name a local directory as above, or pass `CacheConfig::explicitly_disabled()`. The shorter `register_process_host` configures neither, so every scan after it fails during planning.
 
 Scans reserve memory from the DataFusion memory pool of the task they run in; long-lived caches reserve from the pool given here. If a reservation is denied, the query fails with a resource error instead of exceeding the limit.
 
@@ -70,7 +96,7 @@ Scan nodes report DataFusion metrics, visible with `EXPLAIN ANALYZE`.
 
 ## Companions
 
-The adapter reads companion tables, fetching rows from the source Parquet files. Supported filters on columns left out of the index are [tested while reading the source](/guides/query/filters/#companion-tables), and DataFusion re-checks them. The key-map resolver is asked for settings for the source location as well as for the index location.
+The adapter reads companion tables, fetching rows from the source Parquet files. Supported filters on columns left out of the index are [tested while reading the source](/guides/query/filters/#companion-tables), and DataFusion re-checks them. The key-map resolver is asked for settings for the source location as well as for the index location. For that reason a companion needs a resolver: use the table factory or `IndexTablesProvider::try_new_with_resolver`. `try_new` takes settings for one location only, and fails on a companion.
 
 ## Distributed execution
 
