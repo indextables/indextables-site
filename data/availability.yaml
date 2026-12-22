@@ -14,11 +14,11 @@
     - { feature: Structured Streaming source, engine: [spark], cites: [SPARK-STR], link: /guides/tables/streaming-source/, note: No streaming sink }
 - area: Query
   rows:
-    - { feature: Core scan planning for Spark, engine: [spark], cites: [CORE-SCAN, SPARK-RD-PLAN-7401, SPARK-RD-PART-7401], slices: [74], link: /concepts/architecture/, note: Existing Spark scans remain available }
+    - { feature: Core scan planning for Spark, engine: [spark], cites: [CORE-SCAN, SPARK-RD-PLAN-7401, SPARK-RD-PART-7401], slices: [74], link: /concepts/architecture/ }
     - { feature: IndexQuery full-text search, engine: [spark, datafusion], cites: [SPARK-RD-IQ, CORE-QRY-IQ, DF-AD-IQ], link: /guides/query/indexquery/ }
     - { feature: Exact phrase-prefix search, engine: [spark, datafusion], cites: [CORE-QRY-IQ-011, CORE-QRY-IQ-039, CORE-QRY-IQ-040, CORE-QRY-IQ-041, CORE-QRY-IQV-021], slices: [49], link: /guides/query/indexquery/, note: Multi-token phrases need indexed positions }
     - { feature: 'Exact match, range and null filters', engine: [spark, datafusion], cites: [SPARK-RD-FLT, CORE-QRY-CMP, DF-AD-PUSH], link: /guides/query/filters/ }
-    - { feature: Native source filter for companion reads, engine: [spark], cites: [CORE-SFLT], link: /guides/query/filters/ }
+    - { feature: Native source filter for companion reads, engine: [spark, datafusion], cites: [CORE-SFLT], link: /guides/query/filters/, note: Conditions on columns left out of the index only }
     - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
     - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], slices: [72], link: /concepts/architecture/ }
