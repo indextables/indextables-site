@@ -3,7 +3,7 @@ title: Counts, sums and grouped results
 description: Aggregates computed in the index, bucket functions for histograms, and what happens when an aggregate cannot be pushed.
 sidebar: { order: 3 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: 03c8c6bf684e
   class: derived
   cites: [SPARK-RD-AGG, SPARK-RD-BKT, CORE-AGG-EXEC, CORE-AGG-META, CORE-AGG-BKT, CORE-AGG-CAP, SPARK-CFG-ACC, DF-AD-AGG]

@@ -3,7 +3,7 @@ title: Spark Connect
 description: What works over Spark Connect, and what a server operator has to configure.
 sidebar: { order: 4 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 22a30ff59f4e
   class: derived
   cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT]

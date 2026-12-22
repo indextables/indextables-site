@@ -3,7 +3,7 @@ title: Fast and exact read modes
 description: Fast mode limits how many rows a query hands back to you. Exact mode never does. What each guarantees.
 sidebar: { order: 4 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: 882a19511e71
   class: derived
   cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE, DF-AD-PUSH, SPARK-CFG-RD]

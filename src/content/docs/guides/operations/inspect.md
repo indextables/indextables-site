@@ -3,7 +3,7 @@ title: Inspect tables and the cluster
 description: DESCRIBE commands for a table's log, state and index sizes, and for storage, environment and jobs across the cluster.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
+  reviewed: 03d51a0
   fingerprint: a103c0c2be5d
   class: derived
   cites: [SPARK-OPS-DTL, SPARK-OPS-DST, SPARK-OPS-DCS, SPARK-OPS-DDC, SPARK-OPS-DSS, SPARK-OPS-DENV, SPARK-OPS-DMJ, SPARK-OPS-EXEC, SPARK-OPS-STATUS, SPARK-OPS-ROOT, SPARK-SYNC-META-016, SPARK-SYNC-META-017, SPARK-SYNC-META-018, SPARK-SYNC-META-019]

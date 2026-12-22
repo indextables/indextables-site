@@ -3,7 +3,7 @@ title: Variant columns
 description: Store and search semi-structured values with Spark 4.2 Variant columns.
 sidebar: { order: 4 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 800e7c5d4727
   class: derived
   cites: [CORE-FM-TYPE-031, CORE-FM-TYPE-032, CORE-FM-TYPE-033, CORE-FM-JSON-015, CORE-QRY-IQ-037, CORE-QRY-IQ-038, CORE-FM-CAP-028, CORE-FM-JSON]

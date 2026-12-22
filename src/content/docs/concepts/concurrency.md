@@ -75,7 +75,7 @@ A job that reads a table, changes the rows and writes them back must use one ver
 SET spark.indextables.indexing.typemap.message = text;
 
 INSERT OVERWRITE logs.events
-SELECT * FROM logs.events WHERE level <> 'DEBUG';
+SELECT * FROM logs.events WHERE NOT (level <=> 'DEBUG');
 
 RESET spark.indextables.indexing.typemap.message;
 ```
