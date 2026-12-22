@@ -77,6 +77,14 @@ SET INDEXTABLES COMPANION SOURCE 'main.logs.events_v2'
 
 The statement checks that the new name is the same table at the same location before it commits, and changes no index file. A different table is refused. It works for Delta and Iceberg companions that were built from a table name. A Delta companion also needs the [Unity Catalog credential provider](/guides/catalogs/unity-catalog/). If a custom storage endpoint is configured for the source, the statement is refused; rebuild the companion instead. Stop any streaming sync that uses the old name, then start it again with the new one.
 
+## After moving the source table to another catalog
+
+This is about a table whose files stay where they are.
+
+- **Built from a path**: nothing changes.
+- **Iceberg**: if the namespace and table name are the same in the new catalog, name that catalog in the `CATALOG`, `TYPE` and `WAREHOUSE` clauses of the next sync. A different table under the name is refused.
+- **Delta, built from a name**: the catalog is part of the recorded name, and the statement above refuses a name in another catalog. Build a new companion from the new name.
+
 ## When a rebuild is needed
 
 A sync follows new and removed files, and accepts a column whose type became wider, such as `int` to `bigint`. It fails before committing anything, and the error says so, when:
@@ -98,7 +106,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 
 `WHERE` takes a predicate on the source's partition columns. On a source without partition columns it is refused. The predicate is remembered by the companion; `WHERE ALL` clears it. A sync with a changed predicate reconciles fully.
 
-With a `WHERE`, index files of partitions outside the predicate are left as they are. Add `INVALIDATE ALL PARTITIONS` to compare every index file of the companion with the scoped source, so that index files outside the predicate are invalidated too. It forces a full reconciliation.
+With a `WHERE`, index files of partitions outside the predicate are left as they are. Add `INVALIDATE ALL PARTITIONS` to also check the index files outside the predicate and remove those whose source files are gone. Index files whose source files still exist are kept. It forces a full reconciliation.
 
 ## Tuning
 

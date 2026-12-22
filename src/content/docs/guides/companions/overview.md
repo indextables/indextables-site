@@ -4,9 +4,9 @@ description: What a companion table is, how to build one over Delta, Iceberg or 
 sidebar: { order: 1 }
 lid:
   reviewed: 03d51a0
-  fingerprint: 8d94bb0d0a00
+  fingerprint: 80a4dd98ec04
   class: derived
-  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG]
+  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG, SPARK-OPS-ROOT, CORE-CSP-ROOT, SPARK-RD-EXEC]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]
 engine: [spark, datafusion]
 ---
@@ -21,8 +21,11 @@ One command builds a companion, and running it again brings the companion up to 
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
+
+`INDEXING MODES` names the columns whose words you want to search. A string column that you do not name is indexed as one whole value: a search finds it only when it matches the complete string.
 
 | Source | Guide |
 |---|---|
@@ -73,6 +76,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 | `TARGET INPUT SIZE`, `WRITER HEAP SIZE` | How much source data goes into one index file, and the memory to build it |
 | `FULL` | Reconcile against the whole source instead of syncing incrementally |
 | `DRY RUN` | Report what would be done and change nothing |
+| `TABLE ROOTS` | Register [copies of the source](#read-from-a-copy-of-the-source) in other locations |
 | `WITH STREAMING POLL INTERVAL` | Keep running and sync on an interval. See [keep a companion in sync](/guides/companions/sync/) |
 
 Clauses must appear in the order of the [SQL reference](/reference/sql-commands/).
@@ -106,6 +110,31 @@ Companions accept indexing modes that keep the index small when a column holds l
 A batch build returns one row with the companion and source locations, a `status` of `success`, `no_action` or `dry_run`, file counts, bytes read and written, and the duration.
 
 For Delta and Iceberg, `source_version` reports the watermark after the sync. A `DRY RUN` reports the watermark the sync would reach and leaves the companion unchanged. For Parquet directories, `source_version` is null.
+
+## Read from a copy of the source
+
+If the source's files are also kept in another place, such as a replica in a second region, readers there can use the copy. Register it under a name:
+
+```sql
+SET INDEXTABLES TABLE ROOT 'eu' = 's3://replica-eu/events'
+  AT 's3://my-bucket/indexes/events';
+```
+
+Then choose it on the read:
+
+```python
+events = (spark.read.format("indextables")
+  .option("spark.indextables.companion.tableRootDesignator", "eu")
+  .load("s3://my-bucket/indexes/events"))
+```
+
+- The copy must hold the same files under the same relative paths. IndexTables does not copy or check them. A query that needs a missing file fails and names the file.
+- A name that is not registered fails, and the error lists the registered names. So set the option on one read. In the session it would apply to every companion you read.
+- Reading the copy uses the [source credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).
+- Syncs always read the original source.
+- A first build can register names with `TABLE ROOTS ('eu' = 's3://replica-eu/events')`. For a companion that exists, use `SET INDEXTABLES TABLE ROOT`: a sync that finds nothing to do does not record new names.
+
+`DESCRIBE INDEXTABLES TABLE ROOTS` and `UNSET INDEXTABLES TABLE ROOT` list and remove names. See [inspect tables](/guides/operations/inspect/#alternate-source-locations-for-a-companion).
 
 ## The source must not change underneath
 

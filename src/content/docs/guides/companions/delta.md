@@ -34,13 +34,15 @@ The catalog can also be given separately: `FOR DELTA 'logs.events' CATALOG 'main
 
 Run the same command again. The companion remembers the Delta version it last covered, its *watermark*, and applies only the commits since then: files added are indexed, and index files whose source files were removed are invalidated.
 
-It reconciles against the whole table instead when the gap is larger than `companion.sync.maxIncrementalCommits`, or when Delta's log cleanup has removed a commit it needs. To start from a specific version and apply only later changes:
+It reconciles against the whole table instead when the gap is larger than `companion.sync.maxIncrementalCommits`, or when Delta's log cleanup has removed a commit it needs. To apply again the changes made after an earlier version:
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
   FROM VERSION 1200
   AT LOCATION 's3://my-bucket/events/_indextables';
 ```
+
+`FROM VERSION` is for a companion that exists, and the version cannot be later than its watermark. A first build indexes the whole table, with or without the clause.
 
 See [keep a companion in sync](/guides/companions/sync/) for scheduling, streaming and failure behavior.
 
@@ -61,7 +63,7 @@ Delta sync is available. The move to a reader built on Delta Kernel is [partiall
 A sync fails with `IndexTablesUnsupportedException`, naming the cause, when the source:
 
 - needs a Delta reader version above 3;
-- uses a reader feature other than `columnMapping`, `timestampNtz`, `v2Checkpoint`, `vacuumProtocolCheck`, `deletionVectors` and the Variant features;
+- uses a reader feature other than `columnMapping`, `timestampNtz`, `v2Checkpoint`, `vacuumProtocolCheck`, `deletionVectors` and the Variant features. For example, a table with Delta's type widening enabled is refused;
 - uses a column-mapping mode other than `none`, `name` or `id`;
 - has a `timestamp_ntz` partition column;
 - uses catalog-managed or coordinated commits.

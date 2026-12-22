@@ -5,9 +5,9 @@ sidebar: { order: 8 }
 status: changing
 lid:
   reviewed: 03d51a0
-  fingerprint: ae41494a6963
+  fingerprint: ec0e15744d3d
   class: derived
-  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002, CORE-DW-PRE]
+  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002, CORE-DW-PRE, CORE-DW-API, SPARK-DW-CRED]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
 engine: [spark]
 ---
@@ -39,6 +39,25 @@ A matching `indextables.dualWrite` tag in a Delta commit’s `commitInfo` identi
 
 A trailing companion can accompany a successful statement. With `dualWrite.failOnTrailing=true`, Spark reports an error for that outcome. The error does not undo the Delta commit.
 
+### Handle the outcome in code
+
+A failed append raises one of these classes from the package `io.indextables.spark.dualwrite`. Spark can wrap it, so look through the chain of causes.
+
+| Exception | State of the Delta table |
+|---|---|
+| `DualWriteRefusedException` | Refused before any task ran. Nothing was written |
+| `DualWriteNotCommittedException` | The rows were not committed |
+| `DualWriteOutcomeUnknownException` | Unknown. Check the Delta commit log for the operation ID first |
+| `DualWriteTrailingException` | **The rows are committed.** Raised only with `dualWrite.failOnTrailing=true`. Sync the companion |
+| `DualWriteRowsCommittedException` | **The rows are committed**, and the statement was cancelled afterwards. Sync the companion |
+
+## Delta tables in Unity Catalog
+
+An append to an external Delta table in Unity Catalog works through the [lookup catalog](/guides/catalogs/companion-lookup/), for example `INSERT INTO idx.main.logs.events …`. A managed table with catalog-managed commits is refused.
+
+- Write by that name, not by the companion's root. If the companion was built from a three-part name such as `main.logs.events`, an append to its root is refused.
+- If a custom storage endpoint is configured, credentials from Unity Catalog cannot be used for the write. Set the [source's own credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).
+
 ## If the partition columns differ
 
 A `partitionBy` that does not match the Delta table fails the append before any task runs and before anything is committed:
@@ -51,7 +70,7 @@ Remove `partitionBy` or correct it, then run the append again.
 
 ## Delta requirements
 
-Use an independent input. Spark refuses inputs that overlap the source or companion, including a read of the same table. It also refuses an input whose storage paths it cannot list, such as a DataFrame built from an RDD or read over JDBC. Write such rows to a table first, then append from that table. Use the source engine for overwrites and operations that read their own target, then sync.
+Use an independent input. Spark refuses inputs that overlap the source or companion, including a read of the same table. It also refuses an input whose storage paths it cannot list: a DataFrame built from an RDD or from Python rows, one read over JDBC, or a `foreachBatch` micro-batch. Write such rows to files or a table first, then append from there. Use the source engine for overwrites and operations that read their own target, then sync.
 
 A dual write publishes a version file by atomic creation. The log-store check relies on **every Delta writer** using the configuration declared by this session.
 
