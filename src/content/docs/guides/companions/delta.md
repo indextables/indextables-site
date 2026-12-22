@@ -3,8 +3,8 @@ title: Delta companions
 description: Build a companion over a Delta table by path or by name, with incremental sync, deletion vectors and column mapping.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: a5a31e20ec6c
+  reviewed: 77f615e
+  fingerprint: 2460714644fb
   class: derived
   cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL, CORE-DKE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, SPARK-CFG-CRED]
 engine: [spark]

@@ -3,8 +3,8 @@ title: Counts, sums and grouped results
 description: Aggregates computed in the index, bucket functions for histograms, and what happens when an aggregate cannot be pushed.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: a868a5e36cd1
+  reviewed: 77f615e
+  fingerprint: 03c8c6bf684e
   class: derived
   cites: [SPARK-RD-AGG, SPARK-RD-BKT, CORE-AGG-EXEC, CORE-AGG-META, CORE-AGG-BKT, CORE-AGG-CAP, SPARK-CFG-ACC, DF-AD-AGG]
   docs: [spark/read/read-design.md#Aggregate Pushdown, spark/read/read-design.md#Bucket Functions]

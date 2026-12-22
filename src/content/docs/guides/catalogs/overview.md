@@ -3,8 +3,8 @@ title: Catalogs at a glance
 description: Which catalogs IndexTables works with, what each supports, and where to find a complete example.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 99337835f17e
+  reviewed: 77f615e
+  fingerprint: 67f511ee1320
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-UNS, SPARK-CAT-CMP, SPARK-CAT-CRED, SPARK-OPS-CAT, DF-AD-FAC, DF-AD-CAT, SPARK-OPS-LINK, SPARK-DW-ENT, CORE-DW-TGT]
 engine: [spark, datafusion]

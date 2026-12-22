@@ -3,8 +3,8 @@ title: Glossary
 description: The terms used on this site, in one or two sentences each.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 8411748b6980
+  reviewed: 77f615e
+  fingerprint: 3513fa59fadb
   class: derived
   cites: [CORE-SF-BUN, CORE-TF-LAYOUT, CORE-CF-MAN, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-CAT-ENT, CORE-CACHE-L2, SPARK-SYNC-WM, SPARK-SYNC-CMD, SPARK-OPS-LINK, SPARK-OPS-PRE, SPARK-DW-ENT, CORE-DW-OUT, CORE-DW-TGT]
 ---

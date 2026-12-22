@@ -3,8 +3,8 @@ title: Iceberg companions
 description: Build a companion over an Iceberg table in a REST, Glue or Hive Metastore catalog, with incremental sync and row-level deletes.
 sidebar: { order: 4 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 970c32218e2d
+  reviewed: 77f615e
+  fingerprint: 681b3bd7a333
   class: derived
   cites: [SPARK-SYNC-ICE, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-SYNC-PART, CORE-SRD-ICE, CORE-SRD-DEL, CORE-SRD-PART]
 engine: [spark]
