@@ -16,6 +16,8 @@ engine: [spark, datafusion]
 | Write, merge, purge | Planned | Planned |
 | Unity Catalog credentials | Not yet | Not yet |
 
+For the access each operation needs, see [permissions on storage](/guides/storage/security/#permissions-on-storage).
+
 Writes, uploads and deletes on Azure and GCS are disabled until they have been validated against the real services. Today, write tables on S3-compatible storage or local disk; tables can be read from Azure and GCS.
 
 ## Azure

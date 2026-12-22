@@ -82,6 +82,8 @@ For a table with continuous small writes:
 
 Maintenance commits are checked for conflicts. If a command stops, inspect the result before retrying. A purge can already have removed some eligible files.
 
+See also the [production checklist](/guides/operations/production-checklist/).
+
 ## 0.5.x spellings
 
 `TANTIVY4SPARK` is still accepted in place of `INDEXTABLES`, with a deprecation warning. `PURGE INDEXTABLE` is singular, and `REPAIR INDEXFILES` keeps its older keyword.
