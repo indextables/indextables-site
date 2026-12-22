@@ -83,6 +83,7 @@ Without this setting the provider asks for the access each operation needs: read
 <TabItem label="Delta, by name">
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://governed-bucket/indexes/events';
 ```
 The name is resolved to the table's location through Unity Catalog, and credentials for the source are issued for that table.
@@ -91,6 +92,7 @@ The name is resolved to the table's location through Unity Catalog, and credenti
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
   CATALOG 'main' TYPE 'rest'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://governed-bucket/indexes/events';
 ```
 With the Unity Catalog provider configured and no `spark.indextables.iceberg.uri` set, the catalog is the workspace's Iceberg REST endpoint.

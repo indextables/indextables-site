@@ -221,3 +221,25 @@ test('every key has a sentence, no sentence names a missing key, and the referen
   const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
   assert.match(page, /\| `read\.batchQueueDepth` \| `?\w+`? \| Result batches a scan prepares ahead of Spark\. /);
 });
+
+// @spec SITE-CONT-KEY-001
+test('a setting a page names must be in the configuration reference', async () => {
+  const { referenceSettings, unknownSettings } = await import('../scripts/lib.mjs');
+  const ref = referenceSettings([
+    '| `read.mode` | `fast` | How. Type: enum (`fast`, `exact`). Also `read.oldMode`. |', '| `indexing.typemap.*` | unset | Per column. |',
+    '| `storage.*` | unset | Any. |', '| `storage.retry.maxRetries` | `3` | Tries. |', '- `cache.old.ttl.ms`', '- `cache.new.ttl.ms`',
+  ].join('\n'));
+  const bad = (text) => unknownSettings(text, ref);
+  assert.deepEqual(bad('`read.mode`, `read.oldMode`, `indexing.typemap.message`, `cache.*.ttl.ms`, `storage.retry.*`, `logs.events`, `read.mode=exact`'), []);
+  assert.deepEqual(bad('```python\nspark.conf.set("spark.indextables.read.mood", "exact")\n```'), ['read.mood']);
+  assert.deepEqual(bad('Set `read.mood`.'), ['read.mood']);
+  assert.deepEqual(bad('`storage.purge.clock`'), ['storage.purge.clock']);
+});
+
+// @spec SITE-GEN-CFG-010
+test('settings the export lacks are in the reference, and none of them is in the export', async () => {
+  const { missingFromExport } = await import('../scripts/lib.mjs');
+  assert.throws(() => missingFromExport({ 'read.mode': 'x' }, ['read.mode']), /read\.mode/);
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  assert.match(page, /^- `storage\.purge\.clockAssertion`: /m);
+});

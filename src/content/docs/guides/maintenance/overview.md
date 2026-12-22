@@ -15,8 +15,8 @@ Tables are made of immutable files, so writing and deleting leave things behind:
 
 | Command | Purpose | Run it |
 |---|---|---|
-| [`MERGE SPLITS`](/guides/maintenance/merge-splits/) | Combine small index files into larger ones | Regularly on tables with frequent small writes |
-| [`PURGE INDEXTABLE`](/guides/maintenance/purge/) | Delete files no longer referenced, past a retention period | Regularly |
+| [`MERGE SPLITS`](/guides/maintenance/merge-splits/) | Combine small index files into larger ones | After loads, or daily |
+| [`PURGE INDEXTABLE`](/guides/maintenance/purge/) | Delete files no longer referenced, past a retention period | Daily |
 | [`TRUNCATE INDEXTABLES TIME TRAVEL`](/guides/maintenance/purge/#truncate-time-travel) | Discard old versions of the log | When history is not needed |
 | `DROP INDEXTABLES PARTITIONS` | Remove whole partitions | To expire old data |
 | `CHECKPOINT INDEXTABLES` | Write a compact snapshot of the log | Rarely; it happens automatically |
@@ -80,9 +80,7 @@ For a table with continuous small writes:
 2. Run `PURGE INDEXTABLE` daily. On an S3-compatible endpoint other than AWS, [tell it about the store's clock](/guides/maintenance/purge/#when-a-purge-deletes-nothing) first; otherwise it deletes nothing.
 3. Run `DROP INDEXTABLES PARTITIONS` for data past its lifetime.
 
-Maintenance commits are checked for conflicts. If a command stops, inspect the result before retrying. A purge can already have removed some eligible files.
-
-See also the [production checklist](/guides/operations/production-checklist/).
+The [production checklist](/guides/operations/production-checklist/#schedule) gives the reason for each interval.
 
 ## 0.5.x spellings
 

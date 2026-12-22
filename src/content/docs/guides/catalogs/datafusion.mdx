@@ -29,7 +29,7 @@ SELECT count(*) FROM events WHERE indexquery(message, 'timeout');
 - Exactly one location is required. Clauses the factory cannot honour are refused before any storage access.
 - The registration remembers the identity of the table it found. If the location is later replaced by a different table, queries fail instead of silently reading the other table.
 
-Storage settings for the location come from the resolver you gave the factory. A key map holds Hadoop-style storage keys:
+Storage settings for the location come from the resolver you gave the factory. A key map holds the [Hadoop S3 keys](/guides/storage/s3/#settings-in-the-hadoop-configuration). A store other than AWS also needs `fs.s3a.endpoint` and, for most, `fs.s3a.path.style.access` set to `true`:
 
 ```rust
 use std::sync::Arc;

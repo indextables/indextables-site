@@ -70,7 +70,7 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
 3. **Build a session with the table factory.**
 
-   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, as Hadoop-style keys such as `fs.s3a.access.key`. An empty map is enough for a local path.
+   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, as Hadoop-style keys. An empty map is enough for a local path; for S3 or MinIO, copy [this resolver](/guides/catalogs/datafusion/#one-table-at-a-time-create-external-table).
 
    ```rust
    use datafusion::execution::session_state::SessionStateBuilder;

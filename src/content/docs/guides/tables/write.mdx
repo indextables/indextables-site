@@ -37,17 +37,21 @@ df.write.format("indextables")
 </TabItem>
 <TabItem label="Spark SQL">
 ```sql
+SET spark.indextables.indexing.typemap.message = text;
+
 CREATE TABLE logs.events USING indextables
 PARTITIONED BY (day)
 LOCATION 's3://my-bucket/events'
 AS SELECT * FROM staging.events;
+
+RESET spark.indextables.indexing.typemap.message;
 
 INSERT INTO logs.events SELECT * FROM staging.events_today;
 ```
 </TabItem>
 </Tabs>
 
-The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, they need the [IndexTables session catalog](/guides/catalogs/tables-by-name/). To index a column as text from SQL, [set the option on the session](/guides/tables/field-types/#the-one-decision-that-matters-most) first.
+The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, they need the [IndexTables session catalog](/guides/catalogs/tables-by-name/).
 
 `append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends keep those choices and can leave the options out. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
 
@@ -91,6 +95,10 @@ df.write.format("indextables")
 SET spark.indextables.indexing.typemap.message = text;
 INSERT OVERWRITE logs.events SELECT * FROM staging.events;
 RESET spark.indextables.indexing.typemap.message;
+
+-- Replace one partition. The table's indexing choices stay.
+INSERT OVERWRITE logs.events PARTITION (day = '2026-11-01')
+SELECT ts, service, message FROM staging.events WHERE day = '2026-11-01';
 ```
 </TabItem>
 </Tabs>

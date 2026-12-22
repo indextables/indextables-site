@@ -29,7 +29,7 @@ For each string column, decide whether people will search **inside** it or match
   .save(root))
 ```
 
-In Spark SQL, set the option on the session before the statement that creates the table. `OPTIONS` and `TBLPROPERTIES` do not accept it.
+In Spark SQL, set the option on the session before the statement that writes the first rows. `OPTIONS` and `TBLPROPERTIES` do not accept it.
 
 ```sql
 SET spark.indextables.indexing.typemap.message = text;
@@ -41,11 +41,11 @@ AS SELECT * FROM staging.events;
 RESET spark.indextables.indexing.typemap.message;
 ```
 
-A session setting applies to every later write in the session, and a write fails if its data has no column of that name, so reset it afterwards.
+If you create an empty table first, the setting must be on for the first `INSERT`, not only for the `CREATE`. It applies to every later write in the session, and a write fails if its data has no column of that name, so reset it afterwards.
 
 ## Column types
 
-The field model maps source types to index fields. For strings, this table shows whole-value indexing.
+The field model maps source types to index fields. 
 
 | Column type | Indexed as |
 |---|---|
@@ -77,7 +77,7 @@ Set a mode with `spark.indextables.indexing.typemap.<column>`.
 |---|---|---|
 | `string` | String | Whole value, one term |
 | `text` | String | Tokenized into words |
-| `json` | String holding a JSON object | Parsed and indexed by path |
+| `json` | String holding a JSON object | Parsed and searchable [by path](/guides/query/indexquery/#nested-columns) |
 | `ip` | String | An IPv4 or IPv6 address, searchable by [range or CIDR block](/guides/query/indexquery/#ip-addresses) |
 
 Companion tables accept further modes designed to keep the index small over long strings. See [companion overview](/guides/companions/overview/).
@@ -107,7 +107,7 @@ Very long tokens are dropped from the index, not truncated, so a search for one 
 
 `indexing.indexonlyfields` saves space at a price. The table no longer holds the original text of a `text` column listed there, only its words, so the text cannot be read back. IndexTables accepts the setting without a warning. A column that is neither stored nor fast is rejected.
 
-`indexing.fastfields` also takes a path inside a struct or a JSON column, such as `user.age`. If a column's name could be read as an option, write `indexing.field.<column>.<option>`.
+`indexing.fastfields` also takes a path inside a struct or a JSON column, such as `user.age`. If a column has the name of an option or a mode, write `indexing.field.<column>.<option>`: for a column named `ip`, set `indexing.field.ip.mode`.
 
 Defaults for all of these are in the [configuration reference](/reference/configuration/).
 

@@ -58,7 +58,20 @@ See [Unity Catalog](/guides/catalogs/unity-catalog/).
 </TabItem>
 </Tabs>
 
-Credentials can also be given per operation as read or write options. They are never accepted as table properties, so they cannot be stored in a table by mistake.
+Every one of these keys can also be an option of one read or write. That is how one query uses two buckets with different keys:
+
+```python
+key = "spark.indextables.aws."
+a = (spark.read.format("indextables")
+  .option(key + "accessKey", access_a).option(key + "secretKey", secret_a)
+  .load("s3://bucket-a/events"))
+b = (spark.read.format("indextables")
+  .option(key + "accessKey", access_b).option(key + "secretKey", secret_b)
+  .load("s3://bucket-b/users"))
+a.join(b, "user_id").show()
+```
+
+Credentials are never accepted as table properties, so they cannot be stored in a table by mistake.
 
 ## Order of precedence
 

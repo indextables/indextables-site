@@ -1,6 +1,6 @@
 ---
 title: "Worked example: search application logs"
-description: One table from first write to daily operation, with text search, exact match, time ranges, counts and maintenance.
+description: One table from first write to daily operation, in Python and SQL, with text, IP and JSON columns, counts and maintenance.
 sidebar: { order: 1 }
 lid:
   reviewed: 03d51a0
@@ -14,18 +14,14 @@ This example follows one table through its life: design it, load it, ask it ques
 
 ## The data
 
-Application logs. Each row has a time, a service, a level, a trace ID and a message. People ask three kinds of question:
-
-- What happened to request `trace-42`?
-- Which messages mention a timeout in the checkout service?
-- How many errors were there each hour?
-
-## Design the table
+Application logs: a message, an exact trace ID, a client address, and JSON details that differ from row to row.
 
 | Column | Asked as | So it is |
 |---|---|---|
 | `message` | Words inside the text | Indexed as `text` |
 | `trace_id`, `service`, `level` | The exact value | Left as whole values, the default for strings |
+| `client_ip` | An address or a network | Indexed as `ip` |
+| `details` | Values inside a JSON object | Indexed as `json` |
 | `ts` | A time range | Left as it is |
 | `day` | In almost every question, and to expire old data | The partition column |
 
@@ -46,11 +42,17 @@ logs = (spark.range(20000).select(
     F.concat(F.lit("trace-"), n.cast("string")).alias("trace_id"),
     F.when(n % 100 == 0, "connection timeout while calling the payment gateway")
      .when(n % 50 == 0, "payment declined by issuer")
-     .otherwise("request served").alias("message"))
+     .otherwise("request served").alias("message"),
+    F.concat(F.lit("10.0."), (n % 4).cast("string"), F.lit("."), (n % 250).cast("string")).alias("client_ip"),
+    F.to_json(F.struct(
+        F.struct(F.when(n % 2 == 0, "Lisbon").otherwise("New York").alias("city")).alias("user"),
+        (n % 900).alias("latency_ms"))).alias("details"))
   .withColumn("day", F.to_date("ts")))
 
 (logs.write.format("indextables")
   .option("spark.indextables.indexing.typemap.message", "text")
+  .option("spark.indextables.indexing.typemap.client_ip", "ip")
+  .option("spark.indextables.indexing.typemap.details", "json")
   .partitionBy("day")
   .mode("append")
   .save(root))
@@ -58,7 +60,24 @@ logs = (spark.range(20000).select(
 spark.read.format("indextables").load(root).createOrReplaceTempView("logs")
 ```
 
-The `text` setting is part of the table from now on. Later appends do not need to repeat it, and a read cannot change it.
+Or load it from SQL. The modes are session settings there. On Spark 4.2, tables by name also need [one more setting](/guides/catalogs/tables-by-name/#set-up). After `logs.createOrReplaceTempView("raw_logs")`:
+
+```sql
+SET spark.indextables.indexing.typemap.message = text;
+SET spark.indextables.indexing.typemap.client_ip = ip;
+SET spark.indextables.indexing.typemap.details = json;
+
+CREATE TABLE log_search USING indextables
+PARTITIONED BY (day)
+LOCATION '/data/log-search-sql'
+AS SELECT * FROM raw_logs;
+
+RESET spark.indextables.indexing.typemap.message;
+RESET spark.indextables.indexing.typemap.client_ip;
+RESET spark.indextables.indexing.typemap.details;
+```
+
+The modes are part of the table from now on. Later appends do not need to repeat them; a full overwrite does.
 
 ## Ask questions
 
@@ -72,18 +91,32 @@ SELECT ts, service, message FROM logs WHERE trace_id = 'trace-4200';
 
 ```sql
 SELECT ts, trace_id, message FROM logs
-WHERE message indexquery 'timeout AND payment'
+WHERE message TEXTSEARCH 'timeout AND payment'
   AND service = 'checkout'
   AND day = DATE '2026-11-01'
 ORDER BY ts
 LIMIT 20;
 ```
 
-Always filter on `day` as well as `ts` when you can. The filter on the partition column removes whole days before any index file is opened.
+`TEXTSEARCH` is `indexquery` with a check: it fails if the column is not indexed as `text`, where `indexquery` would find nothing. Always filter on `day` as well as `ts` when you can. The filter on the partition column removes whole days before any index file is opened.
 
-**Errors for each hour**, computed in the index:
+**A network, a range of addresses, and values inside JSON:**
 
 ```sql
+SELECT count(*) FROM logs WHERE client_ip indexquery '10.0.1.0/24';
+SELECT count(*) FROM logs WHERE client_ip indexquery '[10.0.1.5 TO 10.0.1.99]';
+
+SELECT trace_id FROM logs WHERE details indexquery 'details.user.city:"New York"' LIMIT 5;
+SELECT trace_id FROM logs WHERE details indexquery 'details.latency_ms:>850' LIMIT 5;
+```
+
+A path starts with the name of the JSON column.
+
+**Errors for each day and each hour**, computed in the index:
+
+```sql
+SELECT day, count(*) AS errors FROM logs WHERE level = 'ERROR' GROUP BY day ORDER BY day;
+
 SELECT indextables_date_histogram(ts, '1h') AS hour, count(*) AS errors
 FROM logs
 WHERE level = 'ERROR' AND day = DATE '2026-11-01'

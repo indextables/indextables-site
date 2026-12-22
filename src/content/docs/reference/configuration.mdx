@@ -351,6 +351,15 @@ These bare names are options of the streaming source, not Spark session configur
 | `startingTimestamp` | unset | Starts the stream at the first version committed at or after this time; not together with `startingVersion`. Type: string. |
 | `startingVersion` | unset | Starts the stream at this table version, or at `latest`. Type: string. Default: unset (the full current snapshot, then new commits). |
 
+## Not in the export
+
+The product reads these settings too, but its registry export does not list them.
+
+- `storage.purge.clockAssertion`: States how accurate the clock of an S3-compatible store is, so that a purge can delete there. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
+- `catalog.cache.ttl.minutes`: How long a companion lookup catalog keeps a resolved name. An option of the catalog, written `spark.sql.catalog.<name>.catalog.cache.ttl.minutes`. See [companion lookup catalog](/guides/catalogs/companion-lookup/).
+- `companion.link`: The named link a companion lookup catalog follows. An option of the catalog, written `spark.sql.catalog.<name>.companion.link`. See [companion links](/guides/catalogs/companion-links/).
+- `gcp.serviceAccountKey`: Refused with an error. Use `gcp.credentialsFile`.
+
 ## Accepted and ignored
 
 These no-op keys are accepted and have no effect.

@@ -94,7 +94,7 @@ Start the path with the column's own name, even when that column is the one bein
 SELECT * FROM events WHERE payload indexquery 'payload.user.city:Lisbon';
 ```
 
-A top-level array is addressed by its name twice, so a value in the array column `tags` is `tags.tags:urgent`. Text inside a struct, map, array or JSON column is matched as a whole value, not word by word.
+A top-level array is addressed by its name twice, so a value in the array column `tags` is `tags.tags:urgent`. Text inside a struct, map, array or JSON column is matched as a whole value, not word by word, so put a value with a space in double quotes: `payload.user.city:"New York"`.
 
 ### Dates and times
 
@@ -107,9 +107,10 @@ On a column indexed in [`ip` mode](/guides/tables/field-types/#indexing-modes), 
 ```sql
 SELECT * FROM events WHERE client_ip indexquery '10.0.0.0/8';
 SELECT * FROM events WHERE client_ip indexquery '10.0.*.*';
+SELECT * FROM events WHERE client_ip indexquery '[10.0.0.5 TO 10.0.0.99]';
 ```
 
-Put IPv6 addresses and blocks in double quotes.
+Do not use `BETWEEN` for a range of addresses: SQL compares them as text and misses some. Put IPv6 addresses and blocks in double quotes.
 
 ### Exact phrase prefixes
 
@@ -134,7 +135,7 @@ Parsing is strict. A query the grammar rejects is an error, never a partial or e
 SELECT * FROM events WHERE indexqueryall('timeout');
 ```
 
-This searches every text column, including whole-value string columns. Numeric columns and partition columns are not included. On a table with many text columns Spark refuses an all-columns search above a limit set by `indexquery.indexall.maxUnqualifiedFields`; name the columns instead, or raise the limit.
+This searches every text column, including whole-value string columns. Numeric columns, partition columns and values inside JSON columns are not included. On a table with many text columns Spark refuses an all-columns search above a limit set by `indexquery.indexall.maxUnqualifiedFields`; name the columns instead, or raise the limit.
 
 Over a join, apply an all-columns search in a subquery on one table. The engine cannot tell which side it belongs to, so it is refused while the query is planned:
 

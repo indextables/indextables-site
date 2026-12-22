@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint, readRoadmap, rowStatus, rowLimits } from './lib.mjs';
+import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint, readRoadmap, rowStatus, rowLimits, missingFromExport } from './lib.mjs';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: generate.mjs <upstream-dir>'); process.exit(2); }
@@ -158,6 +158,10 @@ const CONFIG_TYPES = {
   }
   body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | Default | What it does |\n|---|---|---|\n`;
   for (const option of streamOptions) body += row(option);
+  // @spec SITE-GEN-CFG-010
+  const outside = YAML.parse(readFileSync(join(ROOT, 'data/settings-outside-registry.yaml'), 'utf8'));
+  body += `\n## Not in the export\n\nThe product reads these settings too, but its registry export does not list them.\n\n`;
+  for (const [name, text] of missingFromExport(outside, [...sections.flatMap((s) => s.keys), ...streamOptions].map((k) => k.name))) body += `- ${code(name)}: ${esc(text)}\n`;
   body += `\n## Accepted and ignored\n\nThese no-op keys are accepted and have no effect.\n\n${noops.map((n) => `- ${code(n)}`).join('\n')}\n`;
   write('reference/configuration.mdx', {
     title: 'Configuration reference', description: `All ${keyCount} configuration keys and ${entryCount - keyCount} other registry entries, with types, defaults, ranges, aliases and scope notes.`,

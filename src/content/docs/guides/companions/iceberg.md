@@ -14,10 +14,11 @@ engine: [spark]
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   CATALOG 'prod' TYPE 'rest'
   WAREHOUSE 's3://my-bucket/warehouse'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
-The source is named as `namespace.table`. The catalog it lives in is given on the command or in configuration.
+The source is named as `namespace.table`. `INDEXING MODES` names the columns whose words you want to search. The catalog it lives in is given on the command or in configuration.
 
 ## Catalogs
 

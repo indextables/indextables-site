@@ -43,6 +43,9 @@ WHERE message indexquery 'timeout';
 <Tabs syncKey="lang">
 <TabItem label="Spark SQL">
 ```sql
+-- Index message by words. Keep this set until the first rows are written.
+SET spark.indextables.indexing.typemap.message = text;
+
 -- Empty table with a column list
 CREATE TABLE logs.events (
   ts TIMESTAMP, day DATE, service STRING, message STRING
@@ -69,6 +72,7 @@ AS SELECT * FROM raw.logs WHERE level = 'ERROR';
 # saveAsTable
 (df.write.format("indextables")
    .option("path", "s3://my-bucket/events")
+   .option("spark.indextables.indexing.typemap.message", "text")
    .partitionBy("day")
    .saveAsTable("logs.events"))
 
@@ -84,6 +88,7 @@ AS SELECT * FROM raw.logs WHERE level = 'ERROR';
 // saveAsTable
 df.write.format("indextables")
   .option("path", "s3://my-bucket/events")
+  .option("spark.indextables.indexing.typemap.message", "text")
   .partitionBy("day")
   .saveAsTable("logs.events")
 
@@ -96,13 +101,7 @@ df.writeTo("logs.events").using("indextables")
 </TabItem>
 </Tabs>
 
-**Choose the columns to search by words.** By default a string column is indexed as one whole value, so a word search in it finds nothing. Set `text` mode for a column before the first rows are written. In SQL, set it in the session:
-
-```sql
-SET spark.indextables.indexing.typemap.message = text;
-```
-
-A `DataFrame` write can take the same key as an option. An overwrite or a replace indexes the table again, so set the mode for it too. See [field types](/guides/tables/field-types/).
+A column not set to `text` is indexed as one whole value, and a word search in it finds nothing. An overwrite or a replace indexes the table again, so set the mode for it too. See [field types](/guides/tables/field-types/).
 
 **A location is required.** Only external tables are supported, so every create names the table's root: SQL `LOCATION`, the writer's `path` option, or the `location` table property. A create over a location that already holds a table fails and points you to registering it instead.
 
@@ -214,8 +213,6 @@ DROP TABLE logs.events;
 Both names work in the meantime, and both see every commit. Comments and properties you set on the old entry are not carried over; set them again on the new one. The new catalog must be one where IndexTables tables [can be registered](/guides/catalogs/overview/).
 
 **`SET LOCATION` checks identity.** An entry pins the identity of the table it was created for. Pointing it at a location that holds a different table fails, naming both identities. Pointing it at a location with no table fails too.
-
-Cached data for an entry is cleared when a statement changes which table the name refers to, so a rename, move or drop never serves stale rows.
 
 ## Use names in IndexTables commands
 

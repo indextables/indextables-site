@@ -24,6 +24,10 @@ Upstream is still changing some areas. The site handles them by rule, not by jud
 - **Performance**: no latency, request count, throughput or speed-up for the current version on any page. Speed is described by mechanism (an index lookup instead of a scan). Figures from 0.5.x appear only on legacy pages and in the talk, labelled as such.
 - **Areas still changing** (clustering, profiling output and span names, the credential access-check model) get a page with `status: changing` that states what is settled and nothing else.
 
+## Setting names
+
+A page that names a setting sends the reader to the configuration reference, so the reference must hold that name. The site check reads the names from the generated reference and looks for every `spark.indextables.…` name on a page, and for every short name in a code span whose first part is a section of the settings. A name with `*` or `<…>` stands for the names it matches; a prefix stands for the names under it. The open prefix `storage.*` covers no particular name, because it would accept any misspelling under it.
+
 ## Legacy content
 
 The six blog posts of the 0.5.x site are kept under `/blog/` with `legacy: true`, which shows a notice that the post predates the rebuild and links to the migration guide. Their text is not edited to match the current version. Each keeps its date, authors and tags, shown under the title. The posts had no images.

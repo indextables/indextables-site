@@ -16,6 +16,8 @@ The page cites the registry contract and the requirement groups named by the exp
 
 A process-scoped entry's note says what a later differing value does, from the export's process kind: it fails (`fails`), is ignored with a warning (`warns`) or is ignored without a check (`ignores`), and where the value comes from. A process kind or source the generator does not know is a change of shape, not a note to leave blank.
 
+The product accepts a few settings that its export does not list. `data/settings-outside-registry.yaml` holds each with one sentence, and the page shows them in a section of their own. When the export gains one of them, the generator fails until it is removed from that file.
+
 The generator accepts export format 1 and requires at least 100 key or family entries. It fails when the format changes or the export contains fewer entries, rather than generating a partial reference.
 
 No other page states a default. Guides name a key and link here.

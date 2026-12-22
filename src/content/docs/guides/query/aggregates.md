@@ -73,7 +73,8 @@ Common reasons:
 | The aggregate reads a tokenized text column | Use a whole-value column instead |
 | `AVG` of an integer column whose total could exceed a 64-bit integer | Allow the fallback |
 | A filter the index cannot answer exactly sits under the aggregate | Change the filter, or allow the fallback |
-| The function is not one of those above | Allow the fallback |
+| It groups by an expression, such as `date_trunc('day', ts)` | Group by a partition column, or by `indextables_date_histogram(ts, '1d')` |
+| It is `COUNT(DISTINCT …)`, or another function not listed above | Allow the fallback |
 
 To let Spark compute it instead:
 

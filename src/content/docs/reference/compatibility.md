@@ -11,7 +11,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables is at version `0.1.0-SNAPSHOT`. The versions below are those the build pins and tests.
+IndexTables is at version `0.1.0-SNAPSHOT`, under the Apache License 2.0. The versions below are those the build pins and tests.
 
 ## Engines
 

@@ -14,21 +14,23 @@ engine: [spark]
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/events/_indextables';
 ```
 
-A companion may live outside the Delta table's directory, or inside it in a folder whose name starts with `_` or `.`, as here. Creating one inside under any other name is refused, because Delta's `VACUUM` would delete its files.
+Name every column whose words you want to search in `INDEXING MODES` at the first build. A companion may live outside the Delta table's directory, or inside it in a folder whose name starts with `_` or `.`, as here. Creating one inside under any other name is refused, because Delta's `VACUUM` would delete its files.
 
 ## By name
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
 A name is resolved to a location, and to credentials for it, through Unity Catalog, so the [Unity Catalog credential provider](/guides/catalogs/unity-catalog/) must be configured. This is how a companion is built over a governed table without static keys. For a Delta table in any other catalog, such as a Hive Metastore, give its path.
 
-The catalog can also be given separately: `FOR DELTA 'logs.events' CATALOG 'main'`. A three-part name together with `CATALOG` is refused.
+For Delta, `CATALOG` is only the first part of that name. `'logs.events' CATALOG 'main'` and `'main.logs.events'` mean the same table; giving both the three-part name and `CATALOG` is refused. A path needs neither. The companion remembers the catalog.
 
 ## Keeping it current
 

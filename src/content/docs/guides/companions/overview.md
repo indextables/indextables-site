@@ -42,9 +42,7 @@ events = spark.read.format("indextables").load("s3://my-bucket/indexes/events")
 events.where("message indexquery 'timeout' AND day = '2026-11-01'").show()
 ```
 
-To query a companion under its source table's name, see the [companion lookup catalog](/guides/catalogs/companion-lookup/).
-
-Use [companion link statements](/guides/catalogs/companion-links/) to connect a Delta or Iceberg source table to its companion.
+To query a companion under its source table's name, [link the two](/guides/catalogs/companion-links/) and use the [companion lookup catalog](/guides/catalogs/companion-lookup/).
 
 For an existing Delta table, a [dual write](/guides/companions/dual-write/) can append rows and update the companion. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
 
