@@ -43,11 +43,11 @@ Note the singular `INDEXTABLE`.
 ### What is safe
 
 - **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept. So files replaced by a merge or an overwrite are deleted only after the log versions that mention them have expired, or have been discarded by [`TRUNCATE TIME TRAVEL`](#truncate-time-travel).
-- **Recent orphans are kept.** The floor protects files of writes still in progress. An `OLDER THAN` shorter than the table's `purge.orphanFloor` is rejected, and so is a log retention shorter than 24 hours, unless `purge.retentionCheckEnabled` is `false`. Even then no orphaned split younger than the floor is deleted, but a short log retention takes effect. The floor is read from the table's own properties; setting it in the session changes nothing.
+- **Recent orphans are kept.** The floor protects files of writes still in progress. An `OLDER THAN` shorter than the table's `purge.orphanFloor` is rejected, and so is a log retention shorter than 24 hours, unless `purge.retentionCheckEnabled` is `false`. Even then no orphaned split younger than the floor is deleted, but a short log retention takes effect. The floor is read from the table's own properties; setting it in the session changes nothing, and there is no command yet that sets it on a table.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 
-File retention and log retention are separate. Reading an old version requires both its log history and the files it references. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
+File retention and log retention are separate. Reading an old version requires both its log history and the files it references. Today only the [DataFusion adapter](/start/datafusion/) can open an old version. Spark always reads the current one, and ignores a `versionAsOf` option. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
 
 ### When a purge deletes nothing
 
@@ -66,6 +66,29 @@ spark.conf.set("spark.indextables.storage.purge.clockAssertion",
 
 The number is the most by which the clock that dates the service's responses can run ahead of the clock that dates its objects. Choose it with care: if it is too small, a purge can delete a file that is newer than the retention period. A value that names a different endpoint is not used, and the purge still deletes nothing. Local file systems have no equivalent.
 
+### What a purge returns
+
+One row: `table_path` and `metrics`. The results are fields of `metrics`:
+
+| Field | Meaning |
+|---|---|
+| `status` | See below |
+| `orphaned_files_found` | Unreferenced files found, including those too recent to delete |
+| `orphaned_files_deleted`, `size_mb_deleted` | What was deleted. Under `DRY RUN` the count is 0 and the size is what would be deleted |
+| `retention_hours` | The file retention that was applied |
+| `tx_log_files_deleted` | Log version files deleted |
+| `expired_states_found`, `expired_states_deleted` | Old log checkpoints past the retention |
+| `dry_run`, `duration_ms` | Whether this was a dry run, and how long it took |
+| `message` | What was found, kept or skipped, and why |
+
+| `metrics.status` | Meaning |
+|---|---|
+| `success` | The purge finished. It can still have deleted nothing: check the counts and `message` |
+| `partial` | `purge.maxFilesToDelete` was reached and eligible files remain. Run the command again |
+| `dry_run` | Nothing was deleted |
+
+A held purge, described above, also reports `success` or `dry_run`. Only its `message` tells you that it was held, so an automated job should check for it.
+
 ### Purge automatically after writes
 
 ```python
@@ -81,7 +104,7 @@ TRUNCATE INDEXTABLES TIME TRAVEL logs.events DRY RUN;
 TRUNCATE INDEXTABLES TIME TRAVEL logs.events;
 ```
 
-Discards every version of the log below a checkpoint of the latest version, writing that checkpoint first if needed. Afterwards the table has its current contents and no history: time travel to earlier versions stops working. That is the command's purpose. It cannot be undone. A streaming query that still needs a discarded version fails rather than skipping it, and must be restarted from a new checkpoint.
+Discards every version of the log below a checkpoint of the latest version, writing that checkpoint first if needed. Afterwards the table has its current contents and no history. That is the command's purpose. It cannot be undone. A streaming query that still needs a discarded version fails rather than skipping it, and must be restarted from a new checkpoint.
 
 Unlike `PURGE`, it applies no retention period. It does not delete index files; run `PURGE` afterwards to remove the files that only the discarded versions referenced.
 

@@ -3,7 +3,7 @@ title: Azure and Google Cloud Storage
 description: Reading tables on Azure Blob Storage, ADLS and GCS. Writes to these stores are planned.
 sidebar: { order: 2 }
 lid:
-  reviewed: 59220b4
+  reviewed: 03d51a0
   fingerprint: ee1b056f461e
   class: derived
   cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, SPARK-CFG-STO]
