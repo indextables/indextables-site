@@ -3,7 +3,7 @@ title: Companion lookup catalog
 description: A catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: c6c633653fc0
   class: derived
   cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK, SPARK-DW-ENT, SPARK-DW-TGT-002, CORE-DW-TGT, SPARK-SYNC-CMD, SPARK-SYNC-ICE]
@@ -35,6 +35,7 @@ spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
   CATALOG 'prod' TYPE 'rest'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/_indextables';
 ```
 

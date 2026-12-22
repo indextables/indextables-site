@@ -3,7 +3,7 @@ title: Catalogs in DataFusion
 description: Register tables with CREATE EXTERNAL TABLE, or serve many tables by name through the read-only catalog provider.
 sidebar: { order: 8 }
 lid:
-  reviewed: a865437
+  reviewed: 03d51a0
   fingerprint: 18a0d1a6e3bf
   class: derived
   cites: [DF-AD-FAC, DF-AD-CAT, DF-AD-PROV, CORE-CAT-ENT, CORE-CAT-VAL]
@@ -32,6 +32,10 @@ SELECT count(*) FROM events WHERE indexquery(message, 'timeout');
 Storage settings for the location come from the resolver you gave the factory. A key map holds Hadoop-style storage keys:
 
 ```rust
+use std::sync::Arc;
+use indextables_core::storage::KeyMap;
+use indextables_datafusion::KeyMapResolver;
+
 let resolver: KeyMapResolver = Arc::new(|root: &str| {
     let mut keys = KeyMap::new();
     if root.starts_with("s3://my-bucket/") {
@@ -48,6 +52,7 @@ let resolver: KeyMapResolver = Arc::new(|root: &str| {
 
 ```rust
 use indextables_datafusion::{EntrySource, IndexTablesCatalogProvider};
+use indextables_proto::indextables::v1 as pb;
 
 #[derive(Debug)]
 struct MyEntries { /* your metastore client, a config file, a map … */ }
@@ -55,11 +60,19 @@ struct MyEntries { /* your metastore client, a config file, a map … */ }
 #[async_trait::async_trait]
 impl EntrySource for MyEntries {
     fn schema_names(&self) -> Vec<String> { vec!["logs".into()] }
-    fn entry_names(&self, schema: &str) -> Vec<String> { /* table names */ vec![] }
+    fn entry_names(&self, _schema: &str) -> Vec<String> { vec!["events".into()] }
     async fn fetch(&self, schema: &str, name: &str)
         -> datafusion::error::Result<Option<pb::CatalogEntry>> {
-        /* return the entry: its name, location and, if known, table identity */
-        Ok(None)
+        // Look the name up in your own list. `None` means there is no such table.
+        if (schema, name) != ("logs", "events") {
+            return Ok(None);
+        }
+        Ok(Some(pb::CatalogEntry {
+            name: "logs.events".into(),
+            format: "indextables".into(),
+            location: Some("s3://my-bucket/events".into()),
+            ..Default::default()
+        }))
     }
 }
 
@@ -68,6 +81,8 @@ ctx.register_catalog("idx", Arc::new(catalog));
 
 ctx.sql("SELECT * FROM idx.logs.events WHERE indexquery(message, 'timeout')").await?;
 ```
+
+Besides `indextables-datafusion`, these samples use the crates `indextables-core` and `indextables-proto` from the same repository, and `async-trait`.
 
 `pb::CatalogEntry` is the same engine-neutral entry the Spark binding uses, so an application can serve the names a Spark session catalog holds.
 
