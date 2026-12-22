@@ -3,10 +3,10 @@ title: Unity Catalog
 description: Use Unity Catalog credentials to read and write IndexTables tables by path, and build companions over governed tables. Registration in Unity Catalog is refused.
 sidebar: { order: 5 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 09456b08def8
+  reviewed: 03d51a0
+  fingerprint: 1330a2fe78bd
   class: derived
-  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906]
+  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906, SPARK-SYNC-CMD-530]
   docs: [spark/config-auth/config-auth-design.md#Unity Catalog credential vending]
 engine: [spark]
 ---
@@ -55,7 +55,9 @@ spark.conf.set("spark.indextables.databricks.clientSecret", dbutils.secrets.get(
 ```python
 root = "s3://governed-bucket/indextables/events"
 
-df.write.format("indextables").mode("append").save(root)
+(df.write.format("indextables")
+   .option("spark.indextables.indexing.typemap.message", "text")   # search words in message
+   .mode("append").save(root))
 
 spark.read.format("indextables").load(root) \
      .where("message indexquery 'timeout'").show()
@@ -96,6 +98,8 @@ With the Unity Catalog provider configured and no `spark.indextables.iceberg.uri
 </Tabs>
 
 **Put the companion in an external location.** Unity Catalog issues path credentials for external locations only, never for storage under a managed table. A companion placed under a managed table's own directory cannot be written.
+
+**The first build also looks at the directories above the companion**, up to the bucket, to warn if one of them is an IndexTables table. So the principal needs read access to each of them. If the build fails with `PERMISSION_DENIED` for a parent directory, choose a location directly below the root of your bucket or grant access to the parent.
 
 ## Query by the source table's name
 

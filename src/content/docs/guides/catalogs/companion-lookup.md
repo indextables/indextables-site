@@ -3,7 +3,7 @@ title: Companion lookup catalog
 description: A catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: c6c633653fc0
   class: derived
   cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK, SPARK-DW-ENT, SPARK-DW-TGT-002, CORE-DW-TGT, SPARK-SYNC-CMD, SPARK-SYNC-ICE]
@@ -35,6 +35,7 @@ spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
   CATALOG 'prod' TYPE 'rest'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/_indextables';
 ```
 
@@ -62,7 +63,7 @@ ALTER TABLE prod.logs.events SET TBLPROPERTIES (
 |---|---|
 | `indextables.companion.indexroot.<region>` | The index root for one region. Used when it matches the region the session runs in |
 | `indextables.companion.indexroot` | The index root otherwise |
-| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Use `.` for the root itself |
+| `indextables.companion.tableroot.relativepath` | The path of the index under the root. Use `.` for the root itself. When it is not set, `_indextables` is used |
 
 ## Per-region roots
 
@@ -81,7 +82,7 @@ The region is taken from `spark.indextables.aws.region`, then the Hadoop setting
 ## What it is and is not
 
 - **Writes.** Enable [dual writes](/guides/companions/dual-write/) before loading a name to append to an eligible Delta source and update its companion. The lookup catalog cannot create, rename or drop tables.
-- **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by `catalog.cache.ttl.minutes`.
+- **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by the catalog option `spark.sql.catalog.idx.catalog.cache.ttl.minutes`. A link changed outside the session is seen once that time has passed.
 - **It does not grant access.** The index is opened by its location with the credentials for that location, exactly as a read by path. Permission on the source table is needed to look the name up, and does not by itself allow reading the index.
 - **Commands accept its names.** `PREWARM INDEXTABLES CACHE idx.prod.logs.events` works like any other name.
 

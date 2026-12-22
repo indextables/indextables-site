@@ -3,7 +3,7 @@ title: Use tables by name
 description: Register, create, read, write, alter and drop IndexTables tables by name in Spark's session catalog, with every supported statement.
 sidebar: { order: 2 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 5ffdd723240c
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-DDL, SPARK-CAT-WR, SPARK-CAT-ALT, SPARK-CAT-DESC, SPARK-CAT-STR, SPARK-CAT-COMPAT]
@@ -95,6 +95,14 @@ df.writeTo("logs.events").using("indextables")
 ```
 </TabItem>
 </Tabs>
+
+**Choose the columns to search by words.** By default a string column is indexed as one whole value, so a word search in it finds nothing. Set `text` mode for a column before the first rows are written. In SQL, set it in the session:
+
+```sql
+SET spark.indextables.indexing.typemap.message = text;
+```
+
+A `DataFrame` write can take the same key as an option. An overwrite or a replace indexes the table again, so set the mode for it too. See [field types](/guides/tables/field-types/).
 
 **A location is required.** Only external tables are supported, so every create names the table's root: SQL `LOCATION`, the writer's `path` option, or the `location` table property. A create over a location that already holds a table fails and points you to registering it instead.
 
@@ -192,6 +200,19 @@ DROP TABLE IF EXISTS logs.app_events;
 
 **`DROP TABLE` removes the name only.** The table's files and transaction log stay where they are, with or without `PURGE`. To delete data, use [PURGE and the maintenance commands](/guides/maintenance/purge/) or delete the location.
 
+**To move a name to another catalog or metastore**, register the same location there and drop the old entry. No file is copied or changed:
+
+```sql
+-- In a session that uses the new catalog
+CREATE TABLE logs.events USING indextables
+LOCATION 's3://my-bucket/events';
+
+-- In a session that uses the old one, when readers have moved
+DROP TABLE logs.events;
+```
+
+Both names work in the meantime, and both see every commit. Comments and properties you set on the old entry are not carried over; set them again on the new one. The new catalog must be one where IndexTables tables [can be registered](/guides/catalogs/overview/).
+
 **`SET LOCATION` checks identity.** An entry pins the identity of the table it was created for. Pointing it at a location that holds a different table fails, naming both identities. Pointing it at a location with no table fails too.
 
 Cached data for an entry is cleared when a statement changes which table the name refers to, so a rename, move or drop never serves stale rows.
@@ -218,7 +239,7 @@ Your own properties are stored on the entry. Keys beginning with `indextables.` 
 
 ## What is refused
 
-Each of these fails before anything is changed, with an error that names the table and says what to do instead.
+Each of these fails before anything is changed. The error usually names the table and says what to do instead. For `DROP COLUMN`, `RENAME COLUMN`, `REPLACE COLUMNS` and `writeTo` on an existing entry you see an error from Spark itself.
 
 | Statement | Why | Use instead |
 |---|---|---|
@@ -237,7 +258,7 @@ Each of these fails before anything is changed, with an error that names the tab
 
 ### `insertInto` when another catalog is configured
 
-When the session also configures a named catalog, Spark can redirect a `DataFrameWriter.insertInto` to a different table than the one named. IndexTables refuses such a write to an existing entry unless you set `spark.indextables.catalog.allowDataFrameWriterInserts` to `true`. A write it can prove was redirected is always refused. SQL `INSERT INTO` is not affected.
+When the session also configures a named catalog, Spark can redirect a `DataFrameWriter.insertInto` to a different table than the one named. IndexTables always refuses a write that Spark redirected to an existing entry. An ordinary `insertInto` to a table in the session catalog runs. In the rare case where IndexTables cannot tell which table you named, it refuses the write unless you set `spark.indextables.catalog.allowDataFrameWriterInserts` to `true`. SQL `INSERT INTO` is not affected.
 
 `ANALYZE TABLES` over a whole database skips IndexTables entries with a warning and analyses the rest.
 

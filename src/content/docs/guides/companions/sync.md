@@ -3,10 +3,10 @@ title: Keep a companion in sync
 description: Incremental sync, the watermark, scheduled and streaming runs, and what happens when a sync is interrupted.
 sidebar: { order: 5 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 002a44b294a0
+  reviewed: 03d51a0
+  fingerprint: 8ab951cbea72
   class: derived
-  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN, SPARK-SYNC-DEL, SPARK-SYNC-META, SPARK-SYNC-CMD, SPARK-MNT-DROP, CORE-DW-OUT, SPARK-SYNC-RNM]
+  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN, SPARK-SYNC-DEL, SPARK-SYNC-META, SPARK-SYNC-CMD, SPARK-MNT-DROP, CORE-DW-OUT, SPARK-SYNC-RNM, SPARK-SYNC-VAL, SPARK-SYNC-PART, SPARK-SYNC-SRC]
   docs: [spark/companion-sync/reconcile/reconcile-design.md#Watermark, spark/companion-sync/run-modes/run-modes-design.md#Streaming]
 engine: [spark]
 ---
@@ -77,6 +77,25 @@ SET INDEXTABLES COMPANION SOURCE 'main.logs.events_v2'
 
 The statement checks that the new name is the same table at the same location before it commits, and changes no index file. A different table is refused. It works for Delta and Iceberg companions that were built from a table name. A Delta companion also needs the [Unity Catalog credential provider](/guides/catalogs/unity-catalog/). If a custom storage endpoint is configured for the source, the statement is refused; rebuild the companion instead. Stop any streaming sync that uses the old name, then start it again with the new one.
 
+## After moving the source table to another catalog
+
+This is about a table whose files stay where they are.
+
+- **Built from a path**: nothing changes.
+- **Iceberg**: if the namespace and table name are the same in the new catalog, name that catalog in the `CATALOG`, `TYPE` and `WAREHOUSE` clauses of the next sync. A different table under the name is refused.
+- **Delta, built from a name**: the catalog is part of the recorded name, and the statement above refuses a name in another catalog. Build a new companion from the new name.
+
+## When a rebuild is needed
+
+A sync follows new and removed files, and accepts a column whose type became wider, such as `int` to `bigint`. It fails before committing anything, and the error says so, when:
+
+- an indexed column was dropped or renamed, or its type changed in any other way;
+- the source's partition columns changed;
+- the path or name now holds a different table;
+- the command gives a different column list, indexing mode or fast-field choice than the companion was built with.
+
+To rebuild, run the build command with a new, empty location, then point readers and [links](/guides/catalogs/companion-links/) at it. The source table is not touched. Keep the old companion until the new one is in use.
+
 ## Limiting what is indexed
 
 ```sql
@@ -85,9 +104,9 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
   AT LOCATION 's3://my-bucket/events/_indextables';
 ```
 
-`WHERE` takes a predicate on the source's partition columns. The predicate is remembered by the companion; `WHERE ALL` clears it.
+`WHERE` takes a predicate on the source's partition columns. On a source without partition columns it is refused. The predicate is remembered by the companion; `WHERE ALL` clears it. A sync with a changed predicate reconciles fully.
 
-With a `WHERE`, index files of partitions outside the predicate are left as they are. Add `INVALIDATE ALL PARTITIONS` to compare every index file of the companion with the scoped source, so that index files outside the predicate are invalidated too. It forces a full reconciliation.
+With a `WHERE`, index files of partitions outside the predicate are left as they are. Add `INVALIDATE ALL PARTITIONS` to also check the index files outside the predicate and remove those whose source files are gone. Index files whose source files still exist are kept. It forces a full reconciliation.
 
 ## Tuning
 
