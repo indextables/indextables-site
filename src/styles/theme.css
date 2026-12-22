@@ -36,6 +36,10 @@ header.header { border-bottom: 1px solid var(--rule); }
 .sl-markdown-content table { font-size: .92rem; }
 .sl-markdown-content th { font: 600 .72rem var(--sl-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sl-markdown-content :is(th, td) { border-bottom: 1px solid var(--rule); }
+/* @spec SITE-UI-TABLE-001 */
+.sl-markdown-content td:first-child code { overflow-wrap: anywhere; }
+.sl-markdown-content :is(td, th):first-child { min-width: 8.5rem; }
+@media (min-width: 50rem) { .sl-markdown-content :is(td, th):first-child { min-width: 11rem; } }
 .expressive-code .frame { border-radius: 0 !important; box-shadow: none !important; }
 starlight-tabs [role='tab'] { font: 500 .8rem var(--sl-font-mono); }
 

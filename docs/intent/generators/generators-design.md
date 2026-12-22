@@ -10,6 +10,8 @@ Source: `docs/reference/config-registry.json` at the pinned upstream commit. The
 
 The export names a key and its values but not its purpose, and a reader who meets `read.batchQueueDepth` in a table learns nothing from its default. `data/config-descriptions.yaml` holds one sentence per key or family saying what the setting does, written from the requirements the entry cites. The generator prints it beside the key. The sentence states no default, because the row already does. A key without a sentence, or a sentence for a key the export no longer has, fails the generator, so a re-pin that adds or removes a setting cannot leave the table silent or stale.
 
+The table has three columns: the key, its default, and one cell with the sentence followed by type, range, values, aliases and scope. The names are long, and with a column for each fact the default lay outside a normal window, and only the names were visible on a phone.
+
 The page cites the registry contract and the requirement groups named by the export's entries. A group drops the final numeric suffix of a requirement ID. A prefix already naming a group stays intact. This keeps the citation list short while covering changes to the behavior of individual keys, including keys governed outside configuration. Registration alone does not establish feature availability.
 
 A process-scoped entry's note says what a later differing value does, from the export's process kind: it fails (`fails`), is ignored with a warning (`warns`) or is ignored without a check (`ignores`), and where the value comes from. A process kind or source the generator does not know is a change of shape, not a note to leave blank.

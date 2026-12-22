@@ -144,6 +144,21 @@ test('limits are the written note, never a count of requirements, and a Partial 
   assert.doesNotMatch(page, /requirements open/);
 });
 
+// @spec SITE-GEN-CFG-009
+test('configuration tables lead with key and default, and code spans hold plain text', () => {
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  const heads = page.match(/^\| (?:Key|Option) \|.*$/gm);
+  assert.ok(heads.length > 5);
+  for (const h of heads) assert.match(h, /^\| (Key|Option) \| Default \| What it does \|$/);
+  assert.doesNotMatch(page, /`[^`\n]*&(lt|#123);[^`\n]*`/);
+});
+
+// @spec SITE-UI-TABLE-001
+test('code in the first column of a table can break', () => {
+  const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8');
+  assert.match(css, /td:first-child code[^}]*overflow-wrap: anywhere/);
+});
+
 // @spec SITE-GEN-SPEC-003
 test('the specification browser says what an open requirement means', () => {
   const page = readFileSync(new URL('../src/content/docs/reference/specifications.mdx', import.meta.url), 'utf8');
@@ -204,5 +219,5 @@ test('every key has a sentence, no sentence names a missing key, and the referen
   assert.equal(describeKeys(registry, { 'a.b': 'B.', 'f.': 'F.', s: 'S.' })({ name: 'f.*' }), 'F.');
   assert.throws(() => describeKeys(registry, { 'a.b': 'B.', s: 'S.', old: 'O.' }), /no sentence for f\.; no such key: old/);
   const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
-  assert.match(page, /\| `read\.batchQueueDepth` \| Result batches a scan prepares ahead of Spark\. \|/);
+  assert.match(page, /\| `read\.batchQueueDepth` \| `?\w+`? \| Result batches a scan prepares ahead of Spark\. /);
 });

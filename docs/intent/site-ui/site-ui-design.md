@@ -30,6 +30,10 @@ On wide screens (72rem and up) the header carries links to the seven sections on
 
 Below the title: an engine badge per engine the page applies to, a status badge when the status is not `available`, and the "View as Markdown" link. Legacy and still-changing pages show a notice.
 
+## Tables
+
+The first column of many tables holds a setting, a class or an error text. Such a name breaks across lines instead of pushing the other columns out of view; a table that still does not fit scrolls inside its own box.
+
 ## Spec chips and the "verified against" footer
 
 `<Spec id="…"/>` renders an upstream ID or prefix as a small chip linking to the specs file at the pinned commit, with its status in the tooltip and a visible suffix when it is planned or deferred. Every page with citations ends with a "Verified against" block listing them and the commit the page was reviewed at.
