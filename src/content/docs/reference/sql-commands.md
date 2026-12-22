@@ -3,10 +3,10 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 66d1885efd14
+  reviewed: 03d51a0
+  fingerprint: 1dacd4d48843
   class: derived
-  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM]
+  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM, DF-AD-FAC, DF-AD-IQ]
 engine: [spark]
 ---
 
@@ -40,7 +40,7 @@ indextables_histogram(<column>, <interval>[, <offset>[, <min_doc_count>]])
 indextables_range(<column>, '<name>', <from>, <to>[, …])
 ```
 
-See [IndexQuery](/guides/query/indexquery/) and [aggregates](/guides/query/aggregates/).
+`TEXTSEARCH` over all columns fails when any searched column is not tokenized, and `FIELDMATCH` when any is. See [IndexQuery](/guides/query/indexquery/) and [aggregates](/guides/query/aggregates/).
 
 ## Maintenance
 

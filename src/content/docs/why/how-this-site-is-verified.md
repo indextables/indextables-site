@@ -3,7 +3,7 @@ title: How this site is verified
 description: Every statement about the product is tied to a requirement at a known commit of the product repository.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 8c1edd3cec1e
   class: authored
   cites: [SPARK-CFG-REG]
