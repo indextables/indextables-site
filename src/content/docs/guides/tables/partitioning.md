@@ -3,8 +3,8 @@ title: Partitioning and pruning
 description: How partition columns work, what gets skipped at query time, and how to choose partition columns.
 sidebar: { order: 3 }
 lid:
-  reviewed: 77f615e
-  fingerprint: cc4be0fb5ea8
+  reviewed: 03d51a0
+  fingerprint: b8dc622d7163
   class: derived
   cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART, SPARK-WR-SORT, SPARK-WR-VAL, CORE-BLD-PART, CORE-SCAN, SPARK-RD-IQ, SPARK-MNT-GEN]
 engine: [spark, datafusion]

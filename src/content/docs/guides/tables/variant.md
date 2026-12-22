@@ -23,8 +23,10 @@ df.write.format("indextables").mode("append").save(root)
 ```
 
 ```sql
-SELECT id FROM t WHERE payload indexquery 'user.city:Lisbon';
+SELECT id FROM t WHERE payload indexquery 'payload.user.city:Lisbon';
 ```
+
+The path starts with the column's name, also when that column is the one being searched. Text inside the value is matched whole unless you [tokenize it](#addressing-paths).
 
 The column is indexed as JSON, so paths inside it are searched with `indexquery`. The original value is stored beside the index and reads back exactly as written.
 
@@ -33,10 +35,11 @@ The column is indexed as JSON, so paths inside it are searched with `indexquery`
 | Value | Path |
 |---|---|
 | Key `city` inside `user` | `payload.user.city` |
-| A key that contains a dot, `a.b` | `payload.a\.b` |
+| An element of the array `tags` | `payload.tags` |
+| A key that contains a dot, `a.b` | `payload.a\.b`. In a SQL string, write the backslash twice |
 | A top-level value that is not an object | `payload.payload` |
 
-For word searches on string leaves, set `typemap.<column> = text` to tokenize them.
+For word searches on string leaves, set `spark.indextables.indexing.typemap.<column>` to `text` when you write, which tokenizes them. A search with no path, such as `payload indexquery 'Lisbon'`, and an all-columns search do not look inside the value.
 
 ## Limits
 
