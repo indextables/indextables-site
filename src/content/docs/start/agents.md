@@ -35,7 +35,11 @@ spark = (SparkSession.builder
   .getOrCreate())
 ```
 
-The IndexTables jar must be on the classpath. It is [built from source](/start/install/) today; there is no Maven or PyPI package to install.
+There is no Maven or PyPI package to install: the IndexTables jar is [built from source](/start/install/) today. Start Spark with `--jars` and two files, the IndexTables jar and `arrow-c-data` 12.0.1 for Spark 3.5 or 19.0.0 for Spark 4.2.
+
+On Spark 4.2, tables used **by name** need one more setting: `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`. If the session uses [Delta's or Iceberg's catalog](/guides/catalogs/delta-and-iceberg/) there, keep that one.
+
+Pages often shorten a setting's name. In code, write it in full: `read.mode` is `spark.indextables.read.mode`. Without the prefix it is ignored, and nothing warns you.
 
 ## Recipes
 
@@ -103,7 +107,8 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 ## Check that it worked
 
 - Commands return a `status` column: `success`, `no_action`, `dry_run` and so on. Test it, not the message.
-- `EXPLAIN` shows what the index answers. A `Filter` above the IndexTables scan is work Spark does itself.
+- Read the result of a `DESCRIBE`, `PREWARM`, `FLUSH` or `INVALIDATE` command with `collect()`. In this version `show()` and `select()` fail on it.
+- `EXPLAIN` shows what the index answers, under `pushed` in the IndexTables scan. A `Filter` above the scan is work Spark does itself.
 - After a change of settings, look in the driver's log for a warning about an unrecognized key. A misspelled key does not fail.
 - `DESCRIBE INDEXTABLES ENVIRONMENT` lists versions and the settings in effect.
 
@@ -117,12 +122,12 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 | `indexquery` in `SELECT` or `CASE`, or on a Delta table | An error | Put it in `WHERE`, on an IndexTables table |
 | `spark.conf.set` for a cache setting | It is refused; the process has already started | Set it when the application starts |
 | Setting `indexing.typemap.*` on a read | It does nothing | Set it on the first write |
-| `option("versionAsOf", …)` | It does nothing: the latest version is read | There is no time travel in Spark |
+| `option("versionAsOf", …)` | Ignored when loading by path: the latest rows come back, with no error | There is no time travel in Spark. Tell the person |
 | `MERGE INTO`, `UPDATE`, `DELETE` | An error | `replaceWhere` on partitions, or `DROP INDEXTABLES PARTITIONS` |
 | Quoting a table name in a command: `MERGE SPLITS 'logs.events'` | An error: a quoted string is a location | `MERGE SPLITS logs.events` |
 | `PURGE INDEXTABLES` | A parse error | `PURGE INDEXTABLE`, singular |
 | Clauses in another order | A parse error | The order in the [SQL reference](/reference/sql-commands/) |
-| Names from 0.5.x, such as `IndexTables4SparkExtensions` | They work with a warning, or not at all | The names on this page |
+| Names from 0.5.x, such as `IndexTables4SparkExtensions` | They belong to the old version | The names on this page |
 
 ## Never do this without asking the person
 

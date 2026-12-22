@@ -37,16 +37,12 @@ The rows are the operation that commits second. The columns are what landed whil
 | **Full overwrite** | Conflict | Conflict | Conflict | Conflict if it dropped anything |
 | **`replaceWhere` overwrite** | Conflict if the new rows are in the partitions it replaces | Conflict if either change touches those partitions | Conflict if it merged files in those partitions | Conflict if it dropped files in those partitions |
 | **`MERGE SPLITS`** | Both succeed | Conflict | Conflict if both merged the same files | Conflict if it dropped a file being merged |
-| **`DROP PARTITIONS`** | Conflict if the new rows are in the partitions it drops | Conflict if either change touches those partitions | Conflict if it merged files in those partitions | Conflict if both dropped the same files |
 
-Two more cases:
-
-- **A change of schema, partition columns or companion settings** conflicts with every write that was planned before it, appends included.
-- **Two appends that index the same new column differently** conflict. The error names the column and both settings.
+**A change of schema** conflicts with every write that was planned before it, appends included.
 
 ## When a write fails with a conflict
 
-In Spark the error is `IndexTablesConflictException`. Its message names the version and what it changed, and `conflictingVersion()` gives the number when it is known. Nothing of the failed write is in the table, so run the job again. It then plans against the current version.
+In Spark the error is `IndexTablesConflictException`; from `MERGE SPLITS` it is the cause of a `MergeSplitsException`. Its message names the version and what it changed, and `conflictingVersion()` gives the number when it is known. Nothing of the failed write is in the table, so run the job again. It then plans against the current version.
 
 Conflicts that keep coming back mean that two jobs work on the same partitions. Ways out:
 

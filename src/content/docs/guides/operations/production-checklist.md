@@ -28,6 +28,8 @@ spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions
 spark.indextables.cache.disk.path=/fast-local-disk/indextables-cache
 ```
 
+On Spark 4.2, using tables by name also needs `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless [Delta's or Iceberg's catalog](/guides/catalogs/delta-and-iceberg/) is set there.
+
 - [ ] The disk cache directory exists and is writable on every executor.
 - [ ] Executors and the driver have [room outside the Java heap](/guides/operations/memory-and-tuning/#where-memory-goes).
 - [ ] Credentials come from a role or a secret store, not from code. Readers have [read permission only](/guides/storage/security/#permissions-on-storage).
@@ -57,7 +59,7 @@ spark.indextables.cache.disk.path=/fast-local-disk/indextables-cache
 | Signal | Where | What it tells you |
 |---|---|---|
 | `postCommitFailures.*` and `checkpointBacklogWarnings` | The `indextables` source in Spark's metrics | A merge, purge or checkpoint after a write fails. The writes themselves succeed, so nothing else shows it |
-| `needs_compaction`, `num_files` | `DESCRIBE INDEXTABLES STATE` | The table's log or file count is growing |
+| `needs_compaction`, `num_files` | `DESCRIBE INDEXTABLES STATE` | The table's log or file count is growing. The numbers are those of the last checkpoint, and zero before the first |
 | `status`, `usage_percent` | `DESCRIBE INDEXTABLES DISK CACHE` | An executor runs without its cache, or the cache is full |
 | `accelerationFallbacks` | The scan in the Spark UI | Spark computes what the index could not |
 | `IndexTablesConflictException` | Job errors | Two jobs [write to the same partitions](/concepts/concurrency/) |

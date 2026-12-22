@@ -4,6 +4,8 @@ install: No package is published yet. Artifacts are built from source, for Spark
 facts:
   - Every Spark session needs the extension `io.indextables.extensions.IndexTablesSparkExtensions`, set before the session starts.
   - Queries are refused until `spark.indextables.cache.disk.path` names a local directory, or `spark.indextables.cache.disk.enabled` is `false`. Set either when the application starts.
+  - Pages often shorten setting names. In code, always write the prefix `spark.indextables.`; without it a setting is ignored, with no warning.
+  - On Spark 4.2, tables used by name also need `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless Delta's or Iceberg's catalog is set there.
   - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
   - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Other string columns match whole values only.
   - Spark returns a limited number of rows to `show()` and `collect()` unless `spark.indextables.read.mode` is `exact`.

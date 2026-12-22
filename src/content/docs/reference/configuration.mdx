@@ -76,12 +76,12 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `read.batchSize` | Rows in one result batch. | integer |  | ≥ 1. Default description: 8,192 rows (core/search) |
 | `read.capComputedResults` | Whether fast mode's row limit also applies to the results of sorts, joins and aggregates. | boolean | `false` |  |
 | `read.defaultLimit` | Most rows fast mode returns to a client. | integer | `250` | ≥ 1. Default description: 250 rows |
-| `read.locality.preferredHosts` | Hosts on which Spark prefers to read each index file, so that it is found in their caches. | integer | `1` | ≥ 1, ≤ 2. Default description: 1 host per split |
+| `read.locality.preferredHosts` | How many hosts, one or two, Spark is told to prefer when it reads an index file, so that the file is found in a cache. | integer | `1` | ≥ 1, ≤ 2. Default description: 1 host per split |
 | `read.maxSplitsPerTask` | Most index files in one scan task. | auto or integer | `auto` |  |
 | `read.mode` | Whether a query may return a limited number of rows to a client (`fast`) or always returns all of them (`exact`). | enum | `fast` | Values: fast, exact, complete |
 | `read.planning.driverListingMaxUnits` | Most checkpoint manifests the driver lists itself; above this a Spark job lists them. | integer | `64` | ≥ 0. Default description: 64 manifest units; 0 sends every collected set to a Spark job |
 | `read.planning.executorListingThreshold` | Number of file entries above which a Spark job, not the driver, lists the table's files. | integer | `100000` | ≥ 1. Default description: 100,000 manifest entries |
-| `read.planning.listingCache.maxBytes` | Memory on the driver for file lists that later queries can reuse. | size | `67108864` | ≥ 0. Default description: 64 MiB (67,108,864 bytes); 0 disables the listing cache |
+| `read.planning.listingCache.maxBytes` | Memory on the driver for file lists that later queries can reuse; the feature is not available yet. | size | `67108864` | ≥ 0. Default description: 64 MiB (67,108,864 bytes); 0 disables the listing cache |
 | `read.requireAggregatePushdown` | Older form of `acceleration.policy.aggregation`; `true` means `refuse` and `false` allows the engine to compute the aggregate. | boolean |  | Also `read.companion.requireAggregatePushdown`. Default description: unset (acceleration.policy.aggregation applies) |
 | `read.search.maxConcurrent` | Index files one process searches at the same time. | integer |  | ≥ 1. Process-scoped: a later differing value fails; the value comes from the first operation that creates the object. Default description: 2 × the available processors, at least 4 (core/search) |
 | `read.splitsPerTask` | Index files in one scan task. | auto or integer | `auto` |  |
@@ -115,7 +115,7 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `databricks.cache.maxSize` | Most issued credentials the Unity Catalog provider keeps in memory. | integer | `100` | ≥ 1. Process-scoped: a later differing value fails; the value comes from the first operation that creates the object. Default description: 100 entries |
 | `databricks.clientId` | OAuth client ID for the Unity Catalog provider. | string |  | Also `clientId`. Default description: unset |
 | `databricks.clientSecret` | OAuth client secret for the Unity Catalog provider. | string |  | Also `clientSecret`. Default description: unset |
-| `databricks.credential.operation` | Restricts the Unity Catalog provider to read credentials when set to `PATH_READ`. | enum |  | Values: PATH_READ, PATH_READ_WRITE. Default description: unset (the operation follows the access mode) |
+| `databricks.credential.operation` | With `PATH_READ`, the Unity Catalog provider issues read credentials only, and writes fail. | enum |  | Values: PATH_READ, PATH_READ_WRITE. Default description: unset (the operation follows the access mode) |
 | `databricks.credential.refreshBuffer.minutes` | How long before expiry the provider replaces an issued storage credential. | integer | `40` | ≥ 0. Default description: 40 minutes |
 | `databricks.oauth.allowInsecure` | Allows OAuth requests to a workspace address that is not HTTPS; for tests only. | boolean | `false` |  |
 | `databricks.oauth.refreshBuffer.seconds` | How long before expiry the provider replaces its OAuth token. | seconds | `600` | ≥ 0. Default description: 600 seconds (10 minutes) |
@@ -185,9 +185,9 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `indexing.nonfastfields` | Columns to leave without fast data. | list |  | Default description: unset |
 | `indexing.storeonlyfields` | Columns that are stored but not searchable. | list |  | Default description: unset |
 | `indexing.text.indexRecordOption` | What the index records for each term of every text column without its own setting. | string |  | Default description: unset (the field model's index record option) |
-| `indexing.text.maxTokenLength` | Longest token indexed, for every text column without its own setting; longer tokens are dropped. | string |  | Default description: unset (the field model's token length limit) |
+| `indexing.text.maxTokenLength` | Longest token indexed, in bytes, for every text column without its own setting; longer tokens are dropped. | string |  | Default description: unset (the field model's token length limit) |
 | `indexing.tokenizer.*` | `indexing.tokenizer.&lt;column>` sets the tokenizer of one column. | string |  | Prefix: every key under it. Default description: unset (the field type's tokenizer) |
-| `indexing.tokenlength.*` | `indexing.tokenlength.&lt;column>` sets the longest token indexed for one column. | string |  | Prefix: every key under it. Default description: unset (indexing.text.maxTokenLength) |
+| `indexing.tokenlength.*` | `indexing.tokenlength.&lt;column>` sets the longest token indexed for one column, in bytes. | string |  | Prefix: every key under it. Default description: unset (indexing.text.maxTokenLength) |
 | `indexing.typemap.*` | `indexing.typemap.&lt;column>` sets how one column is indexed, for example `string` or `text`. | string |  | Prefix: every key under it. Default description: unset (the type the column's Spark type maps to) |
 | `mergeOnWrite.async.enabled` | Whether the merge after a write runs in the background or before the write returns. | boolean | `true` |  |
 | `mergeOnWrite.batchCpuFraction` | Share of the cluster's parallelism one background merge job uses. | number | `0.167` | > 0, ≤ 1 |
@@ -200,13 +200,13 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `purgeOnWrite.enabled` | Removes unreferenced files after writes. | boolean | `false` |  |
 | `purgeOnWrite.splitRetentionHours` | Age at which a purge after a write deletes unreferenced index files. | hours | `168` | ≥ 0. Default description: 168 hours (7 days) |
 | `purgeOnWrite.triggerAfterMerge` | Starts the purge when a merge after a write has finished. | boolean | `true` |  |
-| `purgeOnWrite.triggerAfterWrites` | Starts the purge after this many writes to the table. | integer | `0` | ≥ 0. Default description: 0 (no write-count trigger) |
+| `purgeOnWrite.triggerAfterWrites` | Starts the purge after one application has written to the table this many times. | integer | `0` | ≥ 0. Default description: 0 (no write-count trigger) |
 | `purgeOnWrite.txLogRetentionHours` | Age at which a purge after a write deletes log versions a checkpoint covers. | hours | `720` | ≥ 0. Default description: 720 hours (30 days) |
 | `stats.truncation.enabled` | Whether long minimum and maximum values are shortened in file statistics. | boolean | `true` |  |
 | `stats.truncation.maxLength` | Characters kept of a minimum or maximum value in file statistics. | integer | `32` | ≥ 1. Default description: 32 characters |
 | `write.arrowFfi.batchSize` | Rows Spark hands to the index writer at a time. | integer | `8192` | ≥ 1. Default description: 8,192 rows |
 | `write.fanout.enabled` | Lets a task write several partitions at once instead of sorting its rows by partition first. | boolean | `false` |  |
-| `write.maxOpenPartitionWriters` | Most partitions one task writes at the same time. | integer | `4096` | ≥ 1. Default description: 4,096 |
+| `write.maxOpenPartitionWriters` | Most partitions one task writes at the same time; a write that needs more fails. | integer | `4096` | ≥ 1. Default description: 4,096 |
 | `write.maxRowsPerSplit` | Most rows in one index file. | integer |  | ≥ 1. Default description: unset (no row limit per split) |
 | `write.optimizeWrite.distributionMode` | How optimized write spreads rows over tasks; `hash`, `balanced` or `none`. | string |  | Default description: hash (spark/write) |
 | `write.optimizeWrite.enabled` | Shuffles rows before a write so that it produces fewer, larger index files. | boolean |  | Default description: false (spark/write) |
@@ -226,7 +226,7 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `checkpoint.backlogThreshold` | Number of versions without a checkpoint after which a write logs a warning. | integer | `100` | ≥ 1. Default description: 100 versions |
 | `checkpoint.compaction.maxManifests` | Number of checkpoint manifests above which a checkpoint is compacted. | integer | `20` | ≥ 1. Default description: 20 manifests |
 | `checkpoint.compaction.removedRatio` | Share of removed entries above which a checkpoint is compacted. | number | `0.10` | > 0, ≤ 1 |
-| `checkpoint.interval` | Number of versions between automatic checkpoints. | integer | `10` | ≥ 0. Default description: 10 versions |
+| `checkpoint.interval` | Number of versions between automatic checkpoints; 0 turns automatic checkpoints off. | integer | `10` | ≥ 0. Default description: 10 versions |
 | `checkpoint.manifest.maxEntries` | Most file entries in one checkpoint manifest. | integer | `50000` | ≥ 1. Default description: 50,000 entries |
 | `checkpoint.memoryLimit` | Memory each step that writes a checkpoint may use before it spills to local disk. | size | `536870912` | ≥ 1. Default description: 512 MiB (536,870,912 bytes) |
 | `logRetention.duration` | How long log versions are kept once a checkpoint covers them. | ms | `2592000000` | ≥ 0. Default description: 2,592,000,000 ms (30 days) |
@@ -284,7 +284,7 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `purge.maxFilesToDelete` | Most files one `PURGE` deletes. | integer | `1000000` | ≥ 0. Default description: 1,000,000 |
 | `purge.orphanFloor` | Shortest age at which `PURGE` may delete an index file no version lists; read only from the table's own properties. | ms | `43200000` | ≥ 0. Default description: 43,200,000 ms (12 hours) |
 | `purge.parallelism` | Tasks among which `PURGE` spreads its work. | integer |  | ≥ 1. Default description: Spark's default parallelism (spark/maintenance) |
-| `purge.retentionCheckEnabled` | Whether `PURGE` rejects a retention shorter than its safe minimum. | boolean | `true` |  |
+| `purge.retentionCheckEnabled` | Whether `PURGE` rejects a retention shorter than its safe minimum; with `false` it still keeps index files younger than `purge.orphanFloor`. | boolean | `true` |  |
 | `skippedFiles.trackingEnabled` | Whether merges leave out index files that recently had to be skipped. | boolean | `true` |  |
 
 ## Native boundary
@@ -297,7 +297,7 @@ Process-scoped settings have one value per JVM. Each process-scoped entry states
 | `native.allocator.purgeAfterIndexing` | Whether the native allocator returns freed memory at once when a build, merge, commit or checkpoint ends. | boolean | `true` | Process-scoped: a later differing value is ignored without a check; the value comes from that JVM's SparkConf at library load. Default description: true, chosen by the allocator benchmark (ALLOC-PICK-J1000-PURGE) |
 | `native.extractionDir` | Directory where the bundled native library is unpacked. | string |  | Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: the JVM's java.io.tmpdir |
 | `native.libraryPath` | Native library file to load instead of the bundled one; for development. | string |  | Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: unset (the bundled library) |
-| `native.memory.executorBudget` | Limit, in each JVM, on native memory that no single task owns, such as caches. | size |  | ≥ 1. Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: unset (no budget limit) |
+| `native.memory.executorBudget` | Limit, in each JVM, on native memory that no single task owns, such as caches; automatic cache sizes are computed from it. | size |  | ≥ 1. Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: unset (no budget limit) |
 | `native.postCancelWaitMs` | Longest wait for a cancelled native operation to stop. | ms | `30000` | ≥ 1. Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: 30,000 ms (30 seconds) |
 | `native.regex.compileBudget` | Most memory one regular expression may take to compile. | size | `67108864` | ≥ 1048576. Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: 64 MiB (67,108,864 bytes) |
 | `native.runtime.maxBlockingThreads` | Most threads for blocking work in the native runtime. | integer |  | ≥ 1. Process-scoped: a later differing value fails; the value comes from that JVM's SparkConf at library load. Default description: unset (the async runtime's own default) |
@@ -348,7 +348,7 @@ These bare names are options of the streaming source, not Spark session configur
 | `maxBytesPerTrigger` | Most bytes of new files one micro-batch takes. | size |  | ≥ 1. Default description: unset (no byte limit per micro-batch) |
 | `maxFilesPerTrigger` | Most new files one micro-batch takes. | integer | `1000` | ≥ 1, ≤ 2147483647. Default description: 1,000 files per micro-batch, also when only maxBytesPerTrigger is set |
 | `skipChangeCommits` | Skips commits that remove data instead of failing the stream. | boolean | `false` | Default description: false (a commit that removes data fails the stream) |
-| `startingTimestamp` | Starts the stream at the first version committed at or after this time. | string |  | Default description: unset |
+| `startingTimestamp` | Starts the stream at the first version committed at or after this time; not together with `startingVersion`. | string |  | Default description: unset |
 | `startingVersion` | Starts the stream at this table version, or at `latest`. | string |  | Default description: unset (the full current snapshot, then new commits) |
 
 ## Accepted and ignored

@@ -42,7 +42,7 @@ Give each job the least it needs.
 | Operation | List | Read | Write | Delete |
 |---|---|---|---|---|
 | Queries, `DESCRIBE`, prewarm | Yes | Yes | | |
-| Writes, `MERGE SPLITS`, `CHECKPOINT`, `DROP PARTITIONS`, companion sync | Yes | Yes | Yes | Yes, to clean up after themselves |
+| Writes, `MERGE SPLITS`, `CHECKPOINT`, `DROP PARTITIONS`, companion sync | Yes | Yes | Yes | Advised: without it they work, but leave small working files behind |
 | `PURGE`, `TRUNCATE TIME TRAVEL` | Yes | Yes | Yes | Yes |
 | The source of a companion, for syncs and queries | Yes | Yes | | |
 

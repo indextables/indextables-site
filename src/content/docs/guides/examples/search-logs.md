@@ -10,7 +10,7 @@ lid:
 engine: [spark]
 ---
 
-This example follows one table through its life: design it, load it, ask it questions, and keep it healthy. It runs on one machine. Start a session as in [Get started with Spark](/start/spark/), then run the steps in order.
+This example follows one table through its life: design it, load it, ask it questions, and keep it healthy. It runs on one machine. Give the driver at least 4 GB (`--driver-memory 4g`), which the merge step needs. Start a session as in [Get started with Spark](/start/spark/), then run the steps in order.
 
 ## The data
 
@@ -124,7 +124,7 @@ PURGE INDEXTABLE '/data/log-search' DRY RUN;
 
 On local disk a purge deletes nothing, because a local file system has no storage clock to measure age with. The message says so. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 
-To see which columns take the space:
+To see which columns take the space (in PySpark, read this result with `collect()`; `show()` fails on it in this version):
 
 ```sql
 DESCRIBE INDEXTABLES COMPONENT SIZES '/data/log-search' WHERE day = '2026-11-01';

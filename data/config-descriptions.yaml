@@ -3,7 +3,7 @@
 maxBytesPerTrigger: Most bytes of new files one micro-batch takes.
 maxFilesPerTrigger: Most new files one micro-batch takes.
 skipChangeCommits: Skips commits that remove data instead of failing the stream.
-startingTimestamp: Starts the stream at the first version committed at or after this time.
+startingTimestamp: Starts the stream at the first version committed at or after this time; not together with `startingVersion`.
 startingVersion: Starts the stream at this table version, or at `latest`.
 acceleration.column.: '`acceleration.column.<column>.policy` sets the acceleration policy for one column.'
 acceleration.policy: What happens when the index cannot answer a range filter, null test or aggregate; `fallback` lets the engine compute it, `warn` also logs it, `refuse` fails the query.
@@ -38,7 +38,7 @@ catalog.relationCacheEntryCheck.enabled: Checks, on a cached read by name, that 
 checkpoint.backlogThreshold: Number of versions without a checkpoint after which a write logs a warning.
 checkpoint.compaction.maxManifests: Number of checkpoint manifests above which a checkpoint is compacted.
 checkpoint.compaction.removedRatio: Share of removed entries above which a checkpoint is compacted.
-checkpoint.interval: Number of versions between automatic checkpoints.
+checkpoint.interval: Number of versions between automatic checkpoints; 0 turns automatic checkpoints off.
 checkpoint.manifest.maxEntries: Most file entries in one checkpoint manifest.
 checkpoint.memoryLimit: Memory each step that writes a checkpoint may use before it spills to local disk.
 companion.clustering.inferKey: Lets a sync choose a clustering key from file statistics when none is declared.
@@ -73,7 +73,7 @@ databricks.apiToken: Workspace API token for the Unity Catalog provider.
 databricks.cache.maxSize: Most issued credentials the Unity Catalog provider keeps in memory.
 databricks.clientId: OAuth client ID for the Unity Catalog provider.
 databricks.clientSecret: OAuth client secret for the Unity Catalog provider.
-databricks.credential.operation: Restricts the Unity Catalog provider to read credentials when set to `PATH_READ`.
+databricks.credential.operation: With `PATH_READ`, the Unity Catalog provider issues read credentials only, and writes fail.
 databricks.credential.refreshBuffer.minutes: How long before expiry the provider replaces an issued storage credential.
 databricks.oauth.allowInsecure: Allows OAuth requests to a workspace address that is not HTTPS; for tests only.
 databricks.oauth.refreshBuffer.seconds: How long before expiry the provider replaces its OAuth token.
@@ -111,9 +111,9 @@ indexing.indexrecordoption.: '`indexing.indexrecordoption.<column>` sets what th
 indexing.nonfastfields: Columns to leave without fast data.
 indexing.storeonlyfields: Columns that are stored but not searchable.
 indexing.text.indexRecordOption: What the index records for each term of every text column without its own setting.
-indexing.text.maxTokenLength: Longest token indexed, for every text column without its own setting; longer tokens are dropped.
+indexing.text.maxTokenLength: Longest token indexed, in bytes, for every text column without its own setting; longer tokens are dropped.
 indexing.tokenizer.: '`indexing.tokenizer.<column>` sets the tokenizer of one column.'
-indexing.tokenlength.: '`indexing.tokenlength.<column>` sets the longest token indexed for one column.'
+indexing.tokenlength.: '`indexing.tokenlength.<column>` sets the longest token indexed for one column, in bytes.'
 indexing.typemap.: '`indexing.typemap.<column>` sets how one column is indexed, for example `string` or `text`.'
 indexquery.indexall.maxUnqualifiedFields: Most columns an all-columns search may cover before it is refused.
 logRetention.duration: How long log versions are kept once a checkpoint covers them.
@@ -144,7 +144,7 @@ native.allocator.muzzyDecayMs: How long memory the native allocator has given up
 native.allocator.purgeAfterIndexing: Whether the native allocator returns freed memory at once when a build, merge, commit or checkpoint ends.
 native.extractionDir: Directory where the bundled native library is unpacked.
 native.libraryPath: Native library file to load instead of the bundled one; for development.
-native.memory.executorBudget: Limit, in each JVM, on native memory that no single task owns, such as caches.
+native.memory.executorBudget: Limit, in each JVM, on native memory that no single task owns, such as caches; automatic cache sizes are computed from it.
 native.postCancelWaitMs: Longest wait for a cancelled native operation to stop.
 native.regex.compileBudget: Most memory one regular expression may take to compile.
 native.runtime.maxBlockingThreads: Most threads for blocking work in the native runtime.
@@ -196,11 +196,11 @@ prewarm.splitsPerTask: Index files one task of a prewarm on read warms.
 purge.maxFilesToDelete: Most files one `PURGE` deletes.
 purge.orphanFloor: Shortest age at which `PURGE` may delete an index file no version lists; read only from the table's own properties.
 purge.parallelism: Tasks among which `PURGE` spreads its work.
-purge.retentionCheckEnabled: Whether `PURGE` rejects a retention shorter than its safe minimum.
+purge.retentionCheckEnabled: Whether `PURGE` rejects a retention shorter than its safe minimum; with `false` it still keeps index files younger than `purge.orphanFloor`.
 purgeOnWrite.enabled: Removes unreferenced files after writes.
 purgeOnWrite.splitRetentionHours: Age at which a purge after a write deletes unreferenced index files.
 purgeOnWrite.triggerAfterMerge: Starts the purge when a merge after a write has finished.
-purgeOnWrite.triggerAfterWrites: Starts the purge after this many writes to the table.
+purgeOnWrite.triggerAfterWrites: Starts the purge after one application has written to the table this many times.
 purgeOnWrite.txLogRetentionHours: Age at which a purge after a write deletes log versions a checkpoint covers.
 read.aggregate.hashKeys.validate: Whether grouping by a hashed string checks every matching row's string, or trusts the hash within an index file.
 read.aggregate.maxConcurrentSplits: Index files one aggregate task works on at the same time.
@@ -210,12 +210,12 @@ read.batchQueueDepth: Result batches a scan prepares ahead of Spark.
 read.batchSize: Rows in one result batch.
 read.capComputedResults: Whether fast mode's row limit also applies to the results of sorts, joins and aggregates.
 read.defaultLimit: Most rows fast mode returns to a client.
-read.locality.preferredHosts: Hosts on which Spark prefers to read each index file, so that it is found in their caches.
+read.locality.preferredHosts: How many hosts, one or two, Spark is told to prefer when it reads an index file, so that the file is found in a cache.
 read.maxSplitsPerTask: Most index files in one scan task.
 read.mode: Whether a query may return a limited number of rows to a client (`fast`) or always returns all of them (`exact`).
 read.planning.driverListingMaxUnits: Most checkpoint manifests the driver lists itself; above this a Spark job lists them.
 read.planning.executorListingThreshold: Number of file entries above which a Spark job, not the driver, lists the table's files.
-read.planning.listingCache.maxBytes: Memory on the driver for file lists that later queries can reuse.
+read.planning.listingCache.maxBytes: Memory on the driver for file lists that later queries can reuse; the feature is not available yet.
 read.requireAggregatePushdown: Older form of `acceleration.policy.aggregation`; `true` means `refuse` and `false` allows the engine to compute the aggregate.
 read.search.maxConcurrent: Index files one process searches at the same time.
 read.splitsPerTask: Index files in one scan task.
@@ -246,7 +246,7 @@ transaction.cache.ttl.ms: How old a read's view of the latest version may be; wr
 transaction.maxConcurrentReads: Log files read at the same time.
 write.arrowFfi.batchSize: Rows Spark hands to the index writer at a time.
 write.fanout.enabled: Lets a task write several partitions at once instead of sorting its rows by partition first.
-write.maxOpenPartitionWriters: Most partitions one task writes at the same time.
+write.maxOpenPartitionWriters: Most partitions one task writes at the same time; a write that needs more fails.
 write.maxRowsPerSplit: Most rows in one index file.
 write.optimizeWrite.distributionMode: How optimized write spreads rows over tasks; `hash`, `balanced` or `none`.
 write.optimizeWrite.enabled: Shuffles rows before a write so that it produces fewer, larger index files.

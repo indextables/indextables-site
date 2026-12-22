@@ -32,17 +32,19 @@ Memory accounting cannot be turned off. When memory is refused, the operation fa
 
 ## A task runs out of memory
 
+The message says what asked, and how much it could have had:
+
 ```text
-Native memory reservation denied for category …: requested … bytes, granted … bytes
+the memory reservation of category merge was denied: 1073741824 bytes requested, 670204831 bytes could be granted
 ```
 
 1. Give each task more: raise `spark.executor.memory`, or lower `spark.executor.cores`.
-2. If the error comes from a **write** into many partitions, keep the default of sorting rows by partition (`write.fanout.enabled=false`), so that a task has one partition open at a time.
-3. If it comes from a **merge**, merge less at once: add `WHERE`, or lower `MAX SOURCE SPLITS PER MERGE`.
+2. If the error comes from a **write** into many partitions, leave `write.fanout.enabled` off, so that a task has one partition open at a time.
+3. If it comes from a **merge**, lower `merge.heapSize` below the amount that could be granted. Each merge reserves that much before it starts, however little it merges.
 4. If it comes from an **aggregate** with very many groups, filter first or group by fewer columns.
 5. If you set `native.memory.executorBudget`, check that the caches fit in it.
 
-`indexWriter.heapSize`, `merge.heapSize` and `companion.writerHeapSize` set the memory for building one index file. Raising them needs more memory for each task, not less.
+`indexWriter.heapSize` and `companion.writerHeapSize` do the same for writes and for companion builds. A larger value needs more memory for each task, not less.
 
 ## Local disk
 
