@@ -14,6 +14,8 @@ Find your task and follow the link.
 |---|---|
 | understand what this is, without the jargon | [What is IndexTables?](/learn/what-is-indextables/) |
 | know when it is the wrong tool | [Why IndexTables](/why/why-indextables/#when-it-is-not) |
+| compare it with a search server, Delta Lake, Iceberg, a warehouse or plain Parquet | [Compare](/why/compare/) |
+| know how settled it is, and what may change | [Project status](/why/project-status/) |
 | see what works today | [Availability](/reference/availability/) |
 | choose between a table of its own and an index over my table | [Standalone and companion tables](/concepts/standalone-and-companion/) |
 | check my Spark version, platform or storage | [Versions and compatibility](/reference/compatibility/) |

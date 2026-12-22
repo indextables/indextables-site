@@ -179,7 +179,7 @@ const CONFIG_TYPES = {
   const ENG = { spark: 'Spark', datafusion: 'DataFusion', python: 'Python' };
   // The unsupported operations listed below also need upstream citations.
   const cites = new Set(['CORE-STO-LOC-004', 'SPARK-CAT-UNS', 'DF-AD-PROV-010']);
-  let body = `What works at product commit \`${short}\`. The status is computed from the product's requirements and its delivery plan:\n\n- **Available**: you can use it, within the limits shown.\n- **Partial**: part of it works. The limits say which part.\n- **Planned**: it does not work yet.\n- **Deferred**: it does not work, and no work on it is scheduled.\n\n`;
+  let body = `What works at product commit \`${short}\`. The status is computed from the product's requirements and its delivery plan:\n\n- **Available**: you can use it, within the limits shown.\n- **Partial**: part of it works. The limits say which part.\n- **Planned**: it does not work yet.\n- **Deferred**: it does not work, and no work on it is scheduled.\n\nThe [project status](/why/project-status/) says what may still change.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {

@@ -190,3 +190,17 @@ export function missingFromExport(settings, exported) {
   if (listed.length) throw new Error(`data/settings-outside-registry.yaml: the export now lists ${listed.join(', ')}; describe it in data/config-descriptions.yaml`);
   return Object.entries(settings);
 }
+
+/** What is wrong with a page's footnotes: each must be defined and used, and give a link and the date it was read. */
+export function footnoteProblems(text) {
+  const prose = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  const defs = new Map([...prose.matchAll(/^\[\^([^\]\s]+)\]:(.*)$/gm)].map((m) => [m[1], m[2]]));
+  const uses = new Set([...prose.matchAll(/\[\^([^\]\s]+)\](?!:)/g)].map((m) => m[1]));
+  const out = [...uses].filter((n) => !defs.has(n)).map((n) => `footnote ${n} has no definition`);
+  for (const [n, d] of defs) {
+    if (!uses.has(n)) out.push(`footnote ${n} is not used`);
+    if (!/\]\(https:\/\/[^)\s]+\)/.test(d)) out.push(`footnote ${n} has no https link`);
+    if (!/\bread \d{4}-\d{2}-\d{2}\b/.test(d)) out.push(`footnote ${n} does not give the date it was read`);
+  }
+  return out;
+}

@@ -102,3 +102,7 @@ a.spec:hover { color: var(--accent); border-color: var(--accent); }
 .sl-anchor-link { opacity: 0; color: var(--muted); }
 .sl-heading-wrapper:hover .sl-anchor-link, .sl-anchor-link:focus { opacity: 1; }
 .home .sl-anchor-link { display: none; }
+
+/* The footnotes are a page's list of sources, so their heading is shown. */
+.sl-markdown-content #footnote-label { position: static; width: auto; height: auto; margin: 3rem 0 .75rem; overflow: visible; clip: auto; white-space: normal; }
+.sl-markdown-content section[data-footnotes] { font-size: .9rem; }

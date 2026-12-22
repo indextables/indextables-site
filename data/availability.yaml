@@ -2,6 +2,7 @@
 # some implemented → Available; none implemented → Planned; all deferred → Deferred.
 # `slices` names the upstream roadmap slices that deliver a feature still being built: until all are completed the row is
 # Partial (a slice started or completed, some requirements implemented) or Planned.
+# A row is something a user can use or choose. A change inside the product has no row.
 # `note` is all the Limits column shows: a limit a user would meet. A Partial row must have one.
 - area: Tables
   rows:
@@ -15,7 +16,6 @@
     - { feature: Structured Streaming source, engine: [spark], cites: [SPARK-STR], link: /guides/tables/streaming-source/, note: No streaming sink }
 - area: Query
   rows:
-    - { feature: Core scan planning for Spark, engine: [spark], cites: [CORE-SCAN, SPARK-RD-PLAN-7401, SPARK-RD-PART-7401], slices: [74], link: /concepts/architecture/ }
     - { feature: IndexQuery full-text search, engine: [spark, datafusion], cites: [SPARK-RD-IQ, CORE-QRY-IQ, DF-AD-IQ], link: /guides/query/indexquery/ }
     - { feature: Exact phrase-prefix search, engine: [spark, datafusion], cites: [CORE-QRY-IQ-011, CORE-QRY-IQ-039, CORE-QRY-IQ-040, CORE-QRY-IQ-041, CORE-QRY-IQV-021], slices: [49], link: /guides/query/indexquery/, note: Multi-token phrases need indexed positions }
     - { feature: 'Exact match, range and null filters', engine: [spark, datafusion], cites: [SPARK-RD-FLT, CORE-QRY-CMP, DF-AD-PUSH], link: /guides/query/filters/, note: Ranges on decimal and tokenized text columns are computed by the engine }
@@ -29,7 +29,6 @@
   rows:
     - { feature: Parquet directory companions, engine: [spark], cites: [SPARK-SYNC-PQ, CORE-SRD-PQ], link: /guides/companions/parquet/ }
     - { feature: Delta companions, engine: [spark], cites: [SPARK-SYNC-DLT, CORE-SRD-DLT], link: /guides/companions/delta/, note: Delta reader version up to 3. Tables with catalog-managed commits are refused }
-    - { feature: Delta Kernel reader, engine: [spark], cites: [CORE-DKE, CORE-SRD-DLT-6101, CORE-SRD-DLT-6102, CORE-SRD-DLT-6103], slices: [61], link: /guides/companions/delta/, note: 'Internal change: Delta companions work without it' }
     - { feature: Iceberg companions, engine: [spark], cites: [SPARK-SYNC-ICE, CORE-SRD-ICE], link: /guides/companions/iceberg/, note: No time travel; no Avro or ORC delete files }
     - { feature: Companion clustering, engine: [spark], cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501], slices: [35], link: /guides/companions/clustering/, note: Changing the key alone does not rebuild existing splits }
     - { feature: Incremental sync, engine: [spark], cites: [SPARK-SYNC-INC, SPARK-SYNC-WM], link: /guides/companions/sync/ }

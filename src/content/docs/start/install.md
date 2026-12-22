@@ -10,7 +10,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source until the first release is published.
+IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source until the first release is published. The [project status](/why/project-status/) says what may change.
 
 ## Spark
 

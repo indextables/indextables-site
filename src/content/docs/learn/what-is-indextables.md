@@ -54,6 +54,6 @@ It is not a database server, and it is not a replacement for your analytics tabl
 ## Where next
 
 - [How an index answers a question](/learn/how-an-index-answers/), one step deeper and still in plain words.
-- [Why IndexTables](/why/why-indextables/), for how it compares with the alternatives.
+- [Why IndexTables](/why/why-indextables/), for the problem it solves, and [Compare](/why/compare/), for when to choose something else.
 - [Get started with Spark](/start/spark/) or [with DataFusion](/start/datafusion/), to try it.
 - Prefer to watch? [A 36-minute talk](/why/talks/) covers the same ground.

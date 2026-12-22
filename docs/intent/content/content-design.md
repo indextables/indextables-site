@@ -60,9 +60,21 @@ The site is deployed from `main` to a preview address before it launches on `www
 - Standalone and companion tables get equal weight. No general statement says the index sits "next to your data"; that is true only of companions.
 - "Search" does not mean only text search. Exact match, range lookups and aggregates are presented as things the index answers.
 
+## Comparison with other products
+
+`why/compare` helps a reader choose between IndexTables and other ways to find rows: search servers, Delta Lake and Iceberg with their own data skipping, warehouse search indexes, and plain Parquet with Spark. It compares mechanisms, not speed. For each kind it says how rows are found, where the data lives, what runs all the time, when new rows are found, what it does better than IndexTables, and when to choose it. It states the cases where IndexTables is the wrong choice as plainly as the others.
+
+A statement about another product rests on that product's current official documentation. It carries a footnote with the address of the page and the date it was read; what cannot be confirmed there is left out. The footnotes are the list of sources, so the same form works on any page that quotes an outside document. Products are named only to identify them.
+
+## Project status
+
+`why/project-status` says what Alpha means, what may change, what a user can rely on, where to report a problem, how versions work and how security fixes are made. It states only policies that the product's own documents hold (`SECURITY.md`, `CONTRIBUTING.md`, `docs/alpha.md`), or that they hold none, and gives no dates. The pages where a newcomer decides whether to adopt link to it: the home page, Why IndexTables, the comparison, Install, the task index and Availability.
+
 ## Decisions & Alternatives
 
 | Decision | Chosen | Rejected and why |
 |---|---|---|
 | Still-changing areas | A short page marked `changing` | Omitting the page hides that the feature exists; writing it fully means rewriting it |
+| Sources of outside facts | Footnotes with a link and a date, checked | A plain list of links at the end: a reader cannot tell which statement rests on which page |
+| Comparison without measurements | Describe what each mechanism implies | Waiting for benchmarks leaves a newcomer without the most common answer; quoting other parties' figures compares different set-ups |
 | Old blog text | Kept verbatim with a notice | Rewriting history; dropping posts breaks inbound links |
