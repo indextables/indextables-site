@@ -141,6 +141,13 @@ export function readRoadmap(text) {
   return { completed: line('Completed'), started: line('Started') };
 }
 
+/** What the Limits column shows: the written note. A count of open requirements would read as missing work. */
+// @spec SITE-GEN-AVAIL-006
+export function rowLimits(row, st) {
+  if (st === 'partial' && !row.note) throw new Error(`availability: the Partial row "${row.feature}" needs a note that says what is usable`);
+  return row.note ?? '';
+}
+
 // @spec SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-004
 export function rowStatus(row, n, roadmap) {
   if (row.force) return row.force;

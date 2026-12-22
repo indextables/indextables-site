@@ -134,6 +134,22 @@ test('a row naming slices is Available only when all are completed, Partial when
   assert.throws(() => readRoadmap('Completed slices: 1, two\nStarted slices: 3\n'), /not a slice number: two/);
 });
 
+// @spec SITE-GEN-AVAIL-006
+test('limits are the written note, never a count of requirements, and a Partial row needs one', async () => {
+  const { rowLimits } = await import('../scripts/lib.mjs');
+  assert.equal(rowLimits({ feature: 'A', note: 'Reads only' }, 'implemented'), 'Reads only');
+  assert.equal(rowLimits({ feature: 'A' }, 'implemented'), '');
+  assert.throws(() => rowLimits({ feature: 'Dual writes' }, 'partial'), /Dual writes/);
+  const page = readFileSync(new URL('../src/content/docs/reference/availability.mdx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /requirements open/);
+});
+
+// @spec SITE-GEN-SPEC-003
+test('the specification browser says what an open requirement means', () => {
+  const page = readFileSync(new URL('../src/content/docs/reference/specifications.mdx', import.meta.url), 'utf8');
+  assert.match(page, /open requirement does not by itself mean that a feature is missing[^\n]*\/reference\/availability\//);
+});
+
 // @spec SITE-GEN-CFG-006
 test('configuration citations cover every entry kind and preserve group prefixes', async () => {
   const readRegistry = await loadRegistryReader();
