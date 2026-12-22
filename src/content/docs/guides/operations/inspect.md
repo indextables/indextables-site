@@ -13,16 +13,19 @@ engine: [spark]
 ## A table
 
 ```sql
--- The actions recorded in the log; INCLUDE ALL shows more of its history
+-- The latest checkpoint's files and every later action, one row each
 DESCRIBE INDEXTABLES TRANSACTION LOG logs.events;
+-- Every version file still in the log, without the checkpoint
 DESCRIBE INDEXTABLES TRANSACTION LOG logs.events INCLUDE ALL;
 
--- The table's current state
+-- The latest checkpoint: its version, file count, size and whether it needs compaction
 DESCRIBE INDEXTABLES STATE logs.events;
 
 -- What takes the space inside the index, by component and field
 DESCRIBE INDEXTABLES COMPONENT SIZES logs.events WHERE day = '2026-11-01';
 ```
+
+`STATE` describes the newest checkpoint, not later commits. A table that has not been checkpointed yet reports `no_state` with zero counts. To count the current rows, use `SELECT count(*)`.
 
 `COMPONENT SIZES` is the tool for index-size questions: it breaks the index down by component and field, so you can see which column to index differently.
 
@@ -30,9 +33,9 @@ DESCRIBE INDEXTABLES COMPONENT SIZES logs.events WHERE day = '2026-11-01';
 
 ```sql
 DESCRIBE INDEXTABLES DISK CACHE;       -- the disk cache on each executor
-DESCRIBE INDEXTABLES STORAGE STATS;    -- object-storage requests and bytes per process
-DESCRIBE INDEXTABLES ENVIRONMENT;      -- versions and effective settings per process
-DESCRIBE INDEXTABLES MERGE JOBS;       -- background merges
+DESCRIBE INDEXTABLES STORAGE STATS;    -- requests and bytes read for queries and prewarm, per process
+DESCRIBE INDEXTABLES ENVIRONMENT;      -- configuration, native library version and memory, per process
+DESCRIBE INDEXTABLES MERGE JOBS;       -- background merges after writes
 DESCRIBE INDEXTABLES PREWARM JOBS;     -- background prewarms
 ```
 
@@ -42,7 +45,7 @@ The driver confirms that each executor answered. An executor that did not answer
 
 ## Reading results from a program
 
-Commands return a `status` column with fixed lower-case values such as `success`, `no_action`, `dry_run` and `unreachable`, and a separate human-readable `message`. Automation should test `status`, not parse `message`.
+Most commands return a `status` with fixed lower-case values such as `ok`, `success`, `no_action`, `dry_run` and `unreachable`, and put any explanation in a separate `message`. `MERGE SPLITS` and `PURGE` return theirs inside the `metrics` column, as `metrics.status`. Credentials in the output are shown as `***REDACTED***`. Automation should test `status`, not parse `message`.
 
 ## Alternate source locations for a companion
 

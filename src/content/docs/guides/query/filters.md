@@ -3,10 +3,10 @@ title: Filters and pushdown
 description: Which SQL filters the index answers, which the engine re-checks, and how to control what happens when the index cannot answer one.
 sidebar: { order: 2 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 2e8c7b85aed1
+  reviewed: 03d51a0
+  fingerprint: 4ede45042204
   class: derived
-  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223, CORE-QRY-PAT, SPARK-RD-MET-3361, CORE-CF-FB]
+  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-ACC-SRC, CORE-QRY-LIT, CORE-QRY-JSON, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223, CORE-QRY-PAT, SPARK-RD-MET-3361, CORE-CF-FB]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]
 engine: [spark, datafusion]
 ---
@@ -36,25 +36,30 @@ The result is always correct. What changes is how much is read.
 | Predicate | On | Outcome |
 |---|---|---|
 | `=`, `IN` | Whole-value string, number, boolean, date, timestamp | Answered by the index |
-| `<`, `<=`, `>`, `>=`, `BETWEEN` | Columns with fast data | Answered by the index |
-| `IS NULL`, `IS NOT NULL` | Columns with fast data | Answered by the index |
+| `!=`, `NOT IN` | The same columns, when they have fast data | Answered by the index |
+| `<`, `<=`, `>`, `>=`, `BETWEEN` | Whole-value string, number, date and timestamp columns with fast data | Answered by the index |
+| `IS NULL`, `IS NOT NULL` | Scalar columns with fast data, except tokenized text | Answered by the index |
+| `=`, `IN` | Decimal | Answered by the index |
+| `<`, `>`, `BETWEEN` | Decimal, boolean, binary | Evaluated by the engine |
 | Any of the above | Partition columns | Answered while planning, from the transaction log |
-| `=` | Tokenized text column | Narrowed by the index, then re-checked |
+| `=`, `IN` | Tokenized text column | Narrowed by the index, then re-checked |
+| `<`, `>`, `BETWEEN`, `IS NULL`, `IS NOT NULL` | Tokenized text column | Evaluated by the engine |
+| `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index |
 | `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Whole-value string | Answered by the index. If any index file in the query was written by 0.5.x, the engine re-checks |
-| Other `LIKE` patterns, `RLIKE`, functions, arithmetic, casts | Any | Evaluated by the engine |
+| Other `LIKE` patterns, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine |
 | `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |
 
 To search for words in a tokenized text column, use [`indexquery`](/guides/query/indexquery/). The index does not answer `LIKE` on such a column.
 
 ## Fast data
 
-Range filters, null tests and aggregates read a column's *fast data*: a compact per-row form of its values. You can choose which columns have fast data when writing a standalone table. If a column lacks it, a range filter on that column cannot be answered by the index.
+Range filters, null tests and aggregates read a column's *fast data*: a compact per-row form of its values. You can choose which columns have fast data when writing a standalone table. If a column lacks it, the index cannot answer a range filter or a null test on that column. A tokenized text column's fast data holds words, not whole values, so it does not serve these either.
 
 Control it at write time with `indexing.fastfields` and `indexing.nonfastfields`. See [field types](/guides/tables/field-types/).
 
 ## When the index cannot answer
 
-For some operations, falling back to the engine is slow enough that you may prefer to know. The *acceleration policy* sets what happens when the index cannot answer a range filter, a null test or an aggregate.
+For some operations, falling back to the engine is slow enough that you may prefer to know. The *acceleration policy* is a Spark setting for what happens when a range filter or a null test needs fast data the column does not have, or when an aggregate cannot be pushed.
 
 | Policy | Effect |
 |---|---|
@@ -70,9 +75,15 @@ Set it globally, per kind of operation, or per column:
 | `acceleration.policy.rangeFilter`, `.nullFilter`, `.aggregation` | One kind of operation |
 | `acceleration.column.<column>.policy` | One column |
 
+Prefix each key with `spark.indextables.`. For example:
+
+```python
+spark.conf.set("spark.indextables.acceleration.policy.rangeFilter", "refuse")
+```
+
 The most specific setting wins. See [aggregates](/guides/query/aggregates/) for aggregation policy. Defaults are in the [configuration reference](/reference/configuration/).
 
-Predicates the index was never going to answer, such as `RLIKE` or a function call, are evaluated by the engine without a warning.
+Other predicates the index does not answer, such as `RLIKE`, a function call or a range on a tokenized text column, are evaluated by the engine without a warning, whatever the policy is.
 
 ## Companion tables
 
@@ -100,7 +111,7 @@ The adapter reports each filter to DataFusion as exact, inexact or unsupported, 
 
 ## See what was pushed
 
-`EXPLAIN` shows the pushed filters on the IndexTables scan. Predicates that remain in a `Filter` node above the scan are evaluated by Spark.
+`EXPLAIN` shows the filters and aggregates the index answers under `pushed=[…]` and `aggregation=[…]` on the IndexTables scan. Predicates that remain in a `Filter` node above the scan are evaluated by Spark.
 
 For a companion in Spark, the scan also shows how it treats filters on columns outside the index:
 

@@ -47,7 +47,9 @@ INSERT INTO logs.events SELECT * FROM staging.events_today;
 </TabItem>
 </Tabs>
 
-`append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends must match. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
+The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, they need the [IndexTables session catalog](/guides/catalogs/tables-by-name/). To index a column as text from SQL, [set the option on the session](/guides/tables/field-types/#the-one-decision-that-matters-most) first.
+
+`append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends must match. Spark's default save mode is not supported, so always give `append` or `overwrite`. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
 
 For partitioned tables, Spark can [sort rows within each task](/guides/tables/partitioning/) so a writer can finish one partition before opening the next.
 
@@ -90,11 +92,12 @@ Rules that differ from other formats:
 - **`replaceWhere` takes partition columns only.** A predicate on any other column is rejected before the job starts, because replacing part of an index file would mean rewriting it.
 - **Dynamic partition overwrite is not supported.** With `partitionOverwriteMode` set to `dynamic`, a full overwrite of a partitioned table fails before any task runs and points you to `replaceWhere`. It does not silently replace the whole table.
 - **Changing the schema needs `overwriteSchema=true`.** Without it, a full overwrite whose columns or partition columns differ from the table's is rejected. Appends never change the schema.
+- **Row-level changes are not supported.** `UPDATE`, `DELETE` and `MERGE INTO` fail. Replace whole partitions, or [drop them](/guides/maintenance/overview/).
 - **A new table needs an empty directory.** Creating a table in a directory that already holds other files fails, so a later purge cannot mistake them for its own.
 
 ## What a commit guarantees
 
-- **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands.
+- **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands. Spark always reads the latest version it knows of; it cannot query an older one.
 - **Concurrent writes are checked for conflicts.** Compatible appends can retry at a later version. If concurrent writes establish different indexing signatures for the same column, the conflicting write fails and names the column and both signatures. An overwrite can also conflict with new data in the partitions it replaces.
 - **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). Check the log before repeating an append if its outcome is uncertain.
 

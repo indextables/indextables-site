@@ -22,7 +22,7 @@ IndexTables is often used interactively: search, look at some rows, refine. For 
 
 ## What fast mode limits, and what it never limits
 
-The limit applies only to rows a query **returns to a client**: `show()`, `collect()`, `toPandas()`, a result fetched over Spark Connect, and similar.
+The limit applies only to rows a query **returns to a client**: `collect()`, `toPandas()`, `toLocalIterator()`, a result fetched over Spark Connect, and similar. Calls that carry their own limit, such as `show()`, `take()` and `head()`, use that one instead.
 
 It never applies where another computation consumes the rows, because there a partial input would give a wrong answer:
 
@@ -36,7 +36,11 @@ So `spark.table("events").where(…).count()` is always the true count, and copy
 
 Use `read.capComputedResults` to control whether the limit also applies to results of a sort, join or aggregate.
 
-The limit is per query, not per file or task, so the same query returns the same number of rows on any cluster. A query over a union of tables returns at most the limit in total.
+The limit is per query, not per file or task, so the same query returns the same number of rows on any cluster. Which rows you get can differ between clusters. A query over a union of tables returns at most the limit in total.
+
+### How you are told
+
+When the limit cuts a result short, the driver logs a warning that names the table, the limit and the setting for exact mode. The scan's `fastModeTruncated` metric in the Spark UI records it too. The rows themselves carry no mark, so a program that needs every row should use exact mode rather than look for the warning. A result with exactly as many rows as the limit also warns.
 
 ## Choosing a mode
 
@@ -50,7 +54,7 @@ spark.conf.set("spark.indextables.read.mode", "exact")
 
 Use exact mode for jobs whose output is the rows themselves, such as exports that collect to the driver. Use fast mode for interactive search.
 
-A `LIMIT` in your query is honoured in both modes and pushed to the index.
+A `LIMIT` in your query replaces the fast-mode limit, even when it is larger. It is honoured in both modes, and pushed to the index when the index answers every filter exactly.
 
 ## DataFusion
 
