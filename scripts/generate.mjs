@@ -110,20 +110,35 @@ export function readRegistry(json) {
   }
   return { sections, noops, streamOptions, cites: [...cites].sort(), entryCount: json.keys.length };
 }
+// @spec SITE-GEN-CFG-008
+export function describeKeys(registry, descriptions) {
+  const names = [...registry.sections.flatMap((s) => s.keys), ...registry.streamOptions].map((k) => k.name.replace(/\*$/, ''));
+  const missing = names.filter((n) => !descriptions[n]);
+  const extra = Object.keys(descriptions).filter((n) => !names.includes(n));
+  if (missing.length || extra.length) {
+    throw new Error(`data/config-descriptions.yaml: ${[
+      missing.length && `no sentence for ${missing.join(', ')}`,
+      extra.length && `no such key: ${extra.join(', ')}`,
+    ].filter(Boolean).join('; ')}`);
+  }
+  return (key) => descriptions[key.name.replace(/\*$/, '')];
+}
 const CONFIG_TYPES = {
   size: 'size', int: 'integer', bool: 'boolean', enum: 'enum', string: 'string', ms: 'ms',
   list: 'list', double: 'number', seconds: 'seconds', hours: 'hours', intOrAuto: 'auto or integer', long: 'integer',
 };
 
 {
-  // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005
-  const { sections, noops, streamOptions, cites, entryCount } = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005, SITE-GEN-CFG-007
+  const registry = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  const { sections, noops, streamOptions, cites, entryCount } = registry;
+  const purpose = describeKeys(registry, YAML.parse(readFileSync(join(ROOT, 'data/config-descriptions.yaml'), 'utf8')));
   const keyCount = sections.reduce((count, section) => count + section.keys.length, 0);
   let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. A registered setting can precede the feature it controls. Check [availability](/reference/availability/) before using it.\n\n`;
   body += `Configuration keys are case-insensitive and are shown relative to \`spark.indextables.\`. Session-scoped keys are resolved for each operation from that operation's sources in precedence order, so operation, session and table values can differ. Credentials and credential-steering keys cannot be table properties.\n\n`;
   body += `Process-scoped settings have one value per JVM. Each process-scoped entry states whether a later differing value fails, is ignored with a warning or is ignored without a check, and whether the value comes from the first operation that creates the object or that JVM's \`SparkConf\` at library load. Catalog-scoped settings are read by \`spark/catalog\` at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources.\n\n`;
   for (const section of sections) {
-    body += `## ${section.label}\n\n| Key | Type | Default | Notes |\n|---|---|---|---|\n`;
+    body += `## ${section.label}\n\n| Key | What it does | Type | Default | Notes |\n|---|---|---|---|---|\n`;
     for (const k of section.keys) {
       const notes = [];
       if (k.kind === 'family') notes.push('Prefix: every key under it');
@@ -132,18 +147,18 @@ const CONFIG_TYPES = {
       if (k.aliases.length) notes.push(`Also ${k.aliases.map(code).join(', ')}`);
       if (k.scopeNote) notes.push(k.scopeNote);
       if (k.defaultDescription && k.defaultDescription !== k.default) notes.push(`Default description: ${k.defaultDescription}`);
-      body += `| ${code(k.name)} | ${CONFIG_TYPES[k.type] ?? k.type} | ${k.default === null ? '' : code(k.default)} | ${esc(notes.join('. '))} |\n`;
+      body += `| ${code(k.name)} | ${esc(purpose(k))} | ${CONFIG_TYPES[k.type] ?? k.type} | ${k.default === null ? '' : code(k.default)} | ${esc(notes.join('. '))} |\n`;
     }
     body += '\n';
   }
-  body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | Type | Default | Notes |\n|---|---|---|---|\n`;
+  body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | What it does | Type | Default | Notes |\n|---|---|---|---|---|\n`;
   for (const option of streamOptions) {
     const notes = [];
     if (option.min !== null || option.max !== null) notes.push(`${option.min !== null ? `${option.minExclusive ? '>' : '≥'} ${option.min}` : ''}${option.min !== null && option.max !== null ? ', ' : ''}${option.max !== null ? `≤ ${option.max}` : ''}`);
     if (option.values.length) notes.push(`Values: ${option.values.join(', ')}`);
     if (option.aliases.length) notes.push(`Also ${option.aliases.map(code).join(', ')}`);
     if (option.defaultDescription && option.defaultDescription !== option.default) notes.push(`Default description: ${option.defaultDescription}`);
-    body += `| ${code(option.name)} | ${CONFIG_TYPES[option.type] ?? option.type} | ${option.default === null ? '' : code(option.default)} | ${esc(notes.join('. '))} |\n`;
+    body += `| ${code(option.name)} | ${esc(purpose(option))} | ${CONFIG_TYPES[option.type] ?? option.type} | ${option.default === null ? '' : code(option.default)} | ${esc(notes.join('. '))} |\n`;
   }
   body += `\n## Accepted and ignored\n\nThese no-op keys are accepted and have no effect.\n\n${noops.map((n) => `- ${code(n)}`).join('\n')}\n`;
   write('reference/configuration.mdx', {
