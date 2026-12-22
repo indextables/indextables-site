@@ -3,10 +3,10 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 77f615e
-  fingerprint: a709380d92eb
+  reviewed: 03d51a0
+  fingerprint: d8775e3fe481
   class: derived
-  cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET, CORE-MAINT-PRG, SPARK-CFG-CORE]
+  cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET, CORE-MAINT-PRG, SPARK-CFG-CORE, SPARK-STR-EXP, CORE-STO-CFG]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
 engine: [spark]
 ---
@@ -42,8 +42,8 @@ Note the singular `INDEXTABLE`.
 
 ### What is safe
 
-- **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept.
-- **Recent orphans are kept.** A split retention shorter than the table’s `purge.orphanFloor` is rejected while the retention check is enabled. Disabling the check does not bypass the floor for orphaned splits or extend log retention.
+- **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept. So files replaced by a merge or an overwrite are deleted only after the log versions that mention them have expired, or have been discarded by [`TRUNCATE TIME TRAVEL`](#truncate-time-travel).
+- **Recent orphans are kept.** The floor protects files of writes still in progress. An `OLDER THAN` shorter than the table's `purge.orphanFloor` is rejected, and so is a log retention shorter than 24 hours, unless `purge.retentionCheckEnabled` is `false`. Even then no orphaned split younger than the floor is deleted, but a short log retention takes effect. The floor is read from the table's own properties; setting it in the session changes nothing.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 
@@ -57,7 +57,7 @@ File retention and log retention are separate. Reading an old version requires b
 cleanup skipped because storage time could not be established
 ```
 
-For another S3 endpoint, such as a MinIO server, you can state a bound. The value is the exact endpoint, one space, and a number of milliseconds:
+For another S3 endpoint, such as a MinIO server, you can state a bound. The value is the endpoint, one space, and a number of milliseconds. Write the endpoint in lower case with its scheme, without a trailing slash or a default port:
 
 ```python
 spark.conf.set("spark.indextables.storage.purge.clockAssertion",
@@ -81,7 +81,7 @@ TRUNCATE INDEXTABLES TIME TRAVEL logs.events DRY RUN;
 TRUNCATE INDEXTABLES TIME TRAVEL logs.events;
 ```
 
-Discards every version of the log below a checkpoint of the latest version, writing that checkpoint first if needed. Afterwards the table has its current contents and no history: time travel to earlier versions stops working. That is the command's purpose.
+Discards every version of the log below a checkpoint of the latest version, writing that checkpoint first if needed. Afterwards the table has its current contents and no history: time travel to earlier versions stops working. That is the command's purpose. It cannot be undone. A streaming query that still needs a discarded version fails rather than skipping it, and must be restarted from a new checkpoint.
 
 Unlike `PURGE`, it applies no retention period. It does not delete index files; run `PURGE` afterwards to remove the files that only the discarded versions referenced.
 

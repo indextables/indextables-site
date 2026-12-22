@@ -45,7 +45,7 @@ DROP INDEXTABLES PARTITIONS FROM logs.events WHERE day < '2026-08-01';
 
 `WHERE` is required. A partition is removed when the predicate is true for it, following SQL rules for `NULL`: `region <> 'eu'` does not remove partitions whose `region` is null.
 
-The drop is one commit. The files stay on storage until `PURGE` removes them after its retention period; until then, earlier versions of the table that include them remain readable.
+The drop is one commit. The files stay on storage until `PURGE` removes them, which it does only once no retained version of the table lists them; until then, earlier versions that include them remain readable.
 
 It returns the number of partitions and index files removed and their total size, or `no_action` when nothing matched.
 
