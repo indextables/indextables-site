@@ -3,10 +3,10 @@ title: Maintenance overview
 description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: bbfbc8bdbbd5
+  reviewed: 03d51a0
+  fingerprint: de403af3655b
   class: derived
-  cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG]
+  cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG, CORE-MAINT-REP]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]
 engine: [spark]
 ---
@@ -15,8 +15,8 @@ Tables are made of immutable files, so writing and deleting leave things behind:
 
 | Command | Purpose | Run it |
 |---|---|---|
-| [`MERGE SPLITS`](/guides/maintenance/merge-splits/) | Combine small index files into larger ones | Regularly on tables with frequent small writes |
-| [`PURGE INDEXTABLE`](/guides/maintenance/purge/) | Delete files no longer referenced, past a retention period | Regularly |
+| [`MERGE SPLITS`](/guides/maintenance/merge-splits/) | Combine small index files into larger ones | After loads, or daily |
+| [`PURGE INDEXTABLE`](/guides/maintenance/purge/) | Delete files no longer referenced, past a retention period | Daily |
 | [`TRUNCATE INDEXTABLES TIME TRAVEL`](/guides/maintenance/purge/#truncate-time-travel) | Discard old versions of the log | When history is not needed |
 | `DROP INDEXTABLES PARTITIONS` | Remove whole partitions | To expire old data |
 | `CHECKPOINT INDEXTABLES` | Write a compact snapshot of the log | Rarely; it happens automatically |
@@ -45,7 +45,7 @@ DROP INDEXTABLES PARTITIONS FROM logs.events WHERE day < '2026-08-01';
 
 `WHERE` is required. A partition is removed when the predicate is true for it, following SQL rules for `NULL`: `region <> 'eu'` does not remove partitions whose `region` is null.
 
-The drop is one commit. The files stay on storage until `PURGE` removes them after its retention period; until then, earlier versions of the table that include them remain readable.
+The drop is one commit. The files stay on storage until `PURGE` removes them, which it does only once no retained version of the table lists them; until then, queries that started earlier can still read them.
 
 It returns the number of partitions and index files removed and their total size, or `no_action` when nothing matched.
 
@@ -68,17 +68,19 @@ REPAIR INDEXFILES TRANSACTION LOG 's3://my-bucket/events/_transaction_log'
 
 If index files were deleted from storage outside IndexTables, reads fail on the missing files. `REPAIR` reads the table's latest state, checks which files still exist, and writes a new log at another location that lists only those. It reports how many files were found and how many are missing.
 
-The target must be empty. If the command is interrupted, delete the target and run it again.
+The new log refers to index files under its own root. So before you run the command, copy the index files that still exist to the new root, at the same relative paths. The command fails if one that exists at the source is not at the target, and then writes nothing.
+
+The target's `_transaction_log` must be empty. If the command is interrupted, delete the target's `_transaction_log` and run it again. Afterwards read the table from the new root.
 
 ## A routine
 
 For a table with continuous small writes:
 
 1. Enable merge-on-write, or run `MERGE SPLITS` on recent partitions on a schedule.
-2. Run `PURGE INDEXTABLE` daily.
+2. Run `PURGE INDEXTABLE` daily. On an S3-compatible endpoint other than AWS, [tell it about the store's clock](/guides/maintenance/purge/#when-a-purge-deletes-nothing) first; otherwise it deletes nothing.
 3. Run `DROP INDEXTABLES PARTITIONS` for data past its lifetime.
 
-Maintenance commits are checked for conflicts. If a command stops, inspect the result before retrying. A purge can already have removed some eligible files.
+The [production checklist](/guides/operations/production-checklist/#schedule) gives the reason for each interval.
 
 ## 0.5.x spellings
 

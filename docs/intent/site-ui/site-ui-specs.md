@@ -16,3 +16,4 @@
 - [x] **SITE-UI-NAV-001**: On screens at least 72rem wide, every page, including the home page, shall show in its header links to the Why, Learn, Get started, Guides, Concepts, Reference and Blog sections, with the current section marked.
 - [x] **SITE-UI-NAV-002**: On screens narrower than 50rem, every page shall show in its header the logo, the site name, search and a menu button that opens the full site navigation; on screens narrower than 72rem the home page shall show that menu button as well; and at no width shall the header clip the site name or scroll sideways.
 - [x] **SITE-UI-FONT-001**: The site shall serve its fonts from its own origin and shall request no font or stylesheet from another host.
+- [x] **SITE-UI-TABLE-001**: Code in the first column of a table shall break across lines where it does not fit, and a table wider than its column shall scroll without widening the page.

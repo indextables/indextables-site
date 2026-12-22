@@ -3,8 +3,8 @@ title: Iceberg companions
 description: Build a companion over an Iceberg table in a REST, Glue or Hive Metastore catalog, with incremental sync and row-level deletes.
 sidebar: { order: 4 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 970c32218e2d
+  reviewed: 03d51a0
+  fingerprint: 681b3bd7a333
   class: derived
   cites: [SPARK-SYNC-ICE, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-SYNC-PART, CORE-SRD-ICE, CORE-SRD-DEL, CORE-SRD-PART]
 engine: [spark]
@@ -14,10 +14,11 @@ engine: [spark]
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   CATALOG 'prod' TYPE 'rest'
   WAREHOUSE 's3://my-bucket/warehouse'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
-The source is named as `namespace.table`. The catalog it lives in is given on the command or in configuration.
+The source is named as `namespace.table`. `INDEXING MODES` names the columns whose words you want to search. The catalog it lives in is given on the command or in configuration.
 
 ## Catalogs
 
@@ -27,7 +28,7 @@ The source is named as `namespace.table`. The catalog it lives in is given on th
 | `glue` | AWS Glue | Catalog construction only |
 | `hms` | Hive Metastore | Catalog construction only |
 
-Catalog settings are taken, in order, from the command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses, then the values stored in the companion by its first build, then session configuration:
+The command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses win over the values the companion stored at its first build, and those win over these session settings:
 
 | Key (`spark.indextables.iceberg.`) | Meaning |
 |---|---|
@@ -42,7 +43,7 @@ Full examples for each catalog are in [catalog sources for companions](/guides/c
 
 ## Credentials
 
-When the catalog issues storage credentials, they are used to read the table's metadata and manifests, and are refreshed by reloading the table. Source credentials you configure explicitly take precedence, and build tasks read data files with the configured source credentials.
+The catalog can issue credentials for the table's metadata. Data files are read with the source credentials you configure. See [which credentials are used](/guides/catalogs/catalog-sources/#credentials).
 
 ## Keeping it current
 

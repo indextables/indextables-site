@@ -3,7 +3,7 @@ title: Beside Delta and Iceberg
 description: Use IndexTables tables in the same session catalog as Delta or Iceberg tables, and join them by name.
 sidebar: { order: 4 }
 lid:
-  reviewed: a865437
+  reviewed: 03d51a0
   fingerprint: 9591af215f19
   class: derived
   cites: [SPARK-CAT-RES-014, SPARK-CAT-RES-009, SPARK-CAT-RES-018, SPARK-CAT-UNS, SPARK-CAT-COMPAT]
@@ -34,6 +34,7 @@ spark = (SparkSession.builder
           "io.indextables.extensions.IndexTablesSparkExtensions")
   .config("spark.sql.catalog.spark_catalog",
           "org.apache.spark.sql.delta.catalog.DeltaCatalog")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .getOrCreate())
 ```
 
@@ -63,6 +64,7 @@ spark = (SparkSession.builder
   .config("spark.sql.catalog.spark_catalog",
           "org.apache.iceberg.spark.SparkSessionCatalog")
   .config("spark.sql.catalog.spark_catalog.type", "hive")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .getOrCreate())
 ```
 

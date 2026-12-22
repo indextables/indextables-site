@@ -3,8 +3,8 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 27f47d7937f8
+  reviewed: 03d51a0
+  fingerprint: 5181477f8a8b
   class: derived
   cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-CORE-614, SPARK-CFG-CORE-007, SPARK-OPS-INV, CORE-PLC-REQ]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
@@ -24,6 +24,8 @@ Index files live in object storage, which is slow to reach compared with local d
 | Log state | The table's file list at a version | Driver and executor memory, spilling to disk | No |
 
 See the [configuration reference](/reference/configuration/) for `cache.*` and `transaction.cache.*` settings.
+
+Queries running at the same time on one executor can share a storage request when they need the same missing bytes.
 
 ## Give executors a disk cache
 
@@ -70,12 +72,17 @@ Clauses must appear in this order.
 |---|---|---|
 | `TERM` | The term dictionary | Any search or exact match |
 | `POSTINGS` | Which rows contain each term | Any search or exact match |
-| `FASTFIELD` | Fast data | Range filters and aggregates |
+| `POSITIONS` | Where each term stands in the text | Phrase searches |
+| `FASTFIELD` | Fast data | Range filters, null tests and aggregates |
 | `STORE` | Stored rows | Returning rows from a standalone table |
+| `PARQUET_COLUMNS` | Column data in the source Parquet files | Returning rows from a companion |
+| `PARQUET_FAST_FIELDS` | Fast data served from the source Parquet files | Range filters and aggregates on a companion |
 
 Use `FOR SEGMENTS` to pick components explicitly. For read-time prewarm settings, see `prewarm.segments` in the [configuration reference](/reference/configuration/).
 
-On a companion, prewarm loads the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
+On a companion, `FASTFIELD` includes fast data that is served from Parquet. Column data for returning rows is loaded only when you name `PARQUET_COLUMNS`.
+
+Each row of the result covers one executor or host. Its `status` is `success`, `partial`, `failed`, `no_splits` or `not_applicable`, and `message` gives the reason or a warning, for example that the loaded data exceeds the cache's size limit. An unknown field name fails the statement.
 
 Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
 
@@ -91,7 +98,7 @@ WAIT FOR INDEXTABLES PREWARM JOBS logs.events TIMEOUT 600;
 WAIT FOR INDEXTABLES PREWARM JOBS JOB '<job_id>' TIMEOUT 600;
 ```
 
-`WAIT` returns when the jobs finish or the timeout, in seconds, passes. A timeout leaves the job running.
+`WAIT` returns when the jobs finish or the timeout, in seconds, passes. A timeout leaves the job running. Only a limited number of background prewarms run at once, set by `prewarm.async.maxConcurrent`; starting one more fails.
 
 ### On first read
 
@@ -114,7 +121,7 @@ INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR logs.events;
 
 These commands reach the driver and every live executor, and report a row for each. An executor that could not be reached is reported as such; a command that changes state fails if any target was not reached.
 
-The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge.
+The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge. Read the results of these commands [with `collect()`](/guides/operations/troubleshooting/#known-defects).
 
 ## Log-state memory
 

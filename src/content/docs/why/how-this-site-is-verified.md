@@ -1,9 +1,9 @@
 ---
 title: How this site is verified
 description: Every statement about the product is tied to a requirement at a known commit of the product repository.
-sidebar: { order: 3 }
+sidebar: { order: 5 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 8c1edd3cec1e
   class: authored
   cites: [SPARK-CFG-REG]
@@ -22,7 +22,7 @@ This site is built the same way and is linked to those requirements.
 
 ## What that means for an agent
 
-Every page is also plain Markdown: add `.md` to its address. [`/llms.txt`](/llms.txt) lists all pages and [`/llms-full.txt`](/llms-full.txt) holds the documentation in one file. The Markdown carries the page's status, engines and cited requirement IDs, so a statement can be checked against its source.
+Start with [For AI agents](/start/agents/). Every page is also plain Markdown: add `.md` to its address. [`/llms.txt`](/llms.txt) lists all pages and [`/llms-full.txt`](/llms-full.txt) holds the documentation in one file. The Markdown carries the page's status, engines and cited requirement IDs, so a statement can be checked against its source.
 
 ## What is not claimed
 

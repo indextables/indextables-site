@@ -3,10 +3,10 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 7b31f1c11a46
+  reviewed: 03d51a0
+  fingerprint: 1dacd4d48843
   class: derived
-  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501]
+  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM, DF-AD-FAC, DF-AD-IQ]
 engine: [spark]
 ---
 
@@ -16,10 +16,11 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 
 - Keywords are case-insensitive. Trailing semicolons are allowed.
 - `<table>` is a quoted location (`'s3://bucket/path'`, an absolute path or URI) or an unquoted catalog name (`db.table`). A quoted string is never treated as a name.
-- `<size>` is a number of bytes, or a number followed by `M` or `G`.
+- In an unquoted name, write the words `MERGE`, `SPLITS`, `WHERE`, `TARGET`, `SIZE`, `PRECOMMIT` and `FLUSH` in backquotes.
+- `<size>` is a number of bytes, or a number followed by `M` or `G`. It can be quoted.
 - `WHERE` takes a predicate on partition columns. A predicate naming no column is rejected.
 - Optional clauses must appear in the order shown.
-- `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning.
+- `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning. `PURGE INDEXTABLE` is singular and has no older spelling.
 - A statement that starts like an IndexTables command but does not match its syntax is a parse error. It is never run as something else.
 
 ## Search operators and functions
@@ -28,7 +29,7 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 <column> indexquery '<query>'
 <column> TEXTSEARCH '<query>'
 <column> FIELDMATCH '<query>'
-indexqueryall('<query>')        * indexquery '<query>'
+indexqueryall('<query>')        * (indexquery | TEXTSEARCH | FIELDMATCH) '<query>'
 
 indextables_indexquery(<column>, '<query>')      indextables_indexqueryall('<query>')
 indextables_textsearch(<column>, '<query>')      indextables_textsearchall('<query>')
@@ -39,7 +40,7 @@ indextables_histogram(<column>, <interval>[, <offset>[, <min_doc_count>]])
 indextables_range(<column>, '<name>', <from>, <to>[, …])
 ```
 
-See [IndexQuery](/guides/query/indexquery/) and [aggregates](/guides/query/aggregates/).
+`TEXTSEARCH` over all columns fails when any searched column is not tokenized, and `FIELDMATCH` when any is. See [IndexQuery](/guides/query/indexquery/) and [aggregates](/guides/query/aggregates/).
 
 ## Maintenance
 
@@ -62,8 +63,6 @@ DROP INDEXTABLES PARTITIONS FROM <table> WHERE <predicate>
 REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
   AT LOCATION '<target root>/_transaction_log'
 ```
-
-If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
 
 See [maintenance](/guides/maintenance/overview/).
 
@@ -103,12 +102,21 @@ BUILD INDEXTABLES COMPANION FOR (DELTA | PARQUET | ICEBERG) '<source>'
   [DRY RUN]
   [WITH STREAMING POLL INTERVAL <n> (SECONDS | MINUTES)]
 
+SET INDEXTABLES COMPANION SOURCE '<source table name>' AT <table> [DRY RUN]
+
 SET INDEXTABLES TABLE ROOT '<name>' = '<uri>' AT <table>
 UNSET INDEXTABLES TABLE ROOT '<name>' AT <table>
 DESCRIBE INDEXTABLES TABLE ROOTS AT <table>
 ```
 
-`FULL` and `INVALIDATE ALL PARTITIONS` cannot be combined with `FROM`. See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
+Some clauses exclude each other:
+
+- `INCLUDE COLUMNS` and `EXCLUDE COLUMNS`.
+- `FROM VERSION` or `FROM SNAPSHOT` with `FULL` or `INVALIDATE ALL PARTITIONS`.
+- `DRY RUN` and `WITH STREAMING`.
+- `CATALOG` and a Delta table name that already starts with its catalog, such as `'main.logs.events'`.
+
+`CLUSTERED BY` takes one to four columns. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
 
 ## Caches and prewarm
 
@@ -126,7 +134,7 @@ FLUSH INDEXTABLES DISK CACHE
 INVALIDATE INDEXTABLES TRANSACTION LOG CACHE [FOR <table>]
 ```
 
-See [caches and prewarm](/guides/operations/caches-and-prewarm/).
+`<component>` is `TERM`, `POSTINGS`, `POSITIONS`, `FASTFIELD`, `FIELDNORM` or `STORE`, and for a companion also `PARQUET_FAST_FIELDS` or `PARQUET_COLUMNS`. See [caches and prewarm](/guides/operations/caches-and-prewarm/).
 
 ## Inspection
 
@@ -154,7 +162,7 @@ EXPORT INDEXTABLES TRACE FOR QUERY <id> [TO '<uri>']
 PROFILE INDEXTABLES CPU [FOR <n> SECONDS] [ON EXECUTORS (<id>, …)]
 ```
 
-The output of these commands is still changing. See [profiling and traces](/guides/operations/profiling/).
+A query `<id>` is Spark's SQL execution number, such as `12`, or a quoted ID, `'sql:12'` or `'job:<uuid>'`. `SHOW INDEXTABLES TRACES` lists the collected queries. The output of these commands is still changing. See [profiling and traces](/guides/operations/profiling/).
 
 ## Spark SQL on tables by name
 

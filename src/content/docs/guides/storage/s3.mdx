@@ -3,15 +3,17 @@ title: S3 and S3-compatible storage
 description: Table locations, credentials, custom endpoints, and separate credentials for companion sources.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 7f04a011f15e
+  reviewed: 03d51a0
+  fingerprint: 38834ee6110d
   class: derived
-  cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, CORE-STO-OP, CORE-STO-MPU, SPARK-CFG-STO, SPARK-CFG-CRED, SPARK-CFG-SRC, DF-AD-FAC, CORE-TF-CMT]
+  cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, CORE-STO-OP, CORE-STO-MPU, SPARK-CFG-STO, SPARK-CFG-CRED, SPARK-CFG-SRC, DF-AD-FAC, CORE-TF-CMT, CORE-MAINT-PRG, SPARK-SYNC-CMD-530]
 engine: [spark, datafusion]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 S3 and S3-compatible stores support reads and writes. A table location is `s3://bucket/path` or `s3a://bucket/path`; both mean the same.
+
+Keep table locations to plain characters. A location with a space, a non-ASCII letter, or any of `% ? # ~ * [ ] { } < > ^ |` and similar characters is refused.
 
 ## Credentials
 
@@ -35,37 +37,66 @@ spark.conf.set("spark.indextables.aws.region", "eu-west-1")
 Read keys from a secret store. Do not put them in code or notebooks.
 </TabItem>
 <TabItem label="Hadoop configuration">
-Existing `fs.s3a.*` settings are used when no IndexTables key overrides them.
+Existing `fs.s3a.*` settings are used when no IndexTables key overrides them. If Delta, Iceberg or Parquet already reads your bucket through S3A, you usually need nothing else.
 
 ```text
 spark.hadoop.fs.s3a.access.key=…
 spark.hadoop.fs.s3a.secret.key=…
 ```
+
+See [settings in the Hadoop configuration](#settings-in-the-hadoop-configuration) for the keys that are read.
 </TabItem>
 <TabItem label="Custom provider">
 ```python
 spark.conf.set("spark.indextables.aws.credentialsProviderClass",
                "com.example.MyCredentialsProvider")
 ```
-The class must implement an AWS SDK credentials-provider interface. A class that does not fails loudly. Providers run wherever storage is accessed, on the driver and on executors, so long jobs always have fresh credentials.
+The class needs a public constructor that takes a `java.net.URI` and a Hadoop `Configuration`. It implements `AwsCredentialsProvider` (AWS SDK for Java 2) or `AWSCredentialsProvider` (SDK 1). A class that does not is refused with an error. It replaces any static keys that are also set. Providers run wherever storage is accessed, on the driver and on executors, so long jobs always have fresh credentials.
 </TabItem>
 <TabItem label="Unity Catalog">
 See [Unity Catalog](/guides/catalogs/unity-catalog/).
 </TabItem>
 </Tabs>
 
-Credentials can also be given per operation as read or write options. They are never accepted as table properties, so they cannot be stored in a table by mistake.
+Every one of these keys can also be an option of one read or write. That is how one query uses two buckets with different keys:
+
+```python
+key = "spark.indextables.aws."
+a = (spark.read.format("indextables")
+  .option(key + "accessKey", access_a).option(key + "secretKey", secret_a)
+  .load("s3://bucket-a/events"))
+b = (spark.read.format("indextables")
+  .option(key + "accessKey", access_b).option(key + "secretKey", secret_b)
+  .load("s3://bucket-b/users"))
+a.join(b, "user_id").show()
+```
+
+Credentials are never accepted as table properties, so they cannot be stored in a table by mistake.
 
 ## Order of precedence
 
 For session-scoped storage settings, Spark uses the first applicable source in this list.
 
 1. Options on the read, write or command.
-2. Table properties in the table's transaction log (not credentials).
+2. Table properties in the table's transaction log. Credentials, endpoint, region and path-style access are refused there.
 3. The Spark session configuration.
 4. `spark.indextables.*` keys in the Hadoop configuration.
 
 Storage keys from Hadoop (`fs.s3a.*`) apply below all of these. Keys are case-insensitive.
+
+## Settings in the Hadoop configuration
+
+These S3A keys are read. Set them in the Spark configuration with the prefix `spark.hadoop.`, not as options of a read or write.
+
+| Hadoop key | IndexTables key (`spark.indextables.`) that overrides it |
+|---|---|
+| `fs.s3a.access.key`, `fs.s3a.secret.key`, `fs.s3a.session.token` | `aws.accessKey`, `aws.secretKey`, `aws.sessionToken` |
+| `fs.s3a.endpoint` | `s3.endpoint` |
+| `fs.s3a.endpoint.region` | `aws.region` |
+| `fs.s3a.path.style.access` | `s3.pathStyleAccess` |
+| `fs.s3a.aws.credentials.provider` | `aws.credentialsProviderClass`, or static keys |
+
+To give one bucket its own value, write the key as `fs.s3a.bucket.<bucket>.…`, for example `fs.s3a.bucket.my-bucket.endpoint`. It wins over the general `fs.s3a.…` key. An IndexTables key wins over both.
 
 ## S3-compatible stores
 
@@ -76,7 +107,9 @@ spark.conf.set("spark.indextables.s3.endpoint", "https://minio.example.com:9000"
 spark.conf.set("spark.indextables.s3.pathStyleAccess", "true")
 ```
 
-**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. Stores that do not can lose a concurrent commit. `s3.conditionalPut` controls the mechanism used. Conditional replacement is a separate capability. When conditional writes are enabled, IndexTables tests whether the store rejects a replacement with a mismatched validator.
+**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. IndexTables tests this before its first commit, with a [small probe object](/guides/storage/security/#permissions-on-storage). If the store does not honour them, commits are refused, so a concurrent commit cannot be lost; reads still work. Setting `s3.conditionalPut` to `disabled` skips the test and refuses every commit.
+
+**Purging needs a clock bound.** On these stores `PURGE INDEXTABLE` deletes nothing until you [state how accurate the store's clock is](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 
 ## Companion sources in another bucket or account
 
@@ -87,6 +120,8 @@ spark.conf.set("spark.indextables.companion.parquet.aws.accessKey", source_key)
 spark.conf.set("spark.indextables.companion.parquet.aws.secretKey", source_secret)
 spark.conf.set("spark.indextables.companion.parquet.aws.region", "us-east-1")
 ```
+
+The first build of a companion also reads the directories above the companion's location, up to the bucket. Keys that are limited to the companion's own prefix are not enough for it.
 
 When any source credential key is set, the source uses those keys alone and does not fall back to the index's credentials. Both building and querying a companion need them.
 

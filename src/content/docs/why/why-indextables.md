@@ -3,8 +3,8 @@ title: Why IndexTables
 description: The problem it solves, how it differs from scanning a lakehouse table or running a search cluster, and when not to use it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: ec8d5ebb8e6c
+  reviewed: 03d51a0
+  fingerprint: 4c8f44b12dee
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, CORE-STO-OP, CORE-STO-LOC, CORE-TF-CMT, CORE-LOG-SNAP, DF-AD-PROV, DF-AD-PUSH, SPARK-WR-MODE, CORE-SRCH-CMP]
 engine: [spark, datafusion]
@@ -40,12 +40,12 @@ IndexTables keeps a search index in object storage, beside a transaction log, an
 | Full-text search | Scan | Yes | Yes |
 | Exact match and range | File statistics; scan of the remaining files | Yes | Index lookup, plus partition and file pruning |
 | Aggregates over matches | Scan | Yes | Computed in the index for supported functions |
-| Infrastructure | None beyond the engine | A cluster and an ingest pipeline | None beyond the engine |
-| Where data lives | Object storage | The cluster's disks | Object storage |
-| Query interface | SQL, DataFrames | Its own API | SQL, DataFrames |
-| Joins with other tables | Yes | No | Yes, in the engine |
+| Infrastructure | None beyond the engine | A cluster or a managed service, and an ingest pipeline | None beyond the engine |
+| Where data lives | Object storage | The cluster; some set-ups also use object storage | Object storage |
+| Query interface | SQL, DataFrames | Its own API and query languages | SQL, DataFrames |
+| Joins with other tables | Yes | With other indexes in the cluster | Yes, in the engine |
 
-The first column describes Delta, Iceberg and Parquet in general terms. Each has features, such as Bloom filters and data-skipping statistics, that help particular exact-match and range queries.
+The first column describes Delta, Iceberg and Parquet in general terms. Each has features, such as Bloom filters and data-skipping statistics, that help particular exact-match and range queries. [Compare with other ways to search](/why/compare/) goes further: search servers, table formats, warehouse search indexes and plain Parquet, with sources, and when to choose each.
 
 ## When it is a good fit
 
@@ -60,6 +60,8 @@ The first column describes Delta, Iceberg and Parquet in general terms. Each has
 - **Relevance-ranked search as a product feature**, with scoring and tuning. IndexTables is built for filtering and retrieval inside a query engine.
 - **Low-latency serving to many concurrent end users.** Queries run as Spark or DataFusion queries, with the start-up and scheduling costs of those engines.
 - **Writes to Azure or GCS today.** Reads work on both; writes there are planned. See [availability](/reference/availability/).
+
+IndexTables is on its way to a public Alpha. Read the [project status](/why/project-status/) before you depend on it.
 
 ## About speed
 

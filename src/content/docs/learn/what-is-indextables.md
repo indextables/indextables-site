@@ -3,8 +3,8 @@ title: What is IndexTables?
 description: The idea in plain words. What an index is, why scans are slow, and where IndexTables fits.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: c5f2a98813f5
+  reviewed: 03d51a0
+  fingerprint: 6e67c63cc16d
   class: authored
   cites: [SPARK-RD-IQ, SPARK-SYNC-CMD, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-WR-MODE, DF-AD-PROV, DF-AD-PUSH, CORE-SRCH-CMP, SPARK-SYNC-WM, CORE-STO-OP]
 ---
@@ -54,6 +54,6 @@ It is not a database server, and it is not a replacement for your analytics tabl
 ## Where next
 
 - [How an index answers a question](/learn/how-an-index-answers/), one step deeper and still in plain words.
-- [Why IndexTables](/why/why-indextables/), for how it compares with the alternatives.
+- [Why IndexTables](/why/why-indextables/), for the problem it solves, and [Compare](/why/compare/), for when to choose something else.
 - [Get started with Spark](/start/spark/) or [with DataFusion](/start/datafusion/), to try it.
 - Prefer to watch? [A 36-minute talk](/why/talks/) covers the same ground.

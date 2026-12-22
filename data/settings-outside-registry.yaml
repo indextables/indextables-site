@@ -1,0 +1,5 @@
+# Settings the product accepts but its registry export does not list. Each is shown in the configuration reference.
+storage.purge.clockAssertion: States how accurate the clock of an S3-compatible store is, so that a purge can delete there. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
+catalog.cache.ttl.minutes: How long a companion lookup catalog keeps a resolved name. An option of the catalog, written `spark.sql.catalog.<name>.catalog.cache.ttl.minutes`. See [companion lookup catalog](/guides/catalogs/companion-lookup/).
+companion.link: The named link a companion lookup catalog follows. An option of the catalog, written `spark.sql.catalog.<name>.companion.link`. See [companion links](/guides/catalogs/companion-links/).
+gcp.serviceAccountKey: Refused with an error. Use `gcp.credentialsFile`.

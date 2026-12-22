@@ -3,7 +3,7 @@ title: Hive Metastore and Glue
 description: Persist IndexTables table names in a Hive Metastore or the AWS Glue Data Catalog, including shared names across regions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 75ebf38600a0
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-COMPAT, SPARK-CAT-CRED]
@@ -19,6 +19,7 @@ Nothing about IndexTables changes: the statements in [Use tables by name](/guide
 ```python
 spark = (SparkSession.builder
   .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .config("spark.sql.catalogImplementation", "hive")
   .config("spark.hadoop.hive.metastore.uris", "thrift://metastore.example.com:9083")
   .enableHiveSupport()

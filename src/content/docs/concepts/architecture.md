@@ -3,8 +3,8 @@ title: Architecture
 description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: be38a2237e8f
+  reviewed: 03d51a0
+  fingerprint: 18ebdcbfc2e4
   class: derived
   cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ, CORE-SCAN, SPARK-RD-PLAN-7401, PY-HOST, SPARK-WR-HOOK, SPARK-OPS-TRACE, CORE-TF-PROT, SPARK-RD-MODE]
   docs: [high-level-design.md#Key Design Decisions]
@@ -45,7 +45,7 @@ A Spark DataSource V2 implementation plus a session extension. It:
 
 Spark talks to the core through JNI. Rows cross the boundary as Arrow batches and requests as protobuf messages. There is no row-by-row conversion, and native memory is reserved from Spark's own memory manager, so Spark's limits are respected.
 
-Spark scans are available. The move of scan planning into the shared core is [partially implemented](/reference/availability/).
+The shared core also plans Spark's scans. It lists the table's files, prunes them and groups them into tasks. The listing runs on the driver when it is small enough and as a Spark job otherwise. While a table's checkpoint is unchanged, later queries can reuse the checkpoint summaries the driver has kept. Each query still lists the files it needs.
 
 ## The DataFusion adapter
 
@@ -61,7 +61,7 @@ The core reads and writes object storage itself. It does not go through Hadoop f
 
 ## Following a query
 
-1. **Plan.** The engine asks the core for a snapshot of the table. The core reads the transaction log and prunes files by partition and by statistics.
+1. **Plan.** The engine asks the core for a snapshot of the table. The core reads the transaction log and prunes files by partition and by statistics. A snapshot taken earlier, such as one held by a saved DataFrame, is not trusted on its own: before the core plans from it, the reader must still have access to the table's log. A recent successful log read counts as proof, so a query can still plan for a while after access is withdrawn.
 2. **Translate.** The engine hands over the predicate. The core says, for each part, whether the index answers it exactly, narrows it, or cannot help. The engine keeps what it must re-check.
 3. **Distribute.** Remaining files are grouped into tasks (Spark) or partitions (DataFusion).
 4. **Search.** Each task opens its files through the cache, runs the index query, and reads matching rows, from the index for a standalone table and from the source Parquet for a companion.

@@ -3,15 +3,15 @@ title: Catalog sources for companions
 description: Build and sync companions from Iceberg tables in REST, Glue and Hive Metastore catalogs, and from Delta tables by name, with catalog-issued credentials.
 sidebar: { order: 6 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 16b7de05b75b
+  reviewed: 03d51a0
+  fingerprint: 24864572578e
   class: derived
-  cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE]
+  cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE, SPARK-SYNC-CMD]
 engine: [spark]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-A companion's source table can be named in a catalog instead of given as a path. IndexTables resolves the name in that catalog on every sync, so it always follows the table's current state.
+A companion's source table can be named in a catalog instead of given as a path. IndexTables resolves the name in that catalog on every sync, so it always follows the table's current state. To search words in a column, add [`INDEXING MODES`](/guides/companions/overview/#build-one) to the first build.
 
 ## Iceberg
 
@@ -64,13 +64,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
 </TabItem>
 </Tabs>
 
-### Where catalog settings come from
-
-In order of precedence:
-
-1. The command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses.
-2. The values the companion stored at its first build, so later syncs need not repeat them.
-3. `spark.indextables.iceberg.*` in the session.
+The clauses are remembered, so later syncs need not repeat them. [Iceberg companions](/guides/companions/iceberg/#catalogs) lists the settings and which source wins.
 
 ### Credentials
 
@@ -88,10 +82,9 @@ Explicitly configured source credentials take precedence over catalog-issued one
 <TabItem label="By name">
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
-  CATALOG 'main'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
-The name is resolved to a location and credentials through the configured table credential provider. With [Unity Catalog](/guides/catalogs/unity-catalog/) that is the workspace.
+The name is resolved to a location and credentials through [Unity Catalog](/guides/catalogs/unity-catalog/), whose credential provider must be configured. For a Delta table in any other catalog, give its path. A three-part name already names its catalog, so adding `CATALOG` is refused.
 </TabItem>
 <TabItem label="By path">
 ```sql
@@ -103,15 +96,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/delta/events'
 
 ## Different credentials for source and index
 
-The source table and the companion often live in different buckets or accounts. Give the source its own credentials:
-
-```python
-spark.conf.set("spark.indextables.companion.parquet.aws.accessKey", "<source-access-key>")
-spark.conf.set("spark.indextables.companion.parquet.aws.secretKey", "<source-secret-key>")
-spark.conf.set("spark.indextables.companion.parquet.aws.region", "eu-west-1")
-```
-
-When any source credential key is set, the source is opened with those keys alone and never falls back to the index's credentials. Readers of the companion need them too, because rows are fetched from the source.
+The source table and the companion often live in different buckets or accounts. Give the source [its own credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account), for building and for reading.
 
 ## Then query it
 

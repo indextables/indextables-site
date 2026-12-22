@@ -134,6 +134,37 @@ test('a row naming slices is Available only when all are completed, Partial when
   assert.throws(() => readRoadmap('Completed slices: 1, two\nStarted slices: 3\n'), /not a slice number: two/);
 });
 
+// @spec SITE-GEN-AVAIL-006
+test('limits are the written note, never a count of requirements, and a Partial row needs one', async () => {
+  const { rowLimits } = await import('../scripts/lib.mjs');
+  assert.equal(rowLimits({ feature: 'A', note: 'Reads only' }, 'implemented'), 'Reads only');
+  assert.equal(rowLimits({ feature: 'A' }, 'implemented'), '');
+  assert.throws(() => rowLimits({ feature: 'Dual writes' }, 'partial'), /Dual writes/);
+  const page = readFileSync(new URL('../src/content/docs/reference/availability.mdx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /requirements open/);
+});
+
+// @spec SITE-GEN-CFG-009
+test('configuration tables lead with key and default, and code spans hold plain text', () => {
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  const heads = page.match(/^\| (?:Key|Option) \|.*$/gm);
+  assert.ok(heads.length > 5);
+  for (const h of heads) assert.match(h, /^\| (Key|Option) \| Default \| What it does \|$/);
+  assert.doesNotMatch(page, /`[^`\n]*&(lt|#123);[^`\n]*`/);
+});
+
+// @spec SITE-UI-TABLE-001
+test('code in the first column of a table can break', () => {
+  const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8');
+  assert.match(css, /td:first-child code[^}]*overflow-wrap: anywhere/);
+});
+
+// @spec SITE-GEN-SPEC-003
+test('the specification browser says what an open requirement means', () => {
+  const page = readFileSync(new URL('../src/content/docs/reference/specifications.mdx', import.meta.url), 'utf8');
+  assert.match(page, /open requirement does not by itself mean that a feature is missing[^\n]*\/reference\/availability\//);
+});
+
 // @spec SITE-GEN-CFG-006
 test('configuration citations cover every entry kind and preserve group prefixes', async () => {
   const readRegistry = await loadRegistryReader();
@@ -177,4 +208,38 @@ test('specification browser links every snapshot file once at the pin with its m
     assert.ok(row.includes(`| ${n.implemented} | ${n.gap} | ${n.deferred} |`), file);
     assert.deepEqual(new Set([...row.matchAll(/`([A-Z0-9-]+)`/g)].map(match => match[1])), n.groups, file);
   }
+});
+
+// @spec SITE-GEN-CFG-007, SITE-GEN-CFG-008
+test('every key has a sentence, no sentence names a missing key, and the reference shows them', async () => {
+  const text = readFileSync(new URL('../scripts/generate.mjs', import.meta.url), 'utf8');
+  const source = text.slice(text.indexOf('export function describeKeys'), text.indexOf('const CONFIG_TYPES'));
+  const { describeKeys } = await import('data:text/javascript,' + encodeURIComponent(source));
+  const registry = { sections: [{ keys: [{ name: 'a.b' }, { name: 'f.*' }] }], streamOptions: [{ name: 's' }] };
+  assert.equal(describeKeys(registry, { 'a.b': 'B.', 'f.': 'F.', s: 'S.' })({ name: 'f.*' }), 'F.');
+  assert.throws(() => describeKeys(registry, { 'a.b': 'B.', s: 'S.', old: 'O.' }), /no sentence for f\.; no such key: old/);
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  assert.match(page, /\| `read\.batchQueueDepth` \| `?\w+`? \| Result batches a scan prepares ahead of Spark\. /);
+});
+
+// @spec SITE-CONT-KEY-001
+test('a setting a page names must be in the configuration reference', async () => {
+  const { referenceSettings, unknownSettings } = await import('../scripts/lib.mjs');
+  const ref = referenceSettings([
+    '| `read.mode` | `fast` | How. Type: enum (`fast`, `exact`). Also `read.oldMode`. |', '| `indexing.typemap.*` | unset | Per column. |',
+    '| `storage.*` | unset | Any. |', '| `storage.retry.maxRetries` | `3` | Tries. |', '- `cache.old.ttl.ms`', '- `cache.new.ttl.ms`',
+  ].join('\n'));
+  const bad = (text) => unknownSettings(text, ref);
+  assert.deepEqual(bad('`read.mode`, `read.oldMode`, `indexing.typemap.message`, `cache.*.ttl.ms`, `storage.retry.*`, `logs.events`, `read.mode=exact`'), []);
+  assert.deepEqual(bad('```python\nspark.conf.set("spark.indextables.read.mood", "exact")\n```'), ['read.mood']);
+  assert.deepEqual(bad('Set `read.mood`.'), ['read.mood']);
+  assert.deepEqual(bad('`storage.purge.clock`'), ['storage.purge.clock']);
+});
+
+// @spec SITE-GEN-CFG-010
+test('settings the export lacks are in the reference, and none of them is in the export', async () => {
+  const { missingFromExport } = await import('../scripts/lib.mjs');
+  assert.throws(() => missingFromExport({ 'read.mode': 'x' }, ['read.mode']), /read\.mode/);
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  assert.match(page, /^- `storage\.purge\.clockAssertion`: /m);
 });

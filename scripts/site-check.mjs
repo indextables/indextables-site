@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint } from './lib.mjs';
+import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
 
 const stamp = process.argv.includes('--stamp');
 const dist = process.argv.includes('--dist');
@@ -56,6 +56,8 @@ const short = lock.commit.slice(0, 7);
 let stamped = 0;
 const generated = existsSync(GENERATED) ? JSON.parse(readFileSync(GENERATED, 'utf8')) : {};
 
+const settings = referenceSettings(readFileSync(join(DOCS, 'reference/configuration.mdx'), 'utf8'));
+
 for (const p of all) {
   const lid = p.data.lid;
   // @spec SITE-CONT-FM-001
@@ -91,6 +93,10 @@ for (const p of all) {
     const m = p.body.match(/\b\d[\d,.]*\s?(?:×|x faster|x speed)/i);
     if (m) fail(`${p.rel}: multiplier claim "${m[0]}" on a current-version page`);
   }
+  // @spec SITE-CONT-KEY-001
+  if (lid.class !== 'generated' && !p.data.legacy) for (const n of unknownSettings(p.body, settings)) fail(`${p.rel}: names the setting ${n}, which the configuration reference lacks`);
+  // @spec SITE-CONT-SRC-001
+  if (!p.data.legacy) for (const m of footnoteProblems(p.body)) fail(`${p.rel}: ${m}`);
   // @spec SITE-CONT-LINK-001
   const prose = p.body.replace(/```[\s\S]*?```/g, '');
   for (const m of prose.matchAll(/(?:\]\(|href=")(\/[^)"#\s]*)/g)) {

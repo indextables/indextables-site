@@ -3,10 +3,10 @@ title: Unity Catalog
 description: Use Unity Catalog credentials to read and write IndexTables tables by path, and build companions over governed tables. Registration in Unity Catalog is refused.
 sidebar: { order: 5 }
 lid:
-  reviewed: 44c04db
-  fingerprint: c394c4851c12
+  reviewed: 03d51a0
+  fingerprint: 1330a2fe78bd
   class: derived
-  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906]
+  cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906, SPARK-SYNC-CMD-530]
   docs: [spark/config-auth/config-auth-design.md#Unity Catalog credential vending]
 engine: [spark]
 ---
@@ -55,7 +55,9 @@ spark.conf.set("spark.indextables.databricks.clientSecret", dbutils.secrets.get(
 ```python
 root = "s3://governed-bucket/indextables/events"
 
-df.write.format("indextables").mode("append").save(root)
+(df.write.format("indextables")
+   .option("spark.indextables.indexing.typemap.message", "text")   # search words in message
+   .mode("append").save(root))
 
 spark.read.format("indextables").load(root) \
      .where("message indexquery 'timeout'").show()
@@ -81,6 +83,7 @@ Without this setting the provider asks for the access each operation needs: read
 <TabItem label="Delta, by name">
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://governed-bucket/indexes/events';
 ```
 The name is resolved to the table's location through Unity Catalog, and credentials for the source are issued for that table.
@@ -89,6 +92,7 @@ The name is resolved to the table's location through Unity Catalog, and credenti
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
   CATALOG 'main' TYPE 'rest'
+  INDEXING MODES ('message':'text')
   AT LOCATION 's3://governed-bucket/indexes/events';
 ```
 With the Unity Catalog provider configured and no `spark.indextables.iceberg.uri` set, the catalog is the workspace's Iceberg REST endpoint.
@@ -96,6 +100,8 @@ With the Unity Catalog provider configured and no `spark.indextables.iceberg.uri
 </Tabs>
 
 **Put the companion in an external location.** Unity Catalog issues path credentials for external locations only, never for storage under a managed table. A companion placed under a managed table's own directory cannot be written.
+
+**The first build also looks at the directories above the companion**, up to the bucket, to warn if one of them is an IndexTables table. So the principal needs read access to each of them. If the build fails with `PERMISSION_DENIED` for a parent directory, choose a location directly below the root of your bucket or grant access to the parent.
 
 ## Query by the source table's name
 
@@ -114,4 +120,4 @@ To search a companion as `idx.main.logs.events`, add the [companion lookup catal
 
 Defaults are in the [configuration reference](/reference/configuration/).
 
-How IndexTables checks access to individual objects is being revised upstream. See [the access model](/guides/storage/access-model/).
+[The access model](/guides/storage/access-model/) explains how access is checked when data comes from a cache.

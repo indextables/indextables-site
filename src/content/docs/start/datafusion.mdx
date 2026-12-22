@@ -1,10 +1,10 @@
 ---
 title: Get started with DataFusion
 description: Register an IndexTables table in a DataFusion session and search it from Rust.
-sidebar: { order: 2 }
+sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 3c8c429799a9
+  reviewed: 03d51a0
+  fingerprint: a121f7ede920
   class: derived
   cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT, DF-AD-DEP, SPARK-RD-MODE, CORE-CACHE-L2]
 engine: [datafusion]
@@ -27,12 +27,16 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
    [dependencies]
    indextables-datafusion = { git = "https://github.com/indextables/indextables" }
-   datafusion = { version = "=55.2.0", default-features = false }
+   datafusion = { version = "=55.2.0", default-features = false, features = ["sql"] }
    tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
    ```
 
+   Then copy the two `[patch.…]` tables, `[patch."https://github.com/quickwit-oss/tantivy/"]` and `[patch.crates-io]`, from the product repository's `native/Cargo.toml` into the `Cargo.toml` at the root of your own workspace. The crate builds against patched versions of some dependencies, and Cargo reads patches only from the root of the project being built. Take the tables from the same commit as the crate; `rev = "<commit>"` on the dependency keeps the two together.
+
+   The build compiles native code, so it also needs `protoc` and the other build tools listed under [Install](/start/install/#build-from-source).
+
    :::caution[Subject to change]
-   The crate is not published yet, and the way to depend on it will change before the first release. The workspace builds against patched forks of some of its dependencies, and a project that depends on the crate by git does not inherit those patches today.
+   The crate is not published yet, and the way to depend on it will change before the first release.
    :::
 
 2. **Register the process host.**
@@ -60,11 +64,13 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
    )?;
    ```
 
+   The code in these steps runs inside an `async` function on that runtime, such as `#[tokio::main] async fn main() -> Result<(), Box<dyn std::error::Error>>`.
+
    Queries need a disk cache. Give the registration a directory on local disk, as above, or pass `CacheConfig::explicitly_disabled()` to run without one. A registration that does neither fails every scan during planning with a configuration error that names both remedies.
 
 3. **Build a session with the table factory.**
 
-   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, as Hadoop-style keys such as `fs.s3a.access.key`. An empty map is enough for a local path.
+   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, as Hadoop-style keys. An empty map is enough for a local path; for S3 or MinIO, copy [this resolver](/guides/catalogs/datafusion/#one-table-at-a-time-create-external-table).
 
    ```rust
    use datafusion::execution::session_state::SessionStateBuilder;

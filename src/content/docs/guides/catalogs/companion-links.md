@@ -4,8 +4,8 @@ description: Set, name, regionalize and remove the companion links on Delta and 
 sidebar: { order: 8 }
 status: available
 lid:
-  reviewed: 44c04db
-  fingerprint: "377628764347"
+  reviewed: 03d51a0
+  fingerprint: 1a5fd21bb215
   class: derived
   cites: [SPARK-OPS-LINK, CORE-CAT-LINK, SPARK-OPS-CAT-4901, SPARK-OPS-CAT-4902, SPARK-OPS-CAT-4903, SPARK-OPS-CAT-4904, SPARK-OPS-CAT-4905, SPARK-OPS-CAT-4908, SPARK-OPS-CAT-4909, SPARK-OPS-CAT-4910, SPARK-OPS-CAT-4911, SPARK-OPS-CAT-4912, SPARK-OPS-CAT-4913, SPARK-OPS-CAT-4914, SPARK-OPS-CAT-4916, SPARK-OPS-CAT-4917, SPARK-OPS-CAT-4918, SPARK-OPS-CAT-4919, SPARK-OPS-CAT-5001, SPARK-OPS-CAT-5002, SPARK-OPS-CAT-5003, SPARK-OPS-CAT-5004, SPARK-OPS-CAT-5005, SPARK-OPS-CAT-5006, SPARK-OPS-CAT-5008, SPARK-OPS-CAT-5009, SPARK-OPS-CAT-5010, SPARK-OPS-CAT-4906, SPARK-OPS-CAT-4907, SPARK-OPS-CAT-5007, SPARK-DW-TGT-002]
   docs: [high-level-design.md#Key Design Decisions, spark/operations/operations-design.md#Companion links, spark/catalog/catalog-design.md#Companion Tables and the IndexTables Catalog, core/catalog-entry/catalog-entry-design.md#Companion Links]
@@ -92,7 +92,6 @@ A lookup name can also target an eligible [Delta dual write](/guides/companions/
 - A source with no applicable link fails lookup with the expected property keys, full source-table name and an `ALTER TABLE … SET TBLPROPERTIES` hint. A missing named link also identifies the catalog link name and suggests `LINK ... NAME`.
 - A default `LINK` refuses existing non-empty default or regional link properties when the relative-path property is not exactly `.`. Rewrite the existing properties to full companion roots with relative path `.` before linking.
 - The lookup catalog refuses source path identifiers such as `delta.\`/warehouse/events\`` and source-table version or timestamp reads (`VERSION AS OF`, `TIMESTAMP AS OF`).
-- `LINK` and `UNLINK` refuse a source table name containing `/` before loading it.
 - An IndexTables lookup catalog cannot use another IndexTables catalog as its source catalog.
 - Choose the link on the catalog. Passing `companion.link` as a scan or write option fails planning, even when the value matches the catalog's. Reads and commands validate the resolved link against each companion snapshot used to plan a scan or commit. Reading directly by root does not look up source link properties.
 - For external Delta tables on S3-compatible storage in open-source Unity Catalog, Spark 4.2 with connector 0.7.0 supports property changes with the required permissions and successful read-back. Spark 3.5 with connector 0.2.1 can read an existing link but cannot change it with `LINK` or `UNLINK`.

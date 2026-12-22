@@ -36,6 +36,10 @@ header.header { border-bottom: 1px solid var(--rule); }
 .sl-markdown-content table { font-size: .92rem; }
 .sl-markdown-content th { font: 600 .72rem var(--sl-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sl-markdown-content :is(th, td) { border-bottom: 1px solid var(--rule); }
+/* @spec SITE-UI-TABLE-001 */
+.sl-markdown-content td:first-child code { overflow-wrap: anywhere; }
+.sl-markdown-content :is(td, th):first-child { min-width: 8.5rem; }
+@media (min-width: 50rem) { .sl-markdown-content :is(td, th):first-child { min-width: 11rem; } }
 .expressive-code .frame { border-radius: 0 !important; box-shadow: none !important; }
 starlight-tabs [role='tab'] { font: 500 .8rem var(--sl-font-mono); }
 
@@ -98,3 +102,7 @@ a.spec:hover { color: var(--accent); border-color: var(--accent); }
 .sl-anchor-link { opacity: 0; color: var(--muted); }
 .sl-heading-wrapper:hover .sl-anchor-link, .sl-anchor-link:focus { opacity: 1; }
 .home .sl-anchor-link { display: none; }
+
+/* The footnotes are a page's list of sources, so their heading is shown. */
+.sl-markdown-content #footnote-label { position: static; width: auto; height: auto; margin: 3rem 0 .75rem; overflow: visible; clip: auto; white-space: normal; }
+.sl-markdown-content section[data-footnotes] { font-size: .9rem; }

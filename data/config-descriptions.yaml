@@ -1,0 +1,260 @@
+# One sentence per configuration key: what the setting does, never its default (the generated table shows that).
+# Keys are relative to `spark.indextables.`; a prefix ends with a dot. The generator fails on a missing or an extra entry.
+maxBytesPerTrigger: Most bytes of new files one micro-batch takes.
+maxFilesPerTrigger: Most new files one micro-batch takes.
+skipChangeCommits: Skips commits that remove data instead of failing the stream.
+startingTimestamp: Starts the stream at the first version committed at or after this time; not together with `startingVersion`.
+startingVersion: Starts the stream at this table version, or at `latest`.
+acceleration.column.: '`acceleration.column.<column>.policy` sets the acceleration policy for one column.'
+acceleration.policy: What happens when the index cannot answer a range filter, null test or aggregate; `fallback` lets the engine compute it, `warn` also logs it, `refuse` fails the query.
+acceleration.policy.aggregation: The acceleration policy for aggregates.
+acceleration.policy.nullFilter: The acceleration policy for `IS NULL` and `IS NOT NULL`.
+acceleration.policy.rangeFilter: The acceleration policy for range filters.
+acceleration.policy.sort: The acceleration policy for sorts.
+aws.accessKey: Static AWS access key for the table's location.
+aws.credentialsProviderClass: Class that supplies AWS credentials, such as the Unity Catalog provider or your own.
+aws.region: AWS region of the table's bucket.
+aws.secretKey: Static AWS secret key for the table's location.
+aws.sessionToken: Session token that goes with temporary AWS keys.
+azure.accountKey: Azure storage account key.
+azure.accountName: Azure storage account the other `azure.*` credentials belong to.
+azure.bearerToken: Azure bearer token.
+azure.clientId: Client ID of an Azure service principal.
+azure.clientSecret: Client secret of an Azure service principal.
+azure.connectionString: Azure storage connection string; supplies the account key, SAS and endpoint it contains.
+azure.endpoint: Blob endpoint to use instead of the account's public one.
+azure.tenantId: Tenant of an Azure service principal.
+cache.disk.dropWritesWhenFull: Whether a query drops a write to the disk cache when the write queue is full, instead of waiting.
+cache.disk.enabled: Turns the disk cache on or off; `false` is the explicit choice that lets queries run without one.
+cache.disk.maxSize: Most space the disk cache uses under its directory, shared by all executors on the host.
+cache.disk.path: Local directory of the disk cache, the same on every executor.
+cache.disk.shutdownDrainMs: Longest time a JVM waits at shutdown to save the disk cache's state.
+cache.disk.slots: How many executors on one host can share the disk cache directory, each with its own share of the space.
+cache.disk.writeQueue.capacity: Most bytes waiting to be written to the disk cache.
+cache.maxSize: Size of the in-memory byte cache.
+catalog.allowDataFrameWriterInserts: Allows `insertInto` and `saveAsTable` through a table's catalog entry while the session also uses another catalog.
+catalog.allowedSessionCatalogClasses: Further `spark_catalog` classes to accept as session catalogs, by exact class name.
+catalog.relationCacheEntryCheck.enabled: Checks, on a cached read by name, that the name still points to the same table.
+checkpoint.backlogThreshold: Number of versions without a checkpoint after which a write logs a warning.
+checkpoint.compaction.maxManifests: Number of checkpoint manifests above which a checkpoint is compacted.
+checkpoint.compaction.removedRatio: Share of removed entries above which a checkpoint is compacted.
+checkpoint.interval: Number of versions between automatic checkpoints; 0 turns automatic checkpoints off.
+checkpoint.manifest.maxEntries: Most file entries in one checkpoint manifest.
+checkpoint.memoryLimit: Memory each step that writes a checkpoint may use before it spills to local disk.
+companion.clustering.inferKey: Lets a sync choose a clustering key from file statistics when none is declared.
+companion.credential.preferPathCredentials: Prefers credentials for the source's path over credentials for the source table when both could be issued.
+companion.dataSkippingStatsColumns: Columns of a companion for which file statistics are always recorded.
+companion.deletes.readTime: Whether a sync records source deletes for reads to apply, or leaves deleted rows out of the index.
+companion.maxAutomaticHashedFastfields: Most string columns a build chooses by itself to give a hashed fast field.
+companion.parquet.aws.accessKey: AWS access key for the companion's source.
+companion.parquet.aws.endpoint: S3 endpoint of the companion's source.
+companion.parquet.aws.region: AWS region of the companion's source.
+companion.parquet.aws.secretKey: AWS secret key for the companion's source.
+companion.parquet.aws.sessionToken: AWS session token for the companion's source.
+companion.parquet.azure.accountKey: Azure account key for the companion's source.
+companion.parquet.azure.accountName: Azure storage account of the companion's source.
+companion.parquet.azure.connectionString: Azure connection string for the companion's source.
+companion.parquetTableRoot: Refused on a read; register a table root and select it with `companion.tableRootDesignator`.
+companion.readerBatchSize: Rows read from a source file at a time while building a companion.
+companion.schedulerPool: Spark fair-scheduler pool in which sync jobs run.
+companion.skipFields: Source columns to leave out of the index.
+companion.stream.errorBackoffMultiplier: Factor by which a streaming sync lengthens its wait after each failed cycle.
+companion.stream.maxConsecutiveErrors: Failed cycles in a row after which a streaming sync stops with an error.
+companion.stream.quietPollLogInterval: Number of polls that find nothing new between two log lines saying so.
+companion.sync.batchSize: Indexing groups in one Spark job of a sync.
+companion.sync.iceberg.maxIncrementalManifests: Most changed Iceberg manifests an incremental sync reads before it reconciles fully; 0 always reconciles fully.
+companion.sync.maxConcurrentBatches: Sync jobs that run at the same time.
+companion.sync.maxIncrementalCommits: Largest gap in Delta commits an incremental sync covers before it reconciles fully; 0 always reconciles fully.
+companion.tableRootDesignator: Name of the registered table root from which a read takes the source files.
+companion.writerHeapSize: Memory for building one companion index file.
+dataSkippingNumIndexedCols: How many leading columns get file statistics for skipping files.
+dataSkippingStatsColumns: Exactly which columns get file statistics, instead of the leading ones.
+databricks.apiToken: Workspace API token for the Unity Catalog provider.
+databricks.cache.maxSize: Most issued credentials the Unity Catalog provider keeps in memory.
+databricks.clientId: OAuth client ID for the Unity Catalog provider.
+databricks.clientSecret: OAuth client secret for the Unity Catalog provider.
+databricks.credential.operation: With `PATH_READ`, the Unity Catalog provider issues read credentials only, and writes fail.
+databricks.credential.refreshBuffer.minutes: How long before expiry the provider replaces an issued storage credential.
+databricks.oauth.allowInsecure: Allows OAuth requests to a workspace address that is not HTTPS; for tests only.
+databricks.oauth.refreshBuffer.seconds: How long before expiry the provider replaces its OAuth token.
+databricks.oauth.scope: OAuth scope the provider asks for.
+databricks.retry.attempts: Attempts for each Unity Catalog request.
+databricks.workspaceUrl: Address of the Unity Catalog workspace.
+dualWrite.catchUp.enabled: Whether a dual write first brings a trailing companion up to date.
+dualWrite.catchUp.maxCommits: Largest gap in source commits a dual write catches up.
+dualWrite.create.: Companion settings for a statement that creates the source and the companion together; that statement is not available yet.
+dualWrite.delta.allowSingleDriverLogStore: Accepts a Delta log store that is safe only while one driver writes to the table.
+dualWrite.delta.maxCommitAttempts: Most attempts to commit a dual write to the Delta log.
+dualWrite.enabled: Lets Spark append to a Delta table and its companion in one write.
+dualWrite.failOnTrailing: Reports an error when the source commit succeeded and the companion did not follow; the source commit stays.
+dualWrite.optimizeWrite.enabled: Whether a dual write sizes its tasks for the target file size; the feature is not available yet.
+dualWrite.optimizeWrite.shuffleRatio: Expected ratio of shuffle bytes to file bytes when a dual write sizes its tasks; the feature is not available yet.
+dualWrite.peerWait: Longest wait for another writer to finish its companion step.
+dualWrite.targetFileSize: Size a dual write aims for in each source data file.
+dualWrite.targetInputSize: Source bytes a dual write aims to cover with one index file.
+gcp.credentialsFile: Path of a Google service-account key file.
+iceberg.catalogType: Kind of the Iceberg catalog of a companion's source.
+iceberg.credential: OAuth client credential for an Iceberg REST catalog.
+iceberg.maxMetadataBytes: Largest Iceberg table metadata a sync loads.
+iceberg.s3Endpoint: S3 endpoint of the Iceberg table's storage.
+iceberg.s3PathStyleAccess: Path-style S3 addressing for the Iceberg table's storage.
+iceberg.token: Bearer token for an Iceberg REST catalog.
+iceberg.uc.tableId: Set by IndexTables itself while it reads a companion's source; do not set it.
+iceberg.uri: Address of the Iceberg catalog.
+iceberg.warehouse: Warehouse of the Iceberg catalog.
+indexWriter.heapSize: Memory for building one index file during a write.
+indexWriter.tempDirectoryPath: Local directory for files a write builds before it uploads them.
+indexing.fastfields: Columns to give fast data, for range filters, sorting and aggregates.
+indexing.field.: '`indexing.field.<column>.<option>` sets one indexing option of one column; use it when the column name could be read as an option name.'
+indexing.indexonlyfields: Columns that are searchable but not stored.
+indexing.indexrecordoption.: '`indexing.indexrecordoption.<column>` sets what the index records for each term of one text column; phrase search needs `position`.'
+indexing.nonfastfields: Columns to leave without fast data.
+indexing.storeonlyfields: Columns that are stored but not searchable.
+indexing.text.indexRecordOption: What the index records for each term of every text column without its own setting.
+indexing.text.maxTokenLength: Longest token indexed, in bytes, for every text column without its own setting; longer tokens are dropped.
+indexing.tokenizer.: '`indexing.tokenizer.<column>` sets the tokenizer of one column.'
+indexing.tokenlength.: '`indexing.tokenlength.<column>` sets the longest token indexed for one column, in bytes.'
+indexing.typemap.: '`indexing.typemap.<column>` sets how one column is indexed, for example `string` or `text`.'
+indexquery.indexall.maxUnqualifiedFields: Most columns an all-columns search may cover before it is refused.
+logRetention.duration: How long log versions are kept once a checkpoint covers them.
+merge.batchSize: Merge groups in one Spark job of `MERGE SPLITS`.
+merge.download.maxConcurrencyPerCore: Downloads one merge runs at a time, for each processor.
+merge.download.retries: Retries of a failed download during a merge.
+merge.download.retryBaseDelayMs: First wait before a merge retries a download.
+merge.download.retryMaxDelayMs: Longest wait before a merge retries a download.
+merge.heapSize: Memory for one merge.
+merge.maxConcurrentBatches: Merge jobs that run at the same time.
+merge.maxGroupsPerRun: Most groups one planning pass of `MERGE SPLITS` produces.
+merge.maxPasses: Most passes one `MERGE SPLITS` makes over the table.
+merge.maxSourceSplitsPerMerge: Most index files combined into one, when the statement does not say.
+merge.schedulerPool: Spark fair-scheduler pool in which merges run.
+merge.skipSplitThreshold: Share of the target size above which an index file is large enough to be left alone.
+merge.tempDirectoryPath: Local directory for files a merge works on.
+mergeOnWrite.async.enabled: Whether the merge after a write runs in the background or before the write returns.
+mergeOnWrite.batchCpuFraction: Share of the cluster's parallelism one background merge job uses.
+mergeOnWrite.completedJobRetentionMs: How long `DESCRIBE INDEXTABLES MERGE JOBS` still shows a finished job.
+mergeOnWrite.enabled: Merges small index files after a write.
+mergeOnWrite.maxConcurrentBatches: Background merge jobs that run at the same time.
+mergeOnWrite.minBatchesToTrigger: Batches of merge work that must be waiting before a write starts a merge.
+mergeOnWrite.shutdownTimeoutMs: Longest time the driver waits at shutdown for running background merges.
+mergeOnWrite.targetSize: Size merged index files aim for in a merge after a write.
+native.allocator.backgroundThreads: Whether the native memory allocator returns unused memory on its own threads.
+native.allocator.dirtyDecayMs: How long the native allocator keeps freed memory for reuse.
+native.allocator.muzzyDecayMs: How long memory the native allocator has given up may still count as used by the process.
+native.allocator.purgeAfterIndexing: Whether the native allocator returns freed memory at once when a build, merge, commit or checkpoint ends.
+native.extractionDir: Directory where the bundled native library is unpacked.
+native.libraryPath: Native library file to load instead of the bundled one; for development.
+native.memory.executorBudget: Limit, in each JVM, on native memory that no single task owns, such as caches; automatic cache sizes are computed from it.
+native.postCancelWaitMs: Longest wait for a cancelled native operation to stop.
+native.regex.compileBudget: Most memory one regular expression may take to compile.
+native.runtime.maxBlockingThreads: Most threads for blocking work in the native runtime.
+native.runtime.workerThreads: Worker threads of the native runtime.
+observability.collect: Collects a trace of each query.
+observability.collect.literals: Lets traces contain query text, literals and partition values.
+observability.collector.drainIntervalMs: How often a process hands over the trace records it has collected.
+observability.collector.maxRecordsPerName: Records of one kind in one operation above which they are combined.
+observability.collector.maxRecordsPerOperation: Most trace records one operation keeps.
+observability.collector.maxSize: Memory for trace records in one process.
+observability.collector.threadBufferSize: Memory for trace records of one thread.
+observability.cpu.asyncProfilerPath: async-profiler library to use for CPU profiles instead of the built-in sampler.
+observability.cpu.defaultDurationSeconds: Length of a CPU profile when the statement does not say.
+observability.cpu.frequencyHz: Samples per second in a CPU profile.
+observability.cpu.maxDurationSeconds: Longest CPU profile a statement may ask for.
+observability.driver.ingestQueueSize: Memory on the driver for trace records waiting to be stored.
+observability.errorBacktraces.enabled: Adds native stack frames to error causes.
+observability.otlp.endpoint: OpenTelemetry collector to which spans are exported.
+observability.otlp.headers.: '`observability.otlp.headers.<header>` adds one header to every export request; its value is never printed.'
+observability.otlp.protocol: Protocol for exporting spans.
+observability.otlp.sampleRatio: Share of traces exported.
+observability.otlp.shutdownFlushMs: Longest time a process waits at shutdown to export its last spans.
+observability.output.root: Where trace files and CPU profiles are written when the statement names no location.
+observability.store.maxQueries: Most query traces the driver keeps.
+observability.store.maxQuerySize: Memory on the driver for the trace of one query.
+observability.store.maxSize: Memory on the driver for all query traces.
+observability.store.maxTraceAgeHours: Oldest a trace may become, even if its query has not ended.
+observability.store.quiescenceMs: How long a trace must receive nothing new before it counts as complete.
+observability.store.retentionMs: How long the driver keeps a complete trace.
+observability.store.settleTimeoutMs: Longest wait after a query for its last trace records.
+observability.transport.creditWindow: Batches of trace records one executor may have on the way to the driver.
+observability.transport.finalDrainMs: Longest wait for trace transport to start, and to finish at shutdown.
+observability.transport.flushTasks.enabled: Collects traces with short Spark tasks where the IndexTables plugin cannot be loaded.
+observability.transport.flushTasks.executorBufferSize: Memory on an executor for trace records held until the query ends.
+observability.transport.maxBatchSize: Largest batch of trace records sent to the driver.
+operations.fanout.timeoutSeconds: Longest wait for executors to answer a cluster-wide command.
+prewarm.async.completedJobRetentionMs: How long `DESCRIBE INDEXTABLES PREWARM JOBS` still shows a finished job.
+prewarm.async.maxConcurrent: Background prewarm jobs that run at the same time.
+prewarm.catchUpNewHosts: Prewarms executors that join after a table was warmed.
+prewarm.chunkSize: Largest piece one prewarm request fetches.
+prewarm.enabled: Starts a background prewarm when a table is read.
+prewarm.failOnMissingField: Whether the `PREWARM` statement fails on a field the table lacks, or skips it.
+prewarm.fields: Fields a prewarm on read covers.
+prewarm.maxConcurrentFetches: Prewarm requests one process runs at the same time.
+prewarm.maxRetries: Rounds in which a prewarm repeats tasks that ran on the wrong executor.
+prewarm.partitionFilter: Partition predicate that limits a prewarm on read.
+prewarm.segments: Index components a prewarm on read covers.
+prewarm.splitsPerTask: Index files one task of a prewarm on read warms.
+purge.maxFilesToDelete: Most files one `PURGE` deletes.
+purge.orphanFloor: Shortest age at which `PURGE` may delete an index file no version lists; read only from the table's own properties.
+purge.parallelism: Tasks among which `PURGE` spreads its work.
+purge.retentionCheckEnabled: Whether `PURGE` rejects a retention shorter than its safe minimum; with `false` it still keeps index files younger than `purge.orphanFloor`.
+purgeOnWrite.enabled: Removes unreferenced files after writes.
+purgeOnWrite.splitRetentionHours: Age at which a purge after a write deletes unreferenced index files.
+purgeOnWrite.triggerAfterMerge: Starts the purge when a merge after a write has finished.
+purgeOnWrite.triggerAfterWrites: Starts the purge after one application has written to the table this many times.
+purgeOnWrite.txLogRetentionHours: Age at which a purge after a write deletes log versions a checkpoint covers.
+read.aggregate.hashKeys.validate: Whether grouping by a hashed string checks every matching row's string, or trusts the hash within an index file.
+read.aggregate.maxConcurrentSplits: Index files one aggregate task works on at the same time.
+read.aggregate.maxSplitsPerTask: Most index files in one aggregate task.
+read.aggregate.splitsPerTask: Index files in one aggregate task.
+read.batchQueueDepth: Result batches a scan prepares ahead of Spark.
+read.batchSize: Rows in one result batch.
+read.capComputedResults: Whether fast mode's row limit also applies to the results of sorts, joins and aggregates.
+read.defaultLimit: Most rows fast mode returns to a client.
+read.locality.preferredHosts: How many hosts, one or two, Spark is told to prefer when it reads an index file, so that the file is found in a cache.
+read.maxSplitsPerTask: Most index files in one scan task.
+read.mode: Whether a query may return a limited number of rows to a client (`fast`) or always returns all of them (`exact`).
+read.planning.driverListingMaxUnits: Most checkpoint manifests the driver lists itself; above this a Spark job lists them.
+read.planning.executorListingThreshold: Number of file entries above which a Spark job, not the driver, lists the table's files.
+read.planning.listingCache.maxBytes: Memory on the driver for file lists that later queries can reuse; the feature is not available yet.
+read.requireAggregatePushdown: Older form of `acceleration.policy.aggregation`; `true` means `refuse` and `false` allows the engine to compute the aggregate.
+read.search.maxConcurrent: Index files one process searches at the same time.
+read.splitsPerTask: Index files in one scan task.
+s3.conditionalPut: How a commit makes sure it does not overwrite another; `disabled` states that the store cannot do it, and writes are then refused.
+s3.endpoint: Address of an S3-compatible store.
+s3.pathStyleAccess: Puts the bucket in the path of the address instead of the host name, as many S3-compatible stores need.
+skippedFiles.cooldownDuration: Hours before a merge tries again to use an index file it had to skip.
+skippedFiles.trackingEnabled: Whether merges leave out index files that recently had to be skipped.
+state.retry.baseDelayMs: First wait before a commit that lost to another commit tries again.
+state.retry.maxAttempts: Attempts a commit makes when other commits come first.
+state.retry.maxDelayMs: Longest wait between two attempts of a commit.
+stats.truncation.enabled: Whether long minimum and maximum values are shortened in file statistics.
+stats.truncation.maxLength: Characters kept of a minimum or maximum value in file statistics.
+storage.: '`storage.<setting>` passes a storage setting to the core under the same name.'
+storage.multipart.maxConcurrency: Parts of one file uploaded at the same time.
+storage.multipart.partSize: Size of each part of a large upload.
+storage.multipart.threshold: File size above which an upload is split into parts.
+storage.read.maxConcurrent: Read requests one process has open at the same time.
+storage.retry.maxRetries: Retries of a storage request that failed for a passing reason.
+storage.storeCache.maxEntries: Storage connections one process keeps for reuse.
+storage.transfer.maxConcurrent: File transfers one process runs at the same time.
+transaction.cache.disk.enabled: Whether cached table state that does not fit in memory is kept on local disk.
+transaction.cache.disk.maxSize: Local disk space for cached table state in one process.
+transaction.cache.disk.path: Local directory for cached table state.
+transaction.cache.enabled: Whether table state read from the log is cached.
+transaction.cache.memory.maxSize: Memory for cached table state in one process; on the driver it is outside the Java heap.
+transaction.cache.ttl.ms: How old a read's view of the latest version may be; writes and maintenance always look for the newest.
+transaction.maxConcurrentReads: Log files read at the same time.
+write.arrowFfi.batchSize: Rows Spark hands to the index writer at a time.
+write.fanout.enabled: Lets a task write several partitions at once instead of sorting its rows by partition first.
+write.maxOpenPartitionWriters: Most partitions one task writes at the same time; a write that needs more fails.
+write.maxRowsPerSplit: Most rows in one index file.
+write.optimizeWrite.distributionMode: How optimized write spreads rows over tasks; `hash`, `balanced` or `none`.
+write.optimizeWrite.enabled: Shuffles rows before a write so that it produces fewer, larger index files.
+write.optimizeWrite.maxSplitSize: Largest index file `balanced` mode aims for.
+write.optimizeWrite.minRowsForEstimation: Rows an existing index file needs before optimized write uses it to estimate sizes.
+write.optimizeWrite.samplingRatio: Assumed ratio of index size to shuffled data when the table has no history to learn from.
+write.optimizeWrite.targetSplitSize: Size optimized write aims for in each index file.
+write.zeroShuffle.mode: Whether a write of raw Parquet files runs as a zero-shuffle ingest; the feature is not available yet.
+write.zeroShuffle.noIndexTarget: Delta table that a zero-shuffle ingest loads without an index; the feature is not available yet.
+write.zeroShuffle.sizeRatio: Ratio of output to input size for a zero-shuffle ingest; the feature is not available yet.
+write.zeroShuffle.targetOutputSize: Output size a zero-shuffle ingest aims for; the feature is not available yet.

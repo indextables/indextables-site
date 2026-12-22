@@ -4,7 +4,7 @@ description: Group source files by column values when building or syncing a comp
 sidebar: { order: 7 }
 status: changing
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: a05b4dc7a722
   class: authored
   cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-VAL-3502, SPARK-SYNC-PLAN-3501, SPARK-SYNC-PLAN-3504, SPARK-SYNC-DIFF-3501, SPARK-SYNC-META-3501, SPARK-CAT-DDL-021, SPARK-WR-SORT, CORE-LOG-CLU, SPARK-SYNC-CFG-3501]

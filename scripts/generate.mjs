@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint, readRoadmap, rowStatus } from './lib.mjs';
+import { ROOT, DOCS, GENERATED, sha256, readLock, readSnapshot, status, resolveCitation, fingerprint, readRoadmap, rowStatus, rowLimits, missingFromExport } from './lib.mjs';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: generate.mjs <upstream-dir>'); process.exit(2); }
@@ -31,7 +31,10 @@ function write(rel, fm, body) {
   writeFileSync(GENERATED, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`generated ${rel}`);
 }
-const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\{/g, '&#123;');
+// Text inside a code span is printed as it is: an entity there would show as an entity.
+// @spec SITE-GEN-CFG-009
+const esc = (s) => String(s).replace(/\|/g, '\\|').split(/(`[^`]*`)/)
+  .map((part) => (part.startsWith('`') ? part : part.replace(/</g, '&lt;').replace(/\{/g, '&#123;'))).join('');
 const code = (s) => '`' + s + '`';
 
 // ---- configuration reference -------------------------------------------------
@@ -110,41 +113,55 @@ export function readRegistry(json) {
   }
   return { sections, noops, streamOptions, cites: [...cites].sort(), entryCount: json.keys.length };
 }
+// @spec SITE-GEN-CFG-008
+export function describeKeys(registry, descriptions) {
+  const names = [...registry.sections.flatMap((s) => s.keys), ...registry.streamOptions].map((k) => k.name.replace(/\*$/, ''));
+  const missing = names.filter((n) => !descriptions[n]);
+  const extra = Object.keys(descriptions).filter((n) => !names.includes(n));
+  if (missing.length || extra.length) {
+    throw new Error(`data/config-descriptions.yaml: ${[
+      missing.length && `no sentence for ${missing.join(', ')}`,
+      extra.length && `no such key: ${extra.join(', ')}`,
+    ].filter(Boolean).join('; ')}`);
+  }
+  return (key) => descriptions[key.name.replace(/\*$/, '')];
+}
 const CONFIG_TYPES = {
   size: 'size', int: 'integer', bool: 'boolean', enum: 'enum', string: 'string', ms: 'ms',
   list: 'list', double: 'number', seconds: 'seconds', hours: 'hours', intOrAuto: 'auto or integer', long: 'integer',
 };
 
 {
-  // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005
-  const { sections, noops, streamOptions, cites, entryCount } = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  // @spec SITE-GEN-CFG-001, SITE-GEN-CFG-002, SITE-GEN-CFG-003, SITE-GEN-CFG-004, SITE-GEN-CFG-005, SITE-GEN-CFG-007
+  const registry = readRegistry(JSON.parse(readFileSync(join(dir, REGISTRY), 'utf8')));
+  const { sections, noops, streamOptions, cites, entryCount } = registry;
+  const purpose = describeKeys(registry, YAML.parse(readFileSync(join(ROOT, 'data/config-descriptions.yaml'), 'utf8')));
   const keyCount = sections.reduce((count, section) => count + section.keys.length, 0);
-  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. A registered setting can precede the feature it controls. Check [availability](/reference/availability/) before using it.\n\n`;
+  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. A setting can be listed before the feature it controls works: its description then ends in \"the feature is not available yet\".\n\n`;
   body += `Configuration keys are case-insensitive and are shown relative to \`spark.indextables.\`. Session-scoped keys are resolved for each operation from that operation's sources in precedence order, so operation, session and table values can differ. Credentials and credential-steering keys cannot be table properties.\n\n`;
   body += `Process-scoped settings have one value per JVM. Each process-scoped entry states whether a later differing value fails, is ignored with a warning or is ignored without a check, and whether the value comes from the first operation that creates the object or that JVM's \`SparkConf\` at library load. Catalog-scoped settings are read by \`spark/catalog\` at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources.\n\n`;
+  // @spec SITE-GEN-CFG-009
+  const row = (k) => {
+    const type = CONFIG_TYPES[k.type] ?? k.type;
+    const range = [k.min !== null && `${k.minExclusive ? '>' : '≥'} ${k.min}`, k.max !== null && `≤ ${k.max}`].filter(Boolean).join(', ');
+    const notes = [`Type: ${type}${k.values.length ? ` (${k.values.map(code).join(', ')})` : ''}${range ? `, ${range}` : ''}`];
+    if (k.kind === 'family') notes.push('A prefix: covers every key under it');
+    if (k.defaultDescription && k.defaultDescription !== k.default && k.defaultDescription !== 'unset') notes.push(`Default: ${k.defaultDescription}`);
+    if (k.aliases.length) notes.push(`Also ${k.aliases.map(code).join(', ')}`);
+    if (k.scopeNote) notes.push(k.scopeNote);
+    return `| ${code(k.name)} | ${k.default === null ? 'unset' : code(k.default)} | ${esc(purpose(k))} ${esc(notes.join('. '))}. |\n`;
+  };
   for (const section of sections) {
-    body += `## ${section.label}\n\n| Key | Type | Default | Notes |\n|---|---|---|---|\n`;
-    for (const k of section.keys) {
-      const notes = [];
-      if (k.kind === 'family') notes.push('Prefix: every key under it');
-      if (k.min !== null || k.max !== null) notes.push(`${k.min !== null ? `${k.minExclusive ? '>' : '≥'} ${k.min}` : ''}${k.min !== null && k.max !== null ? ', ' : ''}${k.max !== null ? `≤ ${k.max}` : ''}`);
-      if (k.values.length) notes.push(`Values: ${k.values.join(', ')}`);
-      if (k.aliases.length) notes.push(`Also ${k.aliases.map(code).join(', ')}`);
-      if (k.scopeNote) notes.push(k.scopeNote);
-      if (k.defaultDescription && k.defaultDescription !== k.default) notes.push(`Default description: ${k.defaultDescription}`);
-      body += `| ${code(k.name)} | ${CONFIG_TYPES[k.type] ?? k.type} | ${k.default === null ? '' : code(k.default)} | ${esc(notes.join('. '))} |\n`;
-    }
+    body += `## ${section.label}\n\n| Key | Default | What it does |\n|---|---|---|\n`;
+    for (const k of section.keys) body += row(k);
     body += '\n';
   }
-  body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | Type | Default | Notes |\n|---|---|---|---|\n`;
-  for (const option of streamOptions) {
-    const notes = [];
-    if (option.min !== null || option.max !== null) notes.push(`${option.min !== null ? `${option.minExclusive ? '>' : '≥'} ${option.min}` : ''}${option.min !== null && option.max !== null ? ', ' : ''}${option.max !== null ? `≤ ${option.max}` : ''}`);
-    if (option.values.length) notes.push(`Values: ${option.values.join(', ')}`);
-    if (option.aliases.length) notes.push(`Also ${option.aliases.map(code).join(', ')}`);
-    if (option.defaultDescription && option.defaultDescription !== option.default) notes.push(`Default description: ${option.defaultDescription}`);
-    body += `| ${code(option.name)} | ${CONFIG_TYPES[option.type] ?? option.type} | ${option.default === null ? '' : code(option.default)} | ${esc(notes.join('. '))} |\n`;
-  }
+  body += `## Streaming read options\n\nThese bare names are options of the streaming source, not Spark session configuration keys.\n\n| Option | Default | What it does |\n|---|---|---|\n`;
+  for (const option of streamOptions) body += row(option);
+  // @spec SITE-GEN-CFG-010
+  const outside = YAML.parse(readFileSync(join(ROOT, 'data/settings-outside-registry.yaml'), 'utf8'));
+  body += `\n## Not in the export\n\nThe product reads these settings too, but its registry export does not list them.\n\n`;
+  for (const [name, text] of missingFromExport(outside, [...sections.flatMap((s) => s.keys), ...streamOptions].map((k) => k.name))) body += `- ${code(name)}: ${esc(text)}\n`;
   body += `\n## Accepted and ignored\n\nThese no-op keys are accepted and have no effect.\n\n${noops.map((n) => `- ${code(n)}`).join('\n')}\n`;
   write('reference/configuration.mdx', {
     title: 'Configuration reference', description: `All ${keyCount} configuration keys and ${entryCount - keyCount} other registry entries, with types, defaults, ranges, aliases and scope notes.`,
@@ -153,7 +170,7 @@ const CONFIG_TYPES = {
 }
 
 // ---- availability matrix -------------------------------------------------------
-// @spec SITE-GEN-AVAIL-001, SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-003
+// @spec SITE-GEN-AVAIL-001, SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-003, SITE-GEN-AVAIL-006
 {
   const areas = YAML.parse(readFileSync(join(ROOT, 'data/availability.yaml'), 'utf8'));
   const roadmap = readRoadmap(readFileSync(join(dir, ROADMAP), 'utf8'));
@@ -162,7 +179,7 @@ const CONFIG_TYPES = {
   const ENG = { spark: 'Spark', datafusion: 'DataFusion', python: 'Python' };
   // The unsupported operations listed below also need upstream citations.
   const cites = new Set(['CORE-STO-LOC-004', 'SPARK-CAT-UNS', 'DF-AD-PROV-010']);
-  let body = `Availability at upstream commit \`${short}\` follows the cited requirements and the implementation roadmap. **Available** means at least one requirement is implemented and any delivery slices listed for the feature are complete. **Partial** means some requirements are implemented and delivery has started. **Planned** covers work still to start and features awaiting validation. **Deferred** means every cited requirement is deferred. Limits include any open requirements for available and partial features.\n\n`;
+  let body = `What works at product commit \`${short}\`. The status is computed from the product's requirements and its delivery plan:\n\n- **Available**: you can use it, within the limits shown.\n- **Partial**: part of it works. The limits say which part.\n- **Planned**: it does not work yet.\n- **Deferred**: it does not work, and no work on it is scheduled.\n\nThe [project status](/why/project-status/) says what may still change.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {
@@ -170,9 +187,7 @@ const CONFIG_TYPES = {
       const n = { implemented: 0, gap: 0, deferred: 0 };
       for (const id of ids) n[snap.specs[id].m]++;
       const st = rowStatus(r, n, roadmap);
-      const open = n.gap && (st === 'implemented' || st === 'partial') ? `${n.gap} of ${ids.length} requirements open` : '';
-      r.note = [r.note, open].filter(Boolean).join('; ');
-      body += `| [${esc(r.feature)}](${r.link}) | ${r.engine.map((e) => ENG[e]).join(', ')} | <span class="badge-s ${CLS[st]}">${LABEL[st]}</span> | ${esc(r.note ?? '')} | ${r.cites.map(code).join(' ')} |\n`;
+      body += `| [${esc(r.feature)}](${r.link}) | ${r.engine.map((e) => ENG[e]).join(', ')} | <span class="badge-s ${CLS[st]}">${LABEL[st]}</span> | ${esc(rowLimits(r, st))} | ${r.cites.map(code).join(' ')} |\n`;
     }
     body += '\n';
   }
@@ -181,7 +196,7 @@ const CONFIG_TYPES = {
 }
 
 // ---- specification browser -------------------------------------------------------
-// @spec SITE-GEN-SPEC-001, SITE-GEN-SPEC-002
+// @spec SITE-GEN-SPEC-001, SITE-GEN-SPEC-002, SITE-GEN-SPEC-003
 {
   const byFile = {};
   for (const [id, s] of Object.entries(snap.specs)) {
@@ -194,7 +209,7 @@ const CONFIG_TYPES = {
   for (const f of Object.values(byFile)) for (const k of Object.keys(tot)) tot[k] += f.n[k];
   const labels = { core: 'Core (engine-neutral)', spark: 'Spark binding', datafusion: 'DataFusion adapter', python: 'Python', benchmark: 'Benchmarks' };
   const roots = new Set([...Object.keys(labels), ...Object.keys(byFile).map(file => file.split('/')[2])]);
-  let body = `IndexTables is built from written requirements. Each has an ID and a status. The tables group these IDs by specification file. The documentation on this site cites the same IDs, so any statement here can be traced to the requirement it comes from.\n\nAt upstream commit \`${short}\` there are **${Object.keys(snap.specs).length.toLocaleString('en')} requirements**: ${tot.implemented.toLocaleString('en')} implemented, ${tot.gap} open and ${tot.deferred} deferred.\n\n`;
+  let body = `IndexTables is built from written requirements. Each has an ID and a status. The tables group these IDs by specification file. The documentation on this site cites the same IDs, so any statement here can be traced to the requirement it comes from.\n\nAt upstream commit \`${short}\` there are **${Object.keys(snap.specs).length.toLocaleString('en')} requirements**: ${tot.implemented.toLocaleString('en')} implemented, ${tot.gap} open and ${tot.deferred} deferred.\n\nAn open requirement does not by itself mean that a feature is missing: many describe internal work or tests still to be done. To see what you can use, read [availability](/reference/availability/).\n\n`;
   for (const root of roots) {
     const files = Object.entries(byFile).filter(([path]) => path.startsWith(`docs/intent/${root}/`)).sort();
     if (!files.length) continue;
@@ -202,7 +217,7 @@ const CONFIG_TYPES = {
     body += `## ${label}\n\n| Segment | Implemented | Open | Deferred | Requirement groups |\n|---|---|---|---|---|\n`;
     for (const [file, f] of files) {
       const seg = file.split('/').at(-2);
-      const groups = Object.entries(f.groups).map(([g, n]) => code(g) + (n.gap ? ` (${n.gap} open)` : '')).join(' ');
+      const groups = Object.keys(f.groups).map(code).join(' ');
       body += `| [${seg}](${blob(file)}) | ${f.n.implemented} | ${f.n.gap} | ${f.n.deferred} | ${groups} |\n`;
     }
     body += '\n';

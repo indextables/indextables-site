@@ -3,7 +3,7 @@ title: Spark Connect
 description: What works over Spark Connect, and what a server operator has to configure.
 sidebar: { order: 4 }
 lid:
-  reviewed: 44c04db
+  reviewed: 03d51a0
   fingerprint: 22a30ff59f4e
   class: derived
   cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT]
@@ -14,10 +14,11 @@ With Spark Connect the application is a thin client and Spark runs on a server. 
 
 ## Server set-up
 
-Install the IndexTables jar on the server and enable the extension in the server's configuration, as for any Spark application:
+[Install the two jars](/start/install/#start-spark-with-the-jars) on the server, and give the server the same settings as any Spark application:
 
 ```text
 spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions
+spark.indextables.cache.disk.path=/data/indextables-cache
 ```
 
 Settings that are read once per process, such as cache locations and the observability plugin, must be in the server's start-up configuration. A client cannot change them.

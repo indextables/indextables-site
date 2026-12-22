@@ -141,6 +141,13 @@ export function readRoadmap(text) {
   return { completed: line('Completed'), started: line('Started') };
 }
 
+/** What the Limits column shows: the written note. A count of open requirements would read as missing work. */
+// @spec SITE-GEN-AVAIL-006
+export function rowLimits(row, st) {
+  if (st === 'partial' && !row.note) throw new Error(`availability: the Partial row "${row.feature}" needs a note that says what is usable`);
+  return row.note ?? '';
+}
+
 // @spec SITE-GEN-AVAIL-002, SITE-GEN-AVAIL-004
 export function rowStatus(row, n, roadmap) {
   if (row.force) return row.force;
@@ -148,4 +155,52 @@ export function rowStatus(row, n, roadmap) {
   if (!row.slices || byMarkers !== 'implemented') return byMarkers;
   if (row.slices.every((s) => roadmap.completed.has(s))) return 'implemented';
   return row.slices.some((s) => roadmap.completed.has(s) || roadmap.started.has(s)) ? 'partial' : 'gap';
+}
+
+/** Every setting name of the configuration reference: rows, aliases and ignored keys, relative to the prefix. */
+// @spec SITE-CONT-KEY-001
+export function referenceSettings(text) {
+  const names = new Set();
+  for (const m of text.matchAll(/^(?:\| |- )`([^`]+)`/gm)) names.add(m[1]);
+  for (const m of text.matchAll(/\. Also ((?:`[^`]+`(?:, )?)+)/g)) for (const a of m[1].matchAll(/`([^`]+)`/g)) names.add(a[1]);
+  names.delete('storage.*');
+  return [...names].map((n) => n.toLowerCase());
+}
+/** The settings a page names that the reference lacks. */
+// @spec SITE-CONT-KEY-001
+export function unknownSettings(text, reference) {
+  const sections = new Set(reference.filter((n) => n.includes('.')).map((n) => n.split('.')[0]));
+  const found = new Set();
+  for (const m of text.matchAll(/spark\.indextables\.([A-Za-z0-9_.*<>-]+)/g)) found.add(m[1]);
+  for (const m of text.replace(/```[\s\S]*?```/g, '').matchAll(/`([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_*<>-]+)+\.?)(?:=[^`\n]*)?`/g))
+    if (sections.has(m[1].split('.')[0].toLowerCase())) found.add(m[1]);
+  const known = (name) => {
+    const n = name.toLowerCase();
+    const prefix = n.replace(/\*$/, '');
+    if (prefix === '' || prefix.endsWith('.')) return reference.some((r) => r.startsWith(prefix));
+    const pattern = new RegExp(`^${n.split(/\*|<[^>]*>/).map((p) => p.replace(/[.\\+?^${}()|[\]]/g, '\\$&')).join('.+')}$`);
+    return reference.some((r) => pattern.test(r) || (r.endsWith('.*') && n.startsWith(r.slice(0, -1))));
+  };
+  return [...found].filter((n) => !known(n.replace(/([a-z>])\.$/i, '$1')) && !known(n));
+}
+/** Names the hand-kept list of settings may hold only while the export lacks them. */
+// @spec SITE-GEN-CFG-010
+export function missingFromExport(settings, exported) {
+  const listed = Object.keys(settings).filter((n) => exported.includes(n));
+  if (listed.length) throw new Error(`data/settings-outside-registry.yaml: the export now lists ${listed.join(', ')}; describe it in data/config-descriptions.yaml`);
+  return Object.entries(settings);
+}
+
+/** What is wrong with a page's footnotes: each must be defined and used, and give a link and the date it was read. */
+export function footnoteProblems(text) {
+  const prose = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  const defs = new Map([...prose.matchAll(/^\[\^([^\]\s]+)\]:(.*)$/gm)].map((m) => [m[1], m[2]]));
+  const uses = new Set([...prose.matchAll(/\[\^([^\]\s]+)\](?!:)/g)].map((m) => m[1]));
+  const out = [...uses].filter((n) => !defs.has(n)).map((n) => `footnote ${n} has no definition`);
+  for (const [n, d] of defs) {
+    if (!uses.has(n)) out.push(`footnote ${n} is not used`);
+    if (!/\]\(https:\/\/[^)\s]+\)/.test(d)) out.push(`footnote ${n} has no https link`);
+    if (!/\bread \d{4}-\d{2}-\d{2}\b/.test(d)) out.push(`footnote ${n} does not give the date it was read`);
+  }
+  return out;
 }
