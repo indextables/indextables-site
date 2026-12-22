@@ -3,10 +3,10 @@ title: Splits and the transaction log
 description: The files a table is made of, how commits and snapshots work, and what checkpoints are for.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 9f5d78ff8b5a
+  reviewed: 77f615e
+  fingerprint: 928d696c08e3
   class: derived
-  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-LOG-DIST-6201, CORE-LOG-RET, CORE-TF-PROT]
+  cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-LOG-DIST-6201, CORE-LOG-RET, CORE-TF-PROT, CORE-CF-FB]
 engine: [spark, datafusion]
 ---
 
@@ -39,7 +39,7 @@ A **split** is one immutable index file. It is a self-contained bundle holding:
 
 Splits are never modified. Changing a table means adding splits and marking others removed.
 
-A companion split additionally records which source files and rows it covers, and how each column is served.
+A companion split additionally records which source files and rows it covers, and how each column is served. It can also hold each source file's value ranges for columns left out of the index, so that a [filter on such a column](/guides/query/filters/#companion-tables) can skip files.
 
 ## The transaction log
 

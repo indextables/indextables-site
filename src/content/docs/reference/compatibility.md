@@ -3,10 +3,10 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: 44c04db
-  fingerprint: f04d90a0f6e6
+  reviewed: 77f615e
+  fingerprint: 136fbb401b88
   class: derived
-  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-STO-OP, SPARK-SYNC-DLT, SPARK-SYNC-ICE, CORE-SRD-DLT, CORE-SRD-ICE, CORE-SRD-DEL, CORE-FM-JSON, SPARK-OPS-CPU-012, SPARK-MNT-PRG, CORE-CACHE-L2]
+  cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-STO-OP, SPARK-SYNC-DLT, SPARK-SYNC-ICE, CORE-SRD-DLT, CORE-SRD-ICE, CORE-SRD-DEL, CORE-FM-JSON, SPARK-OPS-CPU-012, SPARK-MNT-PRG, CORE-CACHE-L2, CORE-CF-FB]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark, datafusion]
 ---
@@ -62,7 +62,7 @@ The compatibility baseline is the released IndexTables 0.5.5.
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
 
-Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A companion created for dual writes with read-time deletes starts at reader and writer protocol 5 before its first split.
+Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. Companion splits can hold value ranges for source files, which 0.5.5 ignores; a merge by 0.5.5 drops them. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A companion created for dual writes with read-time deletes starts at reader and writer protocol 5 before its first split.
 
 ### When both versions use the same table
 

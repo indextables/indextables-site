@@ -3,8 +3,8 @@ title: The DataFusion adapter
 description: What is pushed down, how scans are partitioned, listing modes, memory and metrics, and what is not there yet.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 72b82dfe2de4
+  reviewed: 77f615e
+  fingerprint: 0a1a0f13f555
   class: derived
   cites: [DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
 engine: [datafusion]
@@ -20,6 +20,7 @@ For a first query, see [Get started with DataFusion](/start/datafusion/).
 |---|---|
 | Projection | Yes: only requested columns are read |
 | Filters: `=`, `IN`, ranges, null tests, `AND`/`OR`/`NOT` | Yes, each reported to DataFusion as exact or inexact |
+| `LIKE 'abc%'`, `'%abc'`, `'%abc%'`; `starts_with`, `ends_with`, `contains` | Yes, on whole-value string columns |
 | `indexquery(col, 'q')`, `indexqueryall('q')` | Yes |
 | `LIMIT` | Yes |
 | `count`, `sum`, `min`, `max`, with `GROUP BY` columns | Yes, through a physical optimizer rule |
@@ -69,7 +70,7 @@ Scan nodes report DataFusion metrics, visible with `EXPLAIN ANALYZE`.
 
 ## Companions
 
-The adapter reads companion tables, fetching rows from the source Parquet files. The key-map resolver is asked for settings for the source location as well as for the index location.
+The adapter reads companion tables, fetching rows from the source Parquet files. Supported filters on columns left out of the index are [tested while reading the source](/guides/query/filters/#companion-tables), and DataFusion re-checks them. The key-map resolver is asked for settings for the source location as well as for the index location.
 
 ## Distributed execution
 
@@ -84,5 +85,4 @@ Behind the feature `comet-contrib`, the crate provides the native half of a Come
 - Writes and maintenance. Use Spark.
 - Fast mode. The adapter always returns complete results.
 - `avg`, bucket and expression aggregates; sort and top-N pushdown.
-- Float filter pushdown through struct paths is still planned.
 - Ready-made catalog entry sources for Glue, Hive Metastore and Polaris.

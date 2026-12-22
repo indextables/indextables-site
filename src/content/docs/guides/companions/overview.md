@@ -3,8 +3,8 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 8d67aab1f7c9
+  reviewed: 77f615e
+  fingerprint: fcd4c2ba3892
   class: derived
   cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]
@@ -48,7 +48,7 @@ For an existing Delta table, a [dual write](/guides/companions/dual-write/) can 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
 - **The reader needs credentials for both** the companion's location and the source table's storage. See [credentials for sources](/guides/storage/s3/).
-- **Columns left out of the index are still returned** and can still be filtered; the filter is applied while reading the source.
+- **Columns left out of the index are still returned** and can still be filtered. Common filters are [applied while reading the source](/guides/query/filters/#companion-tables), and can skip source files and row groups.
 
 ## Common clauses
 

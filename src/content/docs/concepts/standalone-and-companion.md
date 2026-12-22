@@ -3,8 +3,8 @@ title: Standalone and companion tables
 description: The two kinds of table, what each stores, and how to choose.
 sidebar: { order: 2 }
 lid:
-  reviewed: 44c04db
-  fingerprint: f188d9508103
+  reviewed: 77f615e
+  fingerprint: ff1fff624c2b
   class: derived
   cites: [CORE-TF-LAYOUT, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-SYNC-CMD, SPARK-WR-MODE, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT]
   docs: [high-level-design.md#Companion source lifetime]
@@ -57,7 +57,7 @@ Choose a companion when:
 
 A companion does not need to hold everything:
 
-- **Columns** can be excluded from the index. They are still returned, and still filterable while reading the source.
+- **Columns** can be excluded from the index. They are still returned, and still filterable [while reading the source](/guides/query/filters/#companion-tables).
 - **Fast data** for filters and aggregates can be kept in the index, or served from the source Parquet, per the fast-field mode.
 - **Partitions** can be limited with a `WHERE` clause.
 

@@ -3,8 +3,8 @@ title: Architecture
 description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: be38a2237e8f
+  reviewed: 77f615e
+  fingerprint: b31715dc2add
   class: derived
   cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ, CORE-SCAN, SPARK-RD-PLAN-7401, PY-HOST, SPARK-WR-HOOK, SPARK-OPS-TRACE, CORE-TF-PROT, SPARK-RD-MODE]
   docs: [high-level-design.md#Key Design Decisions]
@@ -45,7 +45,7 @@ A Spark DataSource V2 implementation plus a session extension. It:
 
 Spark talks to the core through JNI. Rows cross the boundary as Arrow batches and requests as protobuf messages. There is no row-by-row conversion, and native memory is reserved from Spark's own memory manager, so Spark's limits are respected.
 
-Spark scans are available. The move of scan planning into the shared core is [partially implemented](/reference/availability/).
+The shared core also plans Spark's scans. It lists the table's files, prunes them and groups them into tasks. The listing runs on the driver when it is small enough and as a Spark job otherwise. While a table's checkpoint is unchanged, later queries can reuse planning results the driver has kept.
 
 ## The DataFusion adapter
 

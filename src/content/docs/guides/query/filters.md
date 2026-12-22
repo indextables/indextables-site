@@ -3,10 +3,10 @@ title: Filters and pushdown
 description: Which SQL filters the index answers, which the engine re-checks, and how to control what happens when the index cannot answer one.
 sidebar: { order: 2 }
 lid:
-  reviewed: 44c04db
-  fingerprint: e7793b59a5f5
+  reviewed: 77f615e
+  fingerprint: 2e8c7b85aed1
   class: derived
-  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223]
+  cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223, CORE-QRY-PAT, SPARK-RD-MET-3361, CORE-CF-FB]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]
 engine: [spark, datafusion]
 ---
@@ -40,10 +40,11 @@ The result is always correct. What changes is how much is read.
 | `IS NULL`, `IS NOT NULL` | Columns with fast data | Answered by the index |
 | Any of the above | Partition columns | Answered while planning, from the transaction log |
 | `=` | Tokenized text column | Narrowed by the index, then re-checked |
-| `LIKE`, functions, arithmetic, casts | Any | Evaluated by the engine |
+| `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Whole-value string | Answered by the index. If any index file in the query was written by 0.5.x, the engine re-checks |
+| Other `LIKE` patterns, `RLIKE`, functions, arithmetic, casts | Any | Evaluated by the engine |
 | `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |
 
-To search inside text, use [`indexquery`](/guides/query/indexquery/) instead of `LIKE`.
+To search for words in a tokenized text column, use [`indexquery`](/guides/query/indexquery/). The index does not answer `LIKE` on such a column.
 
 ## Fast data
 
@@ -71,18 +72,27 @@ Set it globally, per kind of operation, or per column:
 
 The most specific setting wins. See [aggregates](/guides/query/aggregates/) for aggregation policy. Defaults are in the [configuration reference](/reference/configuration/).
 
-Predicates the index was never going to answer, such as `LIKE` or a function call, are evaluated by the engine without a warning.
+Predicates the index was never going to answer, such as `RLIKE` or a function call, are evaluated by the engine without a warning.
 
 ## Companion tables
 
-A companion can leave columns out of the index. When the core receives a supported residual filter, it tests comparisons, `IN` and null checks on the Parquet values it retrieves.
+A companion can leave columns out of the index. A filter on such a column has no index to use, so it is tested on the source Parquet values. IndexTables can do that itself while it reads the source, before rows reach the engine. This is the *native source filter*. It is automatic and needs no setting. The engine still re-checks these filters, so results do not change.
+
+It applies to a condition when every column in it is outside the index and the condition combines only these tests with `AND`, `OR` and `NOT`:
+
+- `=`, `!=`, `<=>`, `<`, `<=`, `>`, `>=` and `IN` against literals, and null tests;
+- starts-with, ends-with and contains tests, such as `LIKE 'abc%'`, on a top-level string column.
+
+The column can be top-level or a member of a struct. Integer, floating-point, decimal, boolean, date, timestamp and string columns are supported. Strings with a non-binary collation are not. Neither is a path through an array or a map.
+
+Where the source file's own statistics, Bloom filters or dictionaries show that nothing can match, the reader can skip that file, row group or page range. To rule out files without opening them, it can use value ranges recorded when the companion's index files are built. Index files built by earlier versions have no such ranges; their filters still work, but the reader has to open each candidate source file.
+
+### When a struct member is missing
 
 A missing struct member can affect both the result columns and the filter. For example, consider a query that selects `payload` and filters on `payload.x` when an older file lacks `x`.
 
 - **Check the projected schema first.** For ordinary structs, the reader can supply null for a missing nullable member when the companion records a Parquet source or a Delta source with column mapping explicitly disabled. If the source metadata does not establish that match by name, or the missing member itself is non-nullable, the scan fails before returning rows from that file.
 - **Only if the scan can proceed**, the reader leaves a residual condition that depends on the missing member for the engine to recheck. It cannot drop rows from that file on the strength of that condition. Other independent conditions can still filter rows.
-
-The separate [native source filter](/reference/availability/) is planned.
 
 ## In DataFusion
 
@@ -91,3 +101,21 @@ The adapter reports each filter to DataFusion as exact, inexact or unsupported, 
 ## See what was pushed
 
 `EXPLAIN` shows the pushed filters on the IndexTables scan. Predicates that remain in a `Filter` node above the scan are evaluated by Spark.
+
+For a companion in Spark, the scan also shows how it treats filters on columns outside the index:
+
+| Entry | Lists |
+|---|---|
+| `NativeFilters` | Conditions tested while reading the source |
+| `HostOnlyFilters` | Conditions left entirely to Spark, each with a reason |
+
+| Reason | Meaning |
+|---|---|
+| `OTHER_COLUMN` | The condition also uses an indexed column or a partition column |
+| `PREDICATE_FORM` | The test is not one of the supported forms |
+| `NESTED_PATH` | The path crosses an array or a map, or does not exist |
+| `COLUMN_TYPE` | The column's type is not supported |
+| `COLLATION` | The string comparison uses a non-binary collation |
+| `LITERAL` | The literal has no exact value in the column's type |
+
+The scan node in the Spark UI reports the metrics `nativeFilterRowsRemoved`, `nativeFilterFilesSkipped`, `nativeFilterRowGroupsSkipped`, `nativeFilterPagesSkipped` and `hostOnlyFilters`.
