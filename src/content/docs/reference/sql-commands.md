@@ -16,10 +16,11 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 
 - Keywords are case-insensitive. Trailing semicolons are allowed.
 - `<table>` is a quoted location (`'s3://bucket/path'`, an absolute path or URI) or an unquoted catalog name (`db.table`). A quoted string is never treated as a name.
-- `<size>` is a number of bytes, or a number followed by `M` or `G`.
+- In an unquoted name, write the words `MERGE`, `SPLITS`, `WHERE`, `TARGET`, `SIZE`, `PRECOMMIT` and `FLUSH` in backquotes.
+- `<size>` is a number of bytes, or a number followed by `M` or `G`. It can be quoted.
 - `WHERE` takes a predicate on partition columns. A predicate naming no column is rejected.
 - Optional clauses must appear in the order shown.
-- `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning.
+- `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning. `PURGE INDEXTABLE` is singular and has no older spelling.
 - A statement that starts like an IndexTables command but does not match its syntax is a parse error. It is never run as something else.
 
 ## Search operators and functions
@@ -28,7 +29,7 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 <column> indexquery '<query>'
 <column> TEXTSEARCH '<query>'
 <column> FIELDMATCH '<query>'
-indexqueryall('<query>')        * indexquery '<query>'
+indexqueryall('<query>')        * (indexquery | TEXTSEARCH | FIELDMATCH) '<query>'
 
 indextables_indexquery(<column>, '<query>')      indextables_indexqueryall('<query>')
 indextables_textsearch(<column>, '<query>')      indextables_textsearchall('<query>')
@@ -110,7 +111,14 @@ UNSET INDEXTABLES TABLE ROOT '<name>' AT <table>
 DESCRIBE INDEXTABLES TABLE ROOTS AT <table>
 ```
 
-`FULL` and `INVALIDATE ALL PARTITIONS` cannot be combined with `FROM`. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
+Some clauses exclude each other:
+
+- `INCLUDE COLUMNS` and `EXCLUDE COLUMNS`.
+- `FROM VERSION` or `FROM SNAPSHOT` with `FULL` or `INVALIDATE ALL PARTITIONS`.
+- `DRY RUN` and `WITH STREAMING`.
+- `CATALOG` and a Delta table name that already starts with its catalog, such as `'main.logs.events'`.
+
+`CLUSTERED BY` takes one to four columns. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
 
 ## Caches and prewarm
 
@@ -128,7 +136,7 @@ FLUSH INDEXTABLES DISK CACHE
 INVALIDATE INDEXTABLES TRANSACTION LOG CACHE [FOR <table>]
 ```
 
-See [caches and prewarm](/guides/operations/caches-and-prewarm/).
+`<component>` is `TERM`, `POSTINGS`, `POSITIONS`, `FASTFIELD`, `FIELDNORM` or `STORE`, and for a companion also `PARQUET_FAST_FIELDS` or `PARQUET_COLUMNS`. See [caches and prewarm](/guides/operations/caches-and-prewarm/).
 
 ## Inspection
 
@@ -156,7 +164,7 @@ EXPORT INDEXTABLES TRACE FOR QUERY <id> [TO '<uri>']
 PROFILE INDEXTABLES CPU [FOR <n> SECONDS] [ON EXECUTORS (<id>, …)]
 ```
 
-The output of these commands is still changing. See [profiling and traces](/guides/operations/profiling/).
+A query `<id>` is Spark's SQL execution number, such as `12`, or a quoted ID, `'sql:12'` or `'job:<uuid>'`. `SHOW INDEXTABLES TRACES` lists the collected queries. The output of these commands is still changing. See [profiling and traces](/guides/operations/profiling/).
 
 ## Spark SQL on tables by name
 

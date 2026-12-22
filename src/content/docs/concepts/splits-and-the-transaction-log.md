@@ -70,7 +70,7 @@ If an external procedure restores or rolls back the transaction log, stop reader
 | Action | Removes from the table | Deletes from storage |
 |---|---|---|
 | Overwrite, merge, drop partitions | Yes, in a commit | No |
-| `PURGE INDEXTABLE` | — | Yes, for unreferenced files past retention |
+| `PURGE INDEXTABLE` | — | Unreferenced files and old log versions, each past its retention |
 | `TRUNCATE INDEXTABLES TIME TRAVEL` | — | Old log versions |
 
 ## Compatibility

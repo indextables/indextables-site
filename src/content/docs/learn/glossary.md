@@ -11,17 +11,20 @@ lid:
 
 | Term | Meaning |
 |---|---|
+| **Acceleration policy** | The setting that decides what Spark does when the index cannot answer a range filter, a null test or an aggregate: compute it, compute it with a warning, or refuse the query. |
 | **Aggregate pushdown** | Computing counts, sums, minimums and maximums inside the index instead of returning rows for the engine to add up. |
 | **Catalog entry** | A name in a catalog that points to a table's location, so a table can be used as `db.table` instead of by path. |
 | **Checkpoint** | A compact record of the table's state at one version, so readers need not replay the whole transaction log. |
 | **Companion link** | Table properties on a Delta or Iceberg source table that name the root of its companion; the companion's log records the source location it indexes. |
 | **Companion table** | An index over an existing Delta, Iceberg or Parquet table. Rows stay in the source files. |
+| **Deletion vector** | A Delta or Iceberg record of which rows of a data file are deleted, kept apart from the file. |
 | **Dual write** | A Delta append followed by an update to its companion. The companion can trail a successful append. |
 | **Exact mode** | A read mode that always returns every matching row. |
 | **Fast field** | A column stored in a form the index can read quickly by row, used for filters, sorting and aggregates. |
 | **Fast mode** | A Spark read mode that can limit the number of rows returned to a client and reports when it does. It never limits the input to a write, cache, join or aggregate. |
+| **Indexing mode** | How a column is indexed, for example as a whole value (`string`) or as words (`text`). |
 | **IndexQuery** | The search operator: `column indexquery 'query'`. The query uses a search syntax with terms, phrases and boolean operators. |
-| **L2 cache** | A cache of index data on an executor's local disk that persists across restarts. |
+| **L2 cache** | The disk cache: index data kept on the local disk of the machine that reads it. It persists across restarts. |
 | **Merge** | Combining many small splits into fewer large ones. |
 | **Prewarm** | Filling the local cache before queries arrive. |
 | **Pushdown** | Handing a filter or aggregate to the index instead of evaluating it in the engine. |
