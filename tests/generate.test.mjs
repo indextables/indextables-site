@@ -178,3 +178,15 @@ test('specification browser links every snapshot file once at the pin with its m
     assert.deepEqual(new Set([...row.matchAll(/`([A-Z0-9-]+)`/g)].map(match => match[1])), n.groups, file);
   }
 });
+
+// @spec SITE-GEN-CFG-007, SITE-GEN-CFG-008
+test('every key has a sentence, no sentence names a missing key, and the reference shows them', async () => {
+  const text = readFileSync(new URL('../scripts/generate.mjs', import.meta.url), 'utf8');
+  const source = text.slice(text.indexOf('export function describeKeys'), text.indexOf('const CONFIG_TYPES'));
+  const { describeKeys } = await import('data:text/javascript,' + encodeURIComponent(source));
+  const registry = { sections: [{ keys: [{ name: 'a.b' }, { name: 'f.*' }] }], streamOptions: [{ name: 's' }] };
+  assert.equal(describeKeys(registry, { 'a.b': 'B.', 'f.': 'F.', s: 'S.' })({ name: 'f.*' }), 'F.');
+  assert.throws(() => describeKeys(registry, { 'a.b': 'B.', s: 'S.', old: 'O.' }), /no sentence for f\.; no such key: old/);
+  const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
+  assert.match(page, /\| `read\.batchQueueDepth` \| Result batches a scan prepares ahead of Spark\. \|/);
+});

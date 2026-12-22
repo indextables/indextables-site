@@ -45,6 +45,7 @@ export default defineConfig({
         {
           label: 'Guides',
           items: [
+            dir('Worked examples', 'guides/examples'),
             dir('Tables', 'guides/tables'),
             dir('Query', 'guides/query'),
             dir('Companions', 'guides/companions'),

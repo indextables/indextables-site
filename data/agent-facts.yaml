@@ -1,0 +1,13 @@
+# Facts printed at the top of /llms.txt, and the version named in every page's Markdown.
+version: 0.1.0-SNAPSHOT
+install: No package is published yet. Artifacts are built from source, for Spark 3.5 (Scala 2.12) and Spark 4.2 (Scala 2.13).
+facts:
+  - Every Spark session needs the extension `io.indextables.extensions.IndexTablesSparkExtensions`, set before the session starts.
+  - Queries are refused until `spark.indextables.cache.disk.path` names a local directory, or `spark.indextables.cache.disk.enabled` is `false`. Set either when the application starts.
+  - Pages often shorten setting names. In code, always write the prefix `spark.indextables.`; without it a setting is ignored, with no warning.
+  - On Spark 4.2, tables used by name also need `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless Delta's or Iceberg's catalog is set there.
+  - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
+  - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Other string columns match whole values only.
+  - Spark returns a limited number of rows to `show()` and `collect()` unless `spark.indextables.read.mode` is `exact`.
+  - There is no UPDATE, DELETE, MERGE INTO or time travel, and no writing from DataFusion.
+  - Names from IndexTables 0.5.x (`tantivy4spark`, `IndexTables4SparkExtensions`, `tantivy4java`) are old. Do not use them in new code.
