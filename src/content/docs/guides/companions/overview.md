@@ -3,10 +3,10 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 77f615e
-  fingerprint: fcd4c2ba3892
+  reviewed: 03d51a0
+  fingerprint: 8d94bb0d0a00
   class: derived
-  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP]
+  cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]
 engine: [spark, datafusion]
 ---
@@ -69,13 +69,17 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 | `FASTFIELDS MODE` | Where fast data for filters and aggregates comes from; see below |
 | `HASHED FASTFIELDS INCLUDE` / `EXCLUDE` | Which string columns get a compact hash for grouping |
 | `CLUSTERED BY` | [Group files by a clustering key](/guides/companions/clustering/) during sync |
-| `WHERE` | Index only the partitions matching a partition predicate. `WHERE ALL` clears a stored predicate |
+| `WHERE` | Index only the partitions matching a partition predicate. The source must be partitioned. `WHERE ALL` clears a stored predicate |
 | `TARGET INPUT SIZE`, `WRITER HEAP SIZE` | How much source data goes into one index file, and the memory to build it |
 | `FULL` | Reconcile against the whole source instead of syncing incrementally |
 | `DRY RUN` | Report what would be done and change nothing |
 | `WITH STREAMING POLL INTERVAL` | Keep running and sync on an interval. See [keep a companion in sync](/guides/companions/sync/) |
 
 Clauses must appear in the order of the [SQL reference](/reference/sql-commands/).
+
+The companion remembers its column, indexing-mode and fast-field choices, so later syncs need not repeat them. Giving a different choice to an existing companion fails: those settings change only with a [rebuild](/guides/companions/sync/#when-a-rebuild-is-needed).
+
+**Tables with many string columns.** By default a build creates a compact hash for each indexed string column, except those in `text` mode. If there are more of them than `companion.maxAutomaticHashedFastfields` allows, the build fails before writing anything. Name the columns you group by with `HASHED FASTFIELDS INCLUDE ('service', 'user_id')`, or limit what is indexed with `INCLUDE COLUMNS` or `EXCLUDE COLUMNS`.
 
 ### Fast-field modes
 
@@ -109,7 +113,7 @@ A companion's index points at specific source files. Those files must stay byte-
 
 - Normal Delta and Iceberg writes are fine: they add and remove files, and the next sync follows.
 - **Do not rewrite or delete referenced files outside the table format**, and do not vacuum files that a not-yet-synced companion still references. Sync first, then clean up.
-- A file replaced by another of the same size cannot be detected. That needs a rebuild.
+- A file replaced in place by another of the same size can go undetected. That needs a rebuild.
 
 ## Limits
 

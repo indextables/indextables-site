@@ -3,10 +3,10 @@ title: Catalog sources for companions
 description: Build and sync companions from Iceberg tables in REST, Glue and Hive Metastore catalogs, and from Delta tables by name, with catalog-issued credentials.
 sidebar: { order: 6 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 16b7de05b75b
+  reviewed: 03d51a0
+  fingerprint: 24864572578e
   class: derived
-  cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE]
+  cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE, SPARK-SYNC-CMD]
 engine: [spark]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -88,10 +88,9 @@ Explicitly configured source credentials take precedence over catalog-issued one
 <TabItem label="By name">
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
-  CATALOG 'main'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
-The name is resolved to a location and credentials through the configured table credential provider. With [Unity Catalog](/guides/catalogs/unity-catalog/) that is the workspace.
+The name is resolved to a location and credentials through [Unity Catalog](/guides/catalogs/unity-catalog/), whose credential provider must be configured. For a Delta table in any other catalog, give its path. A three-part name already names its catalog, so adding `CATALOG` is refused.
 </TabItem>
 <TabItem label="By path">
 ```sql

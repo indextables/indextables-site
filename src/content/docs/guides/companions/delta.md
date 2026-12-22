@@ -3,10 +3,10 @@ title: Delta companions
 description: Build a companion over a Delta table by path or by name, with incremental sync, deletion vectors and column mapping.
 sidebar: { order: 3 }
 lid:
-  reviewed: 77f615e
-  fingerprint: 2460714644fb
+  reviewed: 03d51a0
+  fingerprint: 6ae0b48b9396
   class: derived
-  cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL, CORE-DKE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, SPARK-CFG-CRED]
+  cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL, CORE-DKE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, SPARK-CFG-CRED, SPARK-SYNC-CMD, SPARK-SYNC-SRC, SPARK-SYNC-VAL]
 engine: [spark]
 ---
 
@@ -17,17 +17,18 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
   AT LOCATION 's3://my-bucket/events/_indextables';
 ```
 
-A companion may live inside the Delta table's directory, as here, or anywhere else.
+A companion may live outside the Delta table's directory, or inside it in a folder whose name starts with `_` or `.`, as here. Creating one inside under any other name is refused, because Delta's `VACUUM` would delete its files.
 
 ## By name
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 'main.logs.events'
-  CATALOG 'unity'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
-A name is resolved to a location, and to credentials for it, through the configured table credential provider. With Unity Catalog this is how a companion is built over a governed table without static keys. See [Unity Catalog](/guides/catalogs/unity-catalog/).
+A name is resolved to a location, and to credentials for it, through Unity Catalog, so the [Unity Catalog credential provider](/guides/catalogs/unity-catalog/) must be configured. This is how a companion is built over a governed table without static keys. For a Delta table in any other catalog, such as a Hive Metastore, give its path.
+
+The catalog can also be given separately: `FOR DELTA 'logs.events' CATALOG 'main'`. A three-part name together with `CATALOG` is refused.
 
 ## Keeping it current
 
@@ -49,7 +50,7 @@ Once synced, the companion excludes rows covered by Delta deletion vectors. For 
 
 ## Column mapping
 
-Tables with column mapping in `name` or `id` mode are supported. Columns are indexed and queried under their logical names, so renames in Delta behave as you expect.
+Tables with column mapping in `name` or `id` mode are supported. Columns are indexed and queried under their logical names. Renaming a column after the companion was built makes the next sync fail, and the companion must be [rebuilt](/guides/companions/sync/#when-a-rebuild-is-needed).
 
 ## Scale
 
@@ -62,7 +63,8 @@ A sync fails with `IndexTablesUnsupportedException`, naming the cause, when the 
 - needs a Delta reader version above 3;
 - uses a reader feature other than `columnMapping`, `timestampNtz`, `v2Checkpoint`, `vacuumProtocolCheck`, `deletionVectors` and the Variant features;
 - uses a column-mapping mode other than `none`, `name` or `id`;
-- has a `timestamp_ntz` partition column.
+- has a `timestamp_ntz` partition column;
+- uses catalog-managed or coordinated commits.
 
 A sync also fails before committing anything if the source's table identity changed, or if its version is behind the companion's watermark. Both mean the path now holds a different table.
 

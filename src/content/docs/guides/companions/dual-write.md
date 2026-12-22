@@ -4,10 +4,10 @@ description: Append to an existing Delta table and index the same files. Check p
 sidebar: { order: 8 }
 status: changing
 lid:
-  reviewed: 77f615e
-  fingerprint: e3ace38bfde9
+  reviewed: 03d51a0
+  fingerprint: ae41494a6963
   class: derived
-  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002]
+  cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002, CORE-DW-PRE]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
 engine: [spark]
 ---
@@ -24,6 +24,8 @@ Spark can append rows to an existing Delta table and index the same Parquet file
 A linked name fails if the linked root holds no table. A path write to an empty root creates a **standalone table**, even if a source points there. Build the companion before writing to that path.
 
 ## What to do after an append
+
+If the companion trails the Delta table when the append starts, IndexTables first catches it up, within the limits of the `dualWrite.catchUp.*` settings. Where it cannot, it refuses the append and nothing is written. Sync the companion and try again.
 
 Delta commits first. The companion then tries to cover that version, using the splits prepared during the write.
 
@@ -49,7 +51,7 @@ Remove `partitionBy` or correct it, then run the append again.
 
 ## Delta requirements
 
-Use an independent input. Spark refuses unknown input sources and inputs that overlap the source or companion, including a read of the same table. Use the source engine for overwrites and operations that read their own target, then sync.
+Use an independent input. Spark refuses inputs that overlap the source or companion, including a read of the same table. It also refuses an input whose storage paths it cannot list, such as a DataFrame built from an RDD or read over JDBC. Write such rows to a table first, then append from that table. Use the source engine for overwrites and operations that read their own target, then sync.
 
 A dual write publishes a version file by atomic creation. The log-store check relies on **every Delta writer** using the configuration declared by this session.
 
@@ -57,7 +59,7 @@ A dual write publishes a version file by atomic creation. The log-store check re
 - S3 and local file systems require `spark.indextables.dualWrite.delta.allowSingleDriverLogStore=true`. Use this only if you can exclude concurrent writers that could replace a version file.
 - The log-store check accepts Azure and GCS with no class, Delta's corresponding service class or its delegating store. Other combinations require the same opt-in. The [storage write restrictions](/guides/storage/azure-gcs/) still apply. The opt-in cannot enable a backend or bypass the atomic creation requirement.
 
-Delta tables with legacy writer versions 3 through 6 are refused, even without an explicit check constraint. On a table with writer features, `checkConstraints` and `identityColumns` also block the append. Catalog-managed or coordinated commits are unsupported. For a refused table, write with its own engine and sync.
+Delta tables with legacy writer versions 3 through 6 are refused, even without an explicit check constraint. On a table with writer features, `checkConstraints` and `identityColumns` also block the append. Catalog-managed or coordinated commits are unsupported. A table whose `delta.logRetentionDuration` or `delta.deletedFileRetentionDuration` is two hours or less is refused. For a refused table, write with its own engine and sync.
 
 A dual write uses the table's `delta.checkpointInterval` for checkpoints and removes no Delta log files.
 
