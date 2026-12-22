@@ -49,7 +49,7 @@ Clauses must appear in this order. `PRECOMMIT`, which 0.5.x accepted, is refused
 - The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them.
 - A merge that conflicts with a concurrent change to the same splits fails its conflict check and can be run again.
 
-Merging works on standalone tables and on companions. If 0.5.5 clusters still share a table, keep indexing modes consistent across appends. A 0.5.5 merge can fail after a change from JSON to raw text. See [compatibility](/reference/compatibility/).
+Merging works on standalone tables and on companions. If 0.5.5 clusters still use the table, see [running both versions](/guides/migrate/from-0-5/#running-both-versions-against-the-same-tables).
 
 ## What it returns
 
@@ -80,7 +80,7 @@ print(row["metrics"]["status"], row["metrics"]["merged_files"])
 
 A run that fails raises an error instead of returning a row. Merges committed before the failure stay.
 
-If the error says that a memory reservation for the merge writer heap was denied, the merges that run together need more memory than the executor has. Lower `spark.indextables.merge.heapSize`, or give the executors more memory.
+Each merge reserves `merge.heapSize` before it starts, however little it merges. If the error says that a memory reservation for the merge writer heap was denied, lower that setting or give Spark [more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory). In a local session with the default driver memory this is a common error.
 
 ## Merge automatically after writes
 

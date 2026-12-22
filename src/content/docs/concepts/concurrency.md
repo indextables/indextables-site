@@ -64,20 +64,23 @@ Do not simply run an append again: if the commit landed, its rows would be in th
 DESCRIBE INDEXTABLES TRANSACTION LOG 's3://my-bucket/events' INCLUDE ALL;
 ```
 
-If the version named in the error exists and lists your files, the write succeeded. An overwrite that reads its input from somewhere else is safe to repeat.
+If the version named in the error exists and lists your files, the write succeeded. An overwrite whose input comes from somewhere else is safe to repeat.
 
 ## Read a table and overwrite it
 
-An overwrite replaces what is in the table when the **write** is planned. The rows it writes come from the version the DataFrame had when it was **loaded**. If another job adds rows in between, an overwrite built from an older DataFrame removes them, and there is no error.
-
-Read and write in one statement, so that both use the same version:
+A job that reads a table, changes the rows and writes them back must use one version for both steps. A single SQL statement does:
 
 ```sql
+-- An overwrite indexes the table again, so repeat its indexing settings.
+SET spark.indextables.indexing.typemap.message = text;
+
 INSERT OVERWRITE logs.events
 SELECT * FROM logs.events WHERE level <> 'DEBUG';
+
+RESET spark.indextables.indexing.typemap.message;
 ```
 
-With DataFrames, load the table immediately before you write it, and make sure that nothing else writes to it meanwhile.
+With DataFrames, rows that another job adds between the read and the write can be lost. See [known defects](/guides/operations/troubleshooting/#known-defects).
 
 ## Streams
 

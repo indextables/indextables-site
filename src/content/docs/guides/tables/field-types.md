@@ -11,7 +11,7 @@ lid:
 engine: [spark]
 ---
 
-How a column is indexed decides which questions the index can answer about it. You choose when the table is first written. Later appends can leave the options out and keep the table's choices; an append that asks for a different one fails. Read options never change how existing data was indexed. To change a column, rewrite the table with a full overwrite.
+How a column is indexed decides which questions the index can answer about it. You choose when the table is first written. Later appends can leave the options out and keep the table's choices; an append that asks for a different one fails. Read options never change how existing data was indexed. A full overwrite indexes the table again, so give all the options with it. That is also the way to change a column.
 
 ## The one decision that matters most
 
@@ -25,6 +25,7 @@ For each string column, decide whether people will search **inside** it or match
 ```python
 (df.write.format("indextables")
   .option("spark.indextables.indexing.typemap.message", "text")
+  .mode("append")
   .save(root))
 ```
 
@@ -101,10 +102,12 @@ Very long tokens are dropped from the index, not truncated, so a search for one 
 |---|---|
 | `indexing.fastfields` / `indexing.nonfastfields` | Which columns have fast data, used for range filters, sorting and aggregates |
 | `indexing.storeonlyfields` | Columns kept for retrieval but not searchable |
-| `indexing.indexonlyfields` | Columns searchable but not stored |
+| `indexing.indexonlyfields` | Columns kept out of the stored rows. You can filter and group by them, but a query that returns one fails. **Never list a `text` column here** |
 | `indexing.indexrecordoption.<column>` | What the index records per term: `basic`, `freq` or `position`. Phrase search needs `position` |
 
-Every column of a standalone table must be recoverable from the index, so a column that is neither stored nor fast is rejected.
+`indexing.indexonlyfields` saves space at a price. The table no longer holds the original text of a `text` column listed there, only its words, so the text cannot be read back. IndexTables accepts the setting without a warning. A column that is neither stored nor fast is rejected.
+
+`indexing.fastfields` also takes a path inside a struct or a JSON column, such as `user.age`. If a column's name could be read as an option, write `indexing.field.<column>.<option>`.
 
 Defaults for all of these are in the [configuration reference](/reference/configuration/).
 
@@ -113,3 +116,5 @@ Defaults for all of these are in the [configuration reference](/reference/config
 If two concurrent writes establish incompatible indexing settings for the same column, the conflicting commit fails. The error identifies the column and both field signatures.
 
 The whole configuration is checked before any row is written. Every problem is reported in one error, including options that name a column that does not exist or a partition column.
+
+Column names that begin with `__ixt_`, a column named `_indexall`, and names that differ only in letter case are refused.

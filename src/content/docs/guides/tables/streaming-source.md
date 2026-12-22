@@ -52,6 +52,15 @@ Set at most one of `startingVersion` and `startingTimestamp`. They matter only o
 
 The `ignoreChanges` and `ignoreDeletes` options of other formats are rejected; use `skipChangeCommits`.
 
+## When a stream stops
+
+| The error says | Do this |
+|---|---|
+| The stream reached a change commit | Set `skipChangeCommits`, or start from a new checkpoint |
+| The stream reached a schema change | Start from a new checkpoint |
+| The transaction log was replaced | The location now holds another table. Start from a new checkpoint |
+| A `startingVersion` or a version it still needs has expired | A purge or `TRUNCATE INDEXTABLES TIME TRAVEL` removed it. Use a version at or above the one in the message, with a new checkpoint |
+
 ## Limits
 
 - Companion tables cannot be read as a stream.

@@ -48,15 +48,11 @@ See [keep a companion in sync](/guides/companions/sync/) for scheduling, streami
 
 ## Deletes and updates
 
-Once synced, the companion excludes rows covered by Delta deletion vectors. For new rows, [dual writes](/guides/companions/dual-write/) can append to an existing Delta table and update its companion. See [row-level deletes](/guides/companions/deletes/) for the two ways this is done.
+Once synced, the companion excludes rows covered by Delta deletion vectors. [Row-level deletes](/guides/companions/deletes/) describes the two ways this is done. To append new rows and update the companion in one step, see [dual writes](/guides/companions/dual-write/).
 
 ## Column mapping
 
 Tables with column mapping in `name` or `id` mode are supported. Columns are indexed and queried under their logical names. Renaming a column after the companion was built makes the next sync fail, and the companion must be [rebuilt](/guides/companions/sync/#when-a-rebuild-is-needed).
-
-## Scale
-
-Delta sync is available. The move to a reader built on Delta Kernel is [partially implemented](/reference/availability/).
 
 ## What is refused
 

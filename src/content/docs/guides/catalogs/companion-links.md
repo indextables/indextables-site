@@ -92,7 +92,6 @@ A lookup name can also target an eligible [Delta dual write](/guides/companions/
 - A source with no applicable link fails lookup with the expected property keys, full source-table name and an `ALTER TABLE … SET TBLPROPERTIES` hint. A missing named link also identifies the catalog link name and suggests `LINK ... NAME`.
 - A default `LINK` refuses existing non-empty default or regional link properties when the relative-path property is not exactly `.`. Rewrite the existing properties to full companion roots with relative path `.` before linking.
 - The lookup catalog refuses source path identifiers such as `delta.\`/warehouse/events\`` and source-table version or timestamp reads (`VERSION AS OF`, `TIMESTAMP AS OF`).
-- `LINK` and `UNLINK` refuse a source table name containing `/` before loading it.
 - An IndexTables lookup catalog cannot use another IndexTables catalog as its source catalog.
 - Choose the link on the catalog. Passing `companion.link` as a scan or write option fails planning, even when the value matches the catalog's. Reads and commands validate the resolved link against each companion snapshot used to plan a scan or commit. Reading directly by root does not look up source link properties.
 - For external Delta tables on S3-compatible storage in open-source Unity Catalog, Spark 4.2 with connector 0.7.0 supports property changes with the required permissions and successful read-back. Spark 3.5 with connector 0.2.1 can read an existing link but cannot change it with `LINK` or `UNLINK`.

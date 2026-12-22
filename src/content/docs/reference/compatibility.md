@@ -62,14 +62,7 @@ The compatibility baseline is the released IndexTables 0.5.5.
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
 
-Companion splits using `text_and_string` are readable only by this implementation. Released 0.5.5 rejects that indexing mode while building and fails loudly if it reads such a companion; it does not return wrong rows. Companion splits can hold value ranges for source files, which 0.5.5 ignores; a merge by 0.5.5 drops them. The table format also permits Zstandard-compressed FileEntry manifests, which 0.5.5 reads. A companion created for dual writes with read-time deletes starts at reader and writer protocol 5 before its first split.
-
-### When both versions use the same table
-
-- A 0.5.5 reader cannot read Variant columns written here. On companions with recorded deletes, a filtered count in 0.5.5 can include deleted rows.
-- A 0.5.5 merge can fail if an append changed a field's indexing mode, for example from JSON to raw text. Use the new version for compaction with compatible split schemas.
-- Avoid nesting table roots under a table maintained by 0.5.5. Its purge can remove files belonging to the nested table.
-- A 0.5.5 reader can continue using a cached snapshot after log history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
+While both versions use a table, follow [running both versions against the same tables](/guides/migrate/from-0-5/#running-both-versions-against-the-same-tables).
 
 ## Feature availability
 

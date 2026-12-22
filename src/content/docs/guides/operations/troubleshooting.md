@@ -16,13 +16,14 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
-| Spark reports a syntax error at `indexquery`, `MERGE SPLITS` or another IndexTables statement | The session extension is not loaded | Set `spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions` before the session starts. With other extensions, separate the names with commas |
+| Spark reports a syntax error at `indexquery`, the search text, `MERGE SPLITS` or another IndexTables statement, or a table `INDEXTABLES` that cannot be found | The session extension is not loaded | Set `spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions` before the session starts. With other extensions, separate the names with commas |
 | `Failed to find the data source: indextables` | The jar is not on the driver's classpath | Add the [IndexTables jar](/start/install/) with `--jars` or in the cluster's configuration |
 | `IndexTablesNativeLoadException` | The native library does not match the machine, or cannot be unpacked | Check that the jar was built for this operating system and processor. If the temporary directory does not allow executables, set `native.extractionDir` to one that does |
-| `NoClassDefFoundError`, also under `could not be instantiated` | The jar was built for another Spark or Scala version | Use the [artifact for your Spark version](/reference/compatibility/) |
+| `NoClassDefFoundError: org/apache/arrow/c/…` | The Arrow C Data jar is missing | Add [both jars](/start/install/#start-spark-with-the-jars) |
+| Another `NoClassDefFoundError`, also under `could not be instantiated` | The jar was built for another Spark or Scala version | Use the [artifact for your Spark version](/reference/compatibility/) |
 | `the L2 disk cache is not configured` | Queries need a local disk cache, or your explicit choice to go without | Set `spark.indextables.cache.disk.path` to a writable local directory, or `spark.indextables.cache.disk.enabled=false`, when the application starts. See [caches](/guides/operations/caches-and-prewarm/) |
 | `requires identifier-bearing session-catalog resolution` | Spark 4.2 needs the IndexTables session catalog for tables used by name | Set `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog` when the session starts. See [tables by name](/guides/catalogs/tables-by-name/) |
-| `is process-scoped`, or `cannot change while the JVM runs` | The setting is fixed when the process starts | Set it in the application's Spark configuration and restart. The [configuration reference](/reference/configuration/) marks these settings *process-scoped* |
+| `is process-scoped`, `cannot change while the JVM runs`, or `… is in effect in this JVM` | The setting is fixed when the process starts | Set it in the application's Spark configuration and restart. The [configuration reference](/reference/configuration/) marks these settings *process-scoped* |
 
 ## Searching
 
@@ -46,7 +47,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | A query is slow | It reads many files, or Spark filters rows the index could have found | [Find out what is slow](/guides/operations/memory-and-tuning/#a-query-is-slow) |
 | New rows do not appear | The DataFrame keeps the version it was loaded with, or the read may use a recent version | Load the table again. If `transaction.cache.ttl.ms` is above zero, wait that long or run `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE` |
 | A companion lacks new rows | It shows its source as of the last sync | [Sync it](/guides/companions/sync/) |
-| `option("versionAsOf", …)` or `timestampAsOf` changes nothing | There is no time travel in Spark. When a table is loaded by path, these options are ignored and the latest rows come back | See [what is not supported](#not-supported) |
+| `option("versionAsOf", …)` or `timestampAsOf` changes nothing | There is no time travel in Spark | See [known defects](#known-defects) |
 
 ## Writing
 
@@ -79,7 +80,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
-| `the memory reservation of category … was denied` | A task asked for more memory than Spark could give it | [Give tasks more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
+| `the memory reservation of category … was denied` | A task asked for more memory than Spark could give it. `MERGE SPLITS` in a small local session is a common case | [Give tasks more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
 | The cluster manager kills an executor or driver for using too much memory | Memory outside the Java heap needs room in the container | Raise `spark.executor.memoryOverhead` or `spark.driver.memoryOverhead` |
 
 ## Maintenance
@@ -88,7 +89,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 |---|---|---|
 | `cleanup skipped because storage time could not be established` | The storage service's clock is not known | See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing) |
 | `below the table's orphan floor`, or `below the 24-hour minimum` | The retention is shorter than the safe minimum | Choose a longer retention. Do not turn the check off while anything writes |
-| `Couldn't find …`, or `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND`, from `show()` on a `DESCRIBE`, `PREWARM`, `FLUSH` or `INVALIDATE` command | A defect in this version | Read the result with `collect()` |
+| `Couldn't find …`, or `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND`, from `show()` on a command | A defect in this version | Read the result with `collect()`. See [known defects](#known-defects) |
 | A predicate is refused | `WHERE` in a command takes partition columns only, and must name one | Filter on a partition column |
 | A parse error, although every clause is right | The clauses are in another order | Put them in the order of the [SQL reference](/reference/sql-commands/) |
 | A column or table named like a keyword is refused | `merge`, `splits`, `where`, `target`, `size`, `precommit` and `flush` are reserved in these commands | Write the name in backquotes |
@@ -121,12 +122,22 @@ A wrong setting raises `IndexTablesConfigException`, in `io.indextables.spark.co
 
 An error raised in a task, or by one step of a command, arrives inside another, such as `SparkException` or `MergeSplitsException`. Follow `getCause()` to the class above. In Python, the exception's `java_exception` holds the Java one.
 
+## Known defects
+
+These are faults in the current version. Each has a way around it.
+
+**An old version of a table is not refused.** Spark cannot read an older version. When a table is loaded by path, the options `versionAsOf` and `timestampAsOf` are ignored: the latest rows come back, with no error. Leave these options out. The DataFusion adapter can [pin a version](/guides/datafusion/adapter/#a-provider-reads-one-version).
+
+**`show()` fails on some commands.** So do `select()` and `limit()`. The commands are `PREWARM`, `FLUSH`, `INVALIDATE` and every `DESCRIBE` except `DESCRIBE INDEXTABLES MERGE JOBS`. The error is `Couldn't find …` on Spark 3.5 and `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND` on Spark 4.2. Read the result with `collect()`. The `spark-sql` program prints these results correctly.
+
+**An overwrite from an older DataFrame loses rows.** An overwrite replaces what the table holds when the write is planned. The rows it writes come from the version the DataFrame had when it was loaded. If another job adds rows in between, they are removed, with no error. Load the table immediately before you write it back, and make sure that nothing else writes to it meanwhile. An `INSERT OVERWRITE … SELECT` that reads and writes in one statement uses one version for both.
+
 ## Not supported
 
 These are refused, or have no effect today:
 
-- reading an older version of a table from Spark (time travel). The DataFusion adapter can [pin a version](/start/datafusion/) when it opens a table;
-- `UPDATE`, `DELETE` and `MERGE INTO`. Replace whole partitions with `replaceWhere`, or remove them with `DROP INDEXTABLES PARTITIONS`;
+- reading an older version of a table from Spark (time travel);
+- `UPDATE`, `DELETE` and `MERGE INTO`. See [change or delete rows](/guides/tables/write/#change-or-delete-rows);
 - a streaming sink. Use `foreachBatch`;
 - HDFS;
 - ``SELECT … FROM indextables.`/path` ``. Load the path as a DataFrame, or [register the table by name](/guides/catalogs/tables-by-name/);

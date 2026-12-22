@@ -107,7 +107,7 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 ## Check that it worked
 
 - Commands return a `status` column: `success`, `no_action`, `dry_run` and so on. Test it, not the message.
-- Read the result of a `DESCRIBE`, `PREWARM`, `FLUSH` or `INVALIDATE` command with `collect()`. In this version `show()` and `select()` fail on it.
+- Read the result of a command with `collect()`, not `show()`, which [fails on some commands](/guides/operations/troubleshooting/#known-defects).
 - `EXPLAIN` shows what the index answers, under `pushed` in the IndexTables scan. A `Filter` above the scan is work Spark does itself.
 - After a change of settings, look in the driver's log for a warning about an unrecognized key. A misspelled key does not fail.
 - `DESCRIBE INDEXTABLES ENVIRONMENT` lists versions and the settings in effect.
@@ -117,13 +117,14 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 | Mistake | What happens | Instead |
 |---|---|---|
 | Searching a column that was not written as `text` | No rows and no error | Write it as `text`; use `TEXTSEARCH` to get an error when it is not |
-| Treating `collect()` as complete | Fast mode may stop at a limit, with a warning in the log | Use exact mode, or count |
+| Treating `collect()` as complete | Fast mode may stop at a limit, with a warning in the driver's log only | Use exact mode |
 | `df.cache()` and then `indexquery` | An error | Search first, then cache |
 | `indexquery` in `SELECT` or `CASE`, or on a Delta table | An error | Put it in `WHERE`, on an IndexTables table |
 | `spark.conf.set` for a cache setting | It is refused; the process has already started | Set it when the application starts |
 | Setting `indexing.typemap.*` on a read | It does nothing | Set it on the first write |
-| `option("versionAsOf", …)` | Ignored when loading by path: the latest rows come back, with no error | There is no time travel in Spark. Tell the person |
-| `MERGE INTO`, `UPDATE`, `DELETE` | An error | `replaceWhere` on partitions, or `DROP INDEXTABLES PARTITIONS` |
+| Overwriting a table without its `indexing.typemap.*` settings | The columns become whole values, and word searches find nothing | Give the settings with every full overwrite; appends can leave them out |
+| Asking Spark for an older version of a table | It cannot, and [may not say so](/guides/operations/troubleshooting/#known-defects) | Tell the person that Spark reads the latest version only |
+| `MERGE INTO`, `UPDATE`, `DELETE` | An error | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows) |
 | Quoting a table name in a command: `MERGE SPLITS 'logs.events'` | An error: a quoted string is a location | `MERGE SPLITS logs.events` |
 | `PURGE INDEXTABLES` | A parse error | `PURGE INDEXTABLE`, singular |
 | Clauses in another order | A parse error | The order in the [SQL reference](/reference/sql-commands/) |
@@ -134,7 +135,7 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 - **Run `PURGE`, `TRUNCATE INDEXTABLES TIME TRAVEL` or `DROP INDEXTABLES PARTITIONS`** on a table you did not create. Run it with `DRY RUN` where there is one, and show the result.
 - **Lower a retention, or set `purge.retentionCheckEnabled` to `false`.** Files that a running query or write needs can be deleted.
 - **Repeat an append after an error that says the outcome is unknown.** Rows can be added twice. [Check first](/concepts/concurrency/#when-the-outcome-is-not-known).
-- **Overwrite a table with a DataFrame that was read from it earlier.** Rows added in between are lost. [Use one statement](/concepts/concurrency/#read-a-table-and-overwrite-it).
+- **Overwrite a table with rows read from the same table.** There are [rules that keep it from losing rows](/concepts/concurrency/#read-a-table-and-overwrite-it).
 - **Delete or edit files under `_transaction_log/`**, or index files.
 - **Put credentials in code, in a table property or in a location.**
 - **Quote a speed-up or a default from memory.** This site publishes no speed figures; defaults are in the [configuration reference](/reference/configuration/).

@@ -47,7 +47,7 @@ Note the singular `INDEXTABLE`.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 
-File retention and log retention are separate. Reading an old version requires both its log history and the files it references. Today only the [DataFusion adapter](/start/datafusion/) can open an old version. Spark always reads the current one, and ignores a `versionAsOf` option. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
+File retention and log retention are separate. Reading an old version requires both its log history and the files it references. Only the [DataFusion adapter](/guides/datafusion/adapter/#a-provider-reads-one-version) can open an old version; Spark reads the current one. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
 
 ### When a purge deletes nothing
 
@@ -111,5 +111,3 @@ Unlike `PURGE`, it applies no retention period. It does not delete index files; 
 It returns the checkpoint version, the number of versions and checkpoints deleted, and the number of live index files kept.
 
 A writer whose planning version has been discarded can fail its conflict check. Replan against the current table before retrying.
-
-If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.

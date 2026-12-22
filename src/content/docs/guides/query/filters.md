@@ -72,7 +72,7 @@ Set it globally, per kind of operation, or per column:
 | Key | Scope |
 |---|---|
 | `acceleration.policy` | Everything |
-| `acceleration.policy.rangeFilter`, `.nullFilter`, `.aggregation` | One kind of operation |
+| `acceleration.policy.rangeFilter`, `.nullFilter`, `.aggregation`, `.sort` | One kind of operation |
 | `acceleration.column.<column>.policy` | One column |
 
 Prefix each key with `spark.indextables.`. For example:

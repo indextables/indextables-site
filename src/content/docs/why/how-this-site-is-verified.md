@@ -22,7 +22,7 @@ This site is built the same way and is linked to those requirements.
 
 ## What that means for an agent
 
-Every page is also plain Markdown: add `.md` to its address. [`/llms.txt`](/llms.txt) lists all pages and [`/llms-full.txt`](/llms-full.txt) holds the documentation in one file. The Markdown carries the page's status, engines and cited requirement IDs, so a statement can be checked against its source.
+Start with [For AI agents](/start/agents/). Every page is also plain Markdown: add `.md` to its address. [`/llms.txt`](/llms.txt) lists all pages and [`/llms-full.txt`](/llms-full.txt) holds the documentation in one file. The Markdown carries the page's status, engines and cited requirement IDs, so a statement can be checked against its source.
 
 ## What is not claimed
 

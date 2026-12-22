@@ -97,7 +97,7 @@ ORDER BY hour;
 spark.sql("SELECT trace_id FROM logs WHERE message indexquery :q", args={"q": "declined"}).show()
 ```
 
-**All the matching rows, not a sample.** `show()` and `collect()` may stop at a limit in fast mode. For an export, ask for exact mode:
+**All the matching rows, not a sample.** `collect()` may stop at a limit in [fast mode](/guides/query/read-modes/). For an export, ask for exact mode:
 
 ```python
 errors = (spark.read.format("indextables")
@@ -124,7 +124,7 @@ PURGE INDEXTABLE '/data/log-search' DRY RUN;
 
 On local disk a purge deletes nothing, because a local file system has no storage clock to measure age with. The message says so. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 
-To see which columns take the space (in PySpark, read this result with `collect()`; `show()` fails on it in this version):
+To see which columns take the space (read the result [with `collect()`, not `show()`](/guides/operations/troubleshooting/#known-defects)):
 
 ```sql
 DESCRIBE INDEXTABLES COMPONENT SIZES '/data/log-search' WHERE day = '2026-11-01';

@@ -50,7 +50,7 @@ For an existing Delta table, a [dual write](/guides/companions/dual-write/) can 
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
-- **The reader needs credentials for both** the companion's location and the source table's storage. See [credentials for sources](/guides/storage/s3/).
+- **The reader needs credentials for both** the companion's location and the source table's storage. See [credentials for sources](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).
 - **Columns left out of the index are still returned** and can still be filtered. Common filters are [applied while reading the source](/guides/query/filters/#companion-tables), and can skip source files and row groups.
 
 ## Common clauses
@@ -134,7 +134,14 @@ events = (spark.read.format("indextables")
 - Syncs always read the original source.
 - A first build can register names with `TABLE ROOTS ('eu' = 's3://replica-eu/events')`. For a companion that exists, use `SET INDEXTABLES TABLE ROOT`: a sync that finds nothing to do does not record new names.
 
-`DESCRIBE INDEXTABLES TABLE ROOTS` and `UNSET INDEXTABLES TABLE ROOT` list and remove names. See [inspect tables](/guides/operations/inspect/#alternate-source-locations-for-a-companion).
+To list and remove names:
+
+```sql
+DESCRIBE INDEXTABLES TABLE ROOTS AT 's3://my-bucket/indexes/events';
+UNSET INDEXTABLES TABLE ROOT 'eu' AT 's3://my-bucket/indexes/events';
+```
+
+Giving the location of a source directly on a read is refused. Use a registered name.
 
 ## The source must not change underneath
 

@@ -94,7 +94,7 @@ spark.conf.set("spark.indextables.s3.endpoint", "https://minio.example.com:9000"
 spark.conf.set("spark.indextables.s3.pathStyleAccess", "true")
 ```
 
-**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. Before its first commit to a store, IndexTables tests this with a small probe object, which it then deletes. If the store does not honour them, commits are refused, so a concurrent commit cannot be lost; reads still work. Setting `s3.conditionalPut` to `disabled` skips the test and refuses every commit. Credentials for writing therefore need permission to create and delete objects under the table's location. See [permissions on storage](/guides/storage/security/#permissions-on-storage).
+**Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. IndexTables tests this before its first commit, with a [small probe object](/guides/storage/security/#permissions-on-storage). If the store does not honour them, commits are refused, so a concurrent commit cannot be lost; reads still work. Setting `s3.conditionalPut` to `disabled` skips the test and refuses every commit.
 
 **Purging needs a clock bound.** On these stores `PURGE INDEXTABLE` deletes nothing until you [state how accurate the store's clock is](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 

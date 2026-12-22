@@ -1,7 +1,7 @@
 ---
 title: Get started with Spark
 description: Write a small table, search it, and count matches, in about ten minutes on your own machine.
-sidebar: { order: 1 }
+sidebar: { order: 2 }
 lid:
   reviewed: 03d51a0
   fingerprint: fb710070f8fe
@@ -155,7 +155,7 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
 ## Two things to know early
 
-**Choose a read mode.** Fast mode may limit how many rows a query returns to you, and tells you when it did. It never limits the rows that feed a write, a cache, a join or an aggregate. For complete results set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/).
+**Choose a read mode.** Fast mode, the default, may limit how many rows a query returns to you, and logs a warning when it did. It never limits the rows that feed a write, a cache, a join or an aggregate. For complete results set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/).
 
 **Apply `indexquery` before caching.** The operator has to reach the IndexTables scan, so it cannot run over a DataFrame you have already cached.
 
@@ -166,3 +166,5 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 - [Use tables by name](/guides/catalogs/tables-by-name/) in a catalog, with `CREATE TABLE`. On Spark 4.2 this can need one more setting.
 - [Index an existing Delta, Iceberg or Parquet table](/guides/companions/overview/).
 - [Run on S3](/guides/storage/s3/).
+- [Worked example: search application logs](/guides/examples/search-logs/).
+- [Troubleshooting](/guides/operations/troubleshooting/).

@@ -121,7 +121,7 @@ INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR logs.events;
 
 These commands reach the driver and every live executor, and report a row for each. An executor that could not be reached is reported as such; a command that changes state fails if any target was not reached.
 
-The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge.
+The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge. Read the results of these commands [with `collect()`](/guides/operations/troubleshooting/#known-defects).
 
 ## Log-state memory
 

@@ -64,13 +64,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
 </TabItem>
 </Tabs>
 
-### Where catalog settings come from
-
-In order of precedence:
-
-1. The command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses.
-2. The values the companion stored at its first build, so later syncs need not repeat them.
-3. `spark.indextables.iceberg.*` in the session.
+The clauses are remembered, so later syncs need not repeat them. [Iceberg companions](/guides/companions/iceberg/#catalogs) lists the settings and which source wins.
 
 ### Credentials
 
@@ -102,15 +96,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/delta/events'
 
 ## Different credentials for source and index
 
-The source table and the companion often live in different buckets or accounts. Give the source its own credentials:
-
-```python
-spark.conf.set("spark.indextables.companion.parquet.aws.accessKey", "<source-access-key>")
-spark.conf.set("spark.indextables.companion.parquet.aws.secretKey", "<source-secret-key>")
-spark.conf.set("spark.indextables.companion.parquet.aws.region", "eu-west-1")
-```
-
-When any source credential key is set, the source is opened with those keys alone and never falls back to the index's credentials. Readers of the companion need them too, because rows are fetched from the source.
+The source table and the companion often live in different buckets or accounts. Give the source [its own credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account), for building and for reading.
 
 ## Then query it
 

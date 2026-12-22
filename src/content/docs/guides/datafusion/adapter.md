@@ -70,21 +70,7 @@ let factory = IndexTablesTableFactory::new(resolver).with_listing_mode(ListingMo
 
 ## The process host
 
-Caches, the table-log cache and memory accounting are shared by every session in a process. You register a Tokio runtime, a memory pool, warm-up settings and a cache configuration once:
-
-```rust
-let cache = CacheConfig {
-    l2: L2Config::explicit("/data/indextables-cache").into(),
-    ..CacheConfig::default()
-};
-let _host = register_process_host_with_cache(
-    tokio::runtime::Handle::current(),
-    pool,
-    WarmupSettings { threads: 2, regex_compile_budget: None },
-    cache,
-    None,
-)?;
-```
+Caches and memory accounting are shared by every session in a process. You [register a process host](/start/datafusion/) once, with a Tokio runtime, a memory pool, warm-up settings and a cache configuration.
 
 `threads` sizes the pool that prepares queries. Queries need a disk cache: name a local directory as above, or pass `CacheConfig::explicitly_disabled()`. The shorter `register_process_host` configures neither, so every scan after it fails during planning.
 
@@ -93,6 +79,10 @@ Scans reserve memory from the DataFusion memory pool of the task they run in; lo
 ## Metrics
 
 Scan nodes report DataFusion metrics, visible with `EXPLAIN ANALYZE`.
+
+## Errors
+
+`core_error_of` returns the IndexTables error inside a `DataFusionError`, and `core_error_kind` its kind, so that code need not parse messages.
 
 ## Companions
 

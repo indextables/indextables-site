@@ -64,8 +64,6 @@ REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
   AT LOCATION '<target root>/_transaction_log'
 ```
 
-If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
-
 See [maintenance](/guides/maintenance/overview/).
 
 ## Companions

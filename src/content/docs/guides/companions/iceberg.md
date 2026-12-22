@@ -27,7 +27,7 @@ The source is named as `namespace.table`. The catalog it lives in is given on th
 | `glue` | AWS Glue | Catalog construction only |
 | `hms` | Hive Metastore | Catalog construction only |
 
-Catalog settings are taken, in order, from the command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses, then the values stored in the companion by its first build, then session configuration:
+The command's `CATALOG`, `TYPE` and `WAREHOUSE` clauses win over the values the companion stored at its first build, and those win over these session settings:
 
 | Key (`spark.indextables.iceberg.`) | Meaning |
 |---|---|
@@ -42,7 +42,7 @@ Full examples for each catalog are in [catalog sources for companions](/guides/c
 
 ## Credentials
 
-When the catalog issues storage credentials, they are used to read the table's metadata and manifests, and are refreshed by reloading the table. Source credentials you configure explicitly take precedence, and build tasks read data files with the configured source credentials.
+The catalog can issue credentials for the table's metadata. Data files are read with the source credentials you configure. See [which credentials are used](/guides/catalogs/catalog-sources/#credentials).
 
 ## Keeping it current
 

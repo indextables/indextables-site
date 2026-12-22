@@ -1,7 +1,7 @@
 ---
 title: Install
 description: Artifacts, supported Spark versions, platforms and how to build from source.
-sidebar: { order: 3 }
+sidebar: { order: 1 }
 lid:
   reviewed: 03d51a0
   fingerprint: 36b869d8c1ab
@@ -106,16 +106,7 @@ spark.read.format("indextables").load(root).where("body indexquery 'hello'").sho
 
 The search returns the row. That proves the jars, the native library, the extension and the disk cache.
 
-If it fails:
-
-| Error | Cause and remedy |
-|---|---|
-| `Syntax error at or near` the search text, or `INDEXTABLES` reported as a table that cannot be found | The session extension is not enabled. Set `spark.sql.extensions` before the session is created |
-| `the L2 disk cache is not configured` | Set `spark.indextables.cache.disk.path`, or set `spark.indextables.cache.disk.enabled=false`. Set it before the application starts |
-| `spark.indextables.cache.disk.path is … but … is in effect in this JVM` | The cache path cannot change while Spark runs. Restart the application |
-| `NoClassDefFoundError: org/apache/arrow/c/ArrowArray` | The Arrow C Data jar is missing from the classpath |
-| `the memory reservation of category … was denied` | Spark has too little memory for the operation; `MERGE SPLITS` in a small local session is a common case. Raise `spark.driver.memory` in local mode, or `spark.executor.memory` on a cluster |
-| `requires identifier-bearing session-catalog resolution` | On Spark 4.2, tables by name need [the session-catalog setting](/guides/catalogs/tables-by-name/#set-up) |
+If it fails, find the message under [troubleshooting](/guides/operations/troubleshooting/#starting-a-session).
 
 ## DataFusion
 

@@ -49,17 +49,21 @@ INSERT INTO logs.events SELECT * FROM staging.events_today;
 
 The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, they need the [IndexTables session catalog](/guides/catalogs/tables-by-name/). To index a column as text from SQL, [set the option on the session](/guides/tables/field-types/#the-one-decision-that-matters-most) first.
 
-`append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends must match. Spark's default save mode is not supported, so always give `append` or `overwrite`. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
+`append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends keep those choices and can leave the options out. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
 
-For partitioned tables, Spark can [sort rows within each task](/guides/tables/partitioning/) so a writer can finish one partition before opening the next.
+- **Always give a mode.** Spark's default save mode is refused with a message that names `ErrorIfExists`.
+- **An append needs the table's columns.** An extra column is refused. A missing one is filled with nulls on Spark 4.2 and refused on Spark 3.5.
 
 ## Overwrite
 
 <Tabs syncKey="lang">
 <TabItem label="PySpark">
 ```python
-# Replace the whole table
-df.write.format("indextables").mode("overwrite").save(root)
+# Replace the whole table. Give the indexing options again.
+(df.write.format("indextables")
+  .option("spark.indextables.indexing.typemap.message", "text")
+  .partitionBy("day")
+  .mode("overwrite").save(root))
 
 # Replace the partitions matching a predicate; every row of df must satisfy it
 (df.write.format("indextables")
@@ -69,8 +73,11 @@ df.write.format("indextables").mode("overwrite").save(root)
 </TabItem>
 <TabItem label="Scala">
 ```scala
-// Replace the whole table
-df.write.format("indextables").mode("overwrite").save(root)
+// Replace the whole table. Give the indexing options again.
+df.write.format("indextables")
+  .option("spark.indextables.indexing.typemap.message", "text")
+  .partitionBy("day")
+  .mode("overwrite").save(root)
 
 // Replace the partitions matching a predicate; every row of df must satisfy it
 df.write.format("indextables")
@@ -80,7 +87,10 @@ df.write.format("indextables")
 </TabItem>
 <TabItem label="Spark SQL">
 ```sql
+-- Replace the whole table. Set the indexing options again.
+SET spark.indextables.indexing.typemap.message = text;
 INSERT OVERWRITE logs.events SELECT * FROM staging.events;
+RESET spark.indextables.indexing.typemap.message;
 ```
 </TabItem>
 </Tabs>
@@ -89,17 +99,35 @@ An overwrite is one commit that removes the replaced splits from the table and a
 
 Rules that differ from other formats:
 
+- **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. `replaceWhere` keeps the table's choices.
 - **`replaceWhere` takes partition columns only.** A predicate on any other column is rejected before the job starts, because replacing part of an index file would mean rewriting it.
 - **Dynamic partition overwrite is not supported.** With `partitionOverwriteMode` set to `dynamic`, a full overwrite of a partitioned table fails before any task runs and points you to `replaceWhere`. It does not silently replace the whole table.
 - **Changing the schema needs `overwriteSchema=true`.** Without it, a full overwrite whose columns or partition columns differ from the table's is rejected. Appends never change the schema.
-- **Row-level changes are not supported.** `UPDATE`, `DELETE` and `MERGE INTO` fail. Replace whole partitions, or [drop them](/guides/maintenance/overview/).
 - **A new table needs an empty directory.** Creating a table in a directory that already holds other files fails, so a later purge cannot mistake them for its own.
+
+## Change or delete rows
+
+`UPDATE`, `DELETE` and `MERGE INTO` are not supported. To remove whole partitions, use [`DROP INDEXTABLES PARTITIONS`](/guides/maintenance/overview/#drop-partitions). To change or delete some rows, write their partition again without them:
+
+```python
+root = "s3://my-bucket/events"
+day = "day = '2026-11-01'"
+
+kept = (spark.read.format("indextables").load(root)
+  .where(day).where("user_id <> 'u-48213'"))
+
+(kept.write.format("indextables")
+  .option("replaceWhere", day)
+  .mode("overwrite").save(root))
+```
+
+Load the table immediately before the write, and let nothing else write to those partitions meanwhile. See [read a table and overwrite it](/concepts/concurrency/#read-a-table-and-overwrite-it). The old files stay in storage until a [purge](/guides/maintenance/purge/), so data that must be erased is not gone before that.
 
 ## What a commit guarantees
 
-- **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands. Spark always reads the latest version it knows of; it cannot query an older one.
-- **Concurrent writes are checked for conflicts.** Compatible appends can retry at a later version. If concurrent writes establish different indexing signatures for the same column, the conflicting write fails and names the column and both signatures. An overwrite can also conflict with new data in the partitions it replaces.
-- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). Check the log before repeating an append if its outcome is uncertain.
+- **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands. Spark cannot query an older version.
+- **Concurrent writes are checked for conflicts.** Compatible appends can retry at a later version. If concurrent writes establish different indexing signatures for the same column, the conflicting write fails and names the column and both signatures. See [which operations conflict](/concepts/concurrency/#which-operations-conflict).
+- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). If the outcome of an append is uncertain, [check the log](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat it.
 
 Because commits rely on put-if-absent, the storage must support it. S3 and most S3-compatible stores do; see [S3](/guides/storage/s3/).
 
@@ -117,7 +145,7 @@ Their settings are under `mergeOnWrite.*`, `purgeOnWrite.*` and `checkpoint.*` i
 
 ## Ingesting Parquet files
 
-Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Standalone zero-shuffle ingest is [partially implemented](/reference/availability/). Work on estimating output sizes has started. The Spark ingest path is still under development, even though the [configuration reference](/reference/configuration/) lists `write.zeroShuffle.*`.
+Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Loading Parquet files without a shuffle is planned. The `write.zeroShuffle.*` settings belong to it, and a write that sets one is refused today.
 
 ## Limits
 

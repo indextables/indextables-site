@@ -34,6 +34,7 @@ spark = (SparkSession.builder
           "io.indextables.extensions.IndexTablesSparkExtensions")
   .config("spark.sql.catalog.spark_catalog",
           "org.apache.spark.sql.delta.catalog.DeltaCatalog")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .getOrCreate())
 ```
 
@@ -63,6 +64,7 @@ spark = (SparkSession.builder
   .config("spark.sql.catalog.spark_catalog",
           "org.apache.iceberg.spark.SparkSessionCatalog")
   .config("spark.sql.catalog.spark_catalog.type", "hive")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .getOrCreate())
 ```
 

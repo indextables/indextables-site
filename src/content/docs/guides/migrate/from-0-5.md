@@ -99,9 +99,11 @@ During a migration, some clusters may still run 0.5.5.
 - **Iceberg companions built by 0.5.x** are refused on read until a sync by the new version records the source's deletes, because 0.5.x applied none.
 - **Delta companions built by 0.5.x** over a source with deletion vectors are refused on read until a sync records them.
 - **Variant columns** written by the new version on Spark 4.2 cannot be read by 0.5.5.
+- **Companions that use `text_and_string`** cannot be read by 0.5.5. It fails with an error and never returns wrong rows.
+- **Merging a companion with 0.5.5** drops the value ranges recorded for source files. Filters on columns outside the index then read more files.
+- **A table inside the directory of a table that 0.5.5 maintains** can lose files to its purge. Do not nest tables.
 - **Tables by name**: 0.5.5 on Spark 3.5 cannot read catalog entries by name. Keep reading by path there.
 
-Companion splits indexed with `text_and_string` are readable only by this implementation. Released 0.5.5 rejects the mode when building and fails loudly when reading such a companion; it never returns wrong rows. Zstandard-compressed FileEntry manifests remain readable by 0.5.5. A companion created for dual writes starts at reader and writer protocol 5, even before its first split.
 
 ### Maintenance during a rolling upgrade
 

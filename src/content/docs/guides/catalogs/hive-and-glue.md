@@ -19,6 +19,7 @@ Nothing about IndexTables changes: the statements in [Use tables by name](/guide
 ```python
 spark = (SparkSession.builder
   .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .config("spark.sql.catalogImplementation", "hive")
   .config("spark.hadoop.hive.metastore.uris", "thrift://metastore.example.com:9083")
   .enableHiveSupport()

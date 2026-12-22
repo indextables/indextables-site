@@ -1,7 +1,7 @@
 ---
 title: What is not supported
 description: Every catalog and statement IndexTables refuses, why, and what to do instead.
-sidebar: { order: 9 }
+sidebar: { order: 10 }
 lid:
   reviewed: 03d51a0
   fingerprint: c0e1fe80678f

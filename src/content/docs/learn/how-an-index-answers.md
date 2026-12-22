@@ -17,8 +17,6 @@ lid:
 
 **The transaction log.** A small set of files that lists which splits currently make up the table. Adding data adds splits to the list; nothing is edited in place. Readers see one consistent version of the list for the whole query.
 
-A setting, `transaction.cache.ttl.ms`, can let a read reuse a list it fetched a short time ago. Writes and maintenance always ask for the newest one.
-
 **Your query engine.** Spark or DataFusion. It decides which splits to look at and combines the results.
 
 ## What happens when you ask

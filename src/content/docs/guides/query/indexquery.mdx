@@ -55,7 +55,7 @@ WHERE indexquery(message, 'connection AND (timeout OR refused)')
 
 `TEXTSEARCH` and `FIELDMATCH` behave like `indexquery` and add a check that the column is indexed the way you expect, so a mistake fails instead of returning nothing.
 
-The query must be a string literal, or in Spark a bound parameter such as `message indexquery :q`. Spark also registers [function forms](/reference/sql-commands/#search-operators-and-functions) such as `indextables_indexquery(col, 'q')`.
+The query must be a string literal, or in Spark a bound parameter such as `message indexquery :q`. Always [bind text that comes from a user](/start/agents/#pass-search-text-as-a-parameter). Spark also registers [function forms](/reference/sql-commands/#search-operators-and-functions) such as `indextables_indexquery(col, 'q')`.
 
 The column must be a top-level column. To search inside a struct, map, array or JSON column, write the path in the query, as shown [below](#nested-columns).
 

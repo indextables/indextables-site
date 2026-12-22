@@ -11,7 +11,7 @@ lid:
 engine: [spark]
 ---
 
-IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The commands below are settled. Query profiles include wall-time rows for the query, native work, host work, attributed time and unattributed time; `BY EXECUTOR` adds native, attributed and unattributed rows per executor. Profiles also include category rows and object-request rows, with section wall-time and share columns. Inexact attribution and request counts are marked in the returned rows.
+IndexTables can report where time goes: across the cluster in aggregate, for one query, and by CPU stack. The commands are settled; the columns and rows they return can still change.
 
 ## Aggregate profiler
 
@@ -46,7 +46,7 @@ DESCRIBE INDEXTABLES PROFILE FOR QUERY 12 BY EXECUTOR;
 EXPORT INDEXTABLES TRACE FOR QUERY 12 TO 's3://my-bucket/traces/q12.json';
 ```
 
-`SHOW INDEXTABLES TRACES` lists what is kept, newest first. A query ID is Spark's SQL execution ID, as in the SQL tab of the Spark UI: write the number (`12`) or the quoted form the list shows (`'sql:12'`). Without `TO`, `EXPORT` writes under `observability.output.root` and returns the path. The driver keeps a limited number of traces for a limited time; the limits are the `observability.store.*` settings. You can see your own traces only.
+`SHOW INDEXTABLES TRACES` lists what is kept, newest first. A query ID is Spark's SQL execution ID, as in the SQL tab of the Spark UI: write the number (`12`) or the quoted form the list shows (`'sql:12'`, or `'job:<uuid>'` for a background job). A profile shows where the query's time went, by category, and its requests to storage; `BY EXECUTOR` splits it by executor. Read it [with `collect()`](/guides/operations/troubleshooting/#known-defects). Without `TO`, `EXPORT` writes under `observability.output.root` and returns the path. The driver keeps a limited number of traces for a limited time; the limits are the `observability.store.*` settings. You can see your own traces only.
 
 A trace covers the driver and every executor in one file, in Chrome Trace Event format, which opens in Perfetto and similar viewers.
 
@@ -61,11 +61,11 @@ Query text and literal values are left out of traces unless the session sets `ob
 | `not_requested` | Collection was off when the query ran | Turn on `observability.collect` and run it again |
 | `plugin_not_loaded` | The application has neither the plugin nor the alternative transport | Set one of them at application start |
 | `plugin_unavailable` | The same, seen from a Spark Connect client | Ask the server's operator to set one |
-| `transport_unavailable` | The alternative transport did not start in time. Collection is off until the application restarts | Restart the application; if it happens again, raise `observability.transport.finalDrainMs` |
+| `transport_unavailable` | The [alternative transport](#where-the-plugin-cannot-be-loaded) did not start in time. Collection is off until the application restarts | Restart the application; if it happens again, raise `observability.transport.finalDrainMs` |
 | `store_full` | The driver had no room for another trace | Raise the `observability.store.*` limits, or trace fewer queries |
 | `evicted`, `unknown` | The trace is no longer kept, or is not yours | Run the query again |
 
-A row marked `partial` belongs to an operation that lost detail because a buffer was full. Its totals can still be complete.
+A row marked `partial` belongs to an operation that lost detail because a buffer was full. Its totals can still be complete. With the alternative transport, raise `observability.transport.flushTasks.executorBufferSize`.
 
 ## CPU profiles
 
