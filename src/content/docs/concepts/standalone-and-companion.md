@@ -3,7 +3,7 @@ title: Standalone and companion tables
 description: The two kinds of table, what each stores, and how to choose.
 sidebar: { order: 2 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: ff1fff624c2b
   class: derived
   cites: [CORE-TF-LAYOUT, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-SYNC-CMD, SPARK-WR-MODE, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT]

@@ -3,7 +3,7 @@ title: Splits and the transaction log
 description: The files a table is made of, how commits and snapshots work, and what checkpoints are for.
 sidebar: { order: 3 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: 928d696c08e3
   class: derived
   cites: [CORE-SF-BUN, CORE-SF-FOOT, CORE-SF-HOT, CORE-TF-LAYOUT, CORE-TF-CMT, CORE-TF-STATE, CORE-LOG-SNAP, CORE-LOG-CKPT, CORE-LOG-PRUNE, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-LOG-DIST-6201, CORE-LOG-RET, CORE-TF-PROT, CORE-CF-FB]
@@ -70,7 +70,7 @@ If an external procedure restores or rolls back the transaction log, stop reader
 | Action | Removes from the table | Deletes from storage |
 |---|---|---|
 | Overwrite, merge, drop partitions | Yes, in a commit | No |
-| `PURGE INDEXTABLE` | — | Yes, for unreferenced files past retention |
+| `PURGE INDEXTABLE` | — | Unreferenced files and old log versions, each past its retention |
 | `TRUNCATE INDEXTABLES TIME TRAVEL` | — | Old log versions |
 
 ## Compatibility

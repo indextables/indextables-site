@@ -3,7 +3,7 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: 77f615e
+  reviewed: 03d51a0
   fingerprint: 136fbb401b88
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-STO-OP, SPARK-SYNC-DLT, SPARK-SYNC-ICE, CORE-SRD-DLT, CORE-SRD-ICE, CORE-SRD-DEL, CORE-FM-JSON, SPARK-OPS-CPU-012, SPARK-MNT-PRG, CORE-CACHE-L2, CORE-CF-FB]
@@ -19,9 +19,9 @@ IndexTables is at version `0.1.0-SNAPSHOT`. The versions below are those the bui
 |---|---|---|
 | Apache Spark | 3.5.9, Scala 2.12 | `io.indextables:indextables-spark-3.5_2.12` |
 | Apache Spark | 4.2.0, Scala 2.13 | `io.indextables:indextables-spark-4.2_2.13` |
-| Apache DataFusion | The version pinned by the crate's workspace | `indextables-datafusion` |
+| Apache DataFusion | 55.2.0, with Rust 1.99.0 or later | `indextables-datafusion` |
 
-Spark Connect is supported on both Spark versions.
+[Spark Connect](/guides/operations/spark-connect/) is supported on both Spark versions. Spark 4.2 is needed for [Variant columns](/guides/tables/variant/).
 
 ## Runtime
 
@@ -47,7 +47,7 @@ Spark Connect is supported on both Spark versions.
 |---|---|
 | Parquet directories | Yes |
 | Delta Lake | Reader version up to 3; deletion vectors; column mapping in `name` and `id` modes |
-| Apache Iceberg | Parquet data files; position, equality and Puffin deletes; REST, Glue and Hive Metastore catalogs |
+| Apache Iceberg | Parquet data files; position, equality and Puffin deletes; REST, Glue and Hive Metastore catalogs. [What has been tested](/guides/companions/iceberg/#catalogs) differs by catalog |
 
 ## Tables written by 0.5.x
 
@@ -58,7 +58,7 @@ The compatibility baseline is the released IndexTables 0.5.5.
 | Tables written by 0.5.5 | Read and extended in place |
 | Tables in the 0.5.4 form | Read and extended. Concurrent writers using the 0.5.4 commit scheme are not supported |
 | Older protocols; JSON or Parquet checkpoints | Not supported |
-| Tables written here, read by 0.5.5 | Subject to the limits below, including read-time deletes, Variant columns and `text_and_string` companions |
+| Tables written here, read by 0.5.5 | Subject to the limits below, including recorded row-level deletes, Variant columns and `text_and_string` companions |
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
 
