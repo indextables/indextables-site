@@ -3,10 +3,10 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 7b31f1c11a46
+  reviewed: 77f615e
+  fingerprint: 66d1885efd14
   class: derived
-  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501]
+  cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM]
 engine: [spark]
 ---
 
@@ -103,12 +103,14 @@ BUILD INDEXTABLES COMPANION FOR (DELTA | PARQUET | ICEBERG) '<source>'
   [DRY RUN]
   [WITH STREAMING POLL INTERVAL <n> (SECONDS | MINUTES)]
 
+SET INDEXTABLES COMPANION SOURCE '<source table name>' AT <table> [DRY RUN]
+
 SET INDEXTABLES TABLE ROOT '<name>' = '<uri>' AT <table>
 UNSET INDEXTABLES TABLE ROOT '<name>' AT <table>
 DESCRIBE INDEXTABLES TABLE ROOTS AT <table>
 ```
 
-`FULL` and `INVALIDATE ALL PARTITIONS` cannot be combined with `FROM`. See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
+`FULL` and `INVALIDATE ALL PARTITIONS` cannot be combined with `FROM`. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
 
 ## Caches and prewarm
 

@@ -3,10 +3,10 @@ title: Keep a companion in sync
 description: Incremental sync, the watermark, scheduled and streaming runs, and what happens when a sync is interrupted.
 sidebar: { order: 5 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 37543d4bfa67
+  reviewed: 77f615e
+  fingerprint: 002a44b294a0
   class: derived
-  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN, SPARK-SYNC-DEL, SPARK-SYNC-META, SPARK-SYNC-CMD, SPARK-MNT-DROP, CORE-DW-OUT]
+  cites: [SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DIFF, SPARK-SYNC-STRM, SPARK-SYNC-CMT, SPARK-SYNC-PLAN, SPARK-SYNC-DEL, SPARK-SYNC-META, SPARK-SYNC-CMD, SPARK-MNT-DROP, CORE-DW-OUT, SPARK-SYNC-RNM]
   docs: [spark/companion-sync/reconcile/reconcile-design.md#Watermark, spark/companion-sync/run-modes/run-modes-design.md#Streaming]
 engine: [spark]
 ---
@@ -62,6 +62,20 @@ The command stays running on the calling thread. On each poll it checks the sour
 - Failed cycles back off. After `companion.stream.maxConsecutiveErrors` failures in a row the loop ends with an error.
 - The loop ends without error when its thread is interrupted or the Spark context stops.
 - A streaming run returns no rows. It reports through metrics and logs.
+
+## After renaming the source table
+
+A companion built from a table name records that name, and a sync given a different name fails. If the source table was renamed in its catalog, record the new name:
+
+```sql
+SET INDEXTABLES COMPANION SOURCE 'main.logs.events_v2'
+  AT 's3://my-bucket/indexes/events' DRY RUN;
+
+SET INDEXTABLES COMPANION SOURCE 'main.logs.events_v2'
+  AT 's3://my-bucket/indexes/events';
+```
+
+The statement checks that the new name is the same table at the same location before it commits, and changes no index file. A different table is refused. It works for Delta and Iceberg companions that were built from a table name. A Delta companion also needs the [Unity Catalog credential provider](/guides/catalogs/unity-catalog/). If a custom storage endpoint is configured for the source, the statement is refused; rebuild the companion instead. Stop any streaming sync that uses the old name, then start it again with the new one.
 
 ## Limiting what is indexed
 

@@ -4,8 +4,8 @@ description: Append to an existing Delta table and index the same files. Check p
 sidebar: { order: 8 }
 status: changing
 lid:
-  reviewed: 44c04db
-  fingerprint: cb060a5220fd
+  reviewed: 77f615e
+  fingerprint: e3ace38bfde9
   class: derived
   cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
@@ -17,7 +17,7 @@ Spark can append rows to an existing Delta table and index the same Parquet file
 ## Prepare the target
 
 1. [Build the companion](/guides/companions/delta/) over the whole Delta table. A companion restricted by a `WHERE` clause needs a sync instead. Complete a sync with [read-time deletes](/guides/companions/deletes/) enabled. The companion must have reached reader protocol 5.
-2. Match the source schema and partitioning. Use Delta's own `ALTER TABLE` for schema changes and sync afterwards. A dual write refuses schema merging and schema replacement.
+2. Match the source schema. Leave out `partitionBy` to use the Delta table's partitioning. If you give it, name the Delta table's partition columns in the same order; letter case does not matter. Use Delta's own `ALTER TABLE` for schema changes and sync afterwards. A dual write refuses schema merging and schema replacement.
 3. Choose a target. Use the companion root, its session-catalog entry, or the source name under a [lookup catalog](/guides/catalogs/companion-lookup/) with a [link](/guides/catalogs/companion-links/) to the companion.
 4. Set `spark.indextables.dualWrite.enabled=true` in the Spark session **before loading a named target**. For a path write, you can set it on the write itself. See [configuration](/reference/configuration/) for the `dualWrite.*` settings.
 
@@ -36,6 +36,16 @@ Delta commits first. The companion then tries to cover that version, using the s
 A matching `indextables.dualWrite` tag in a Delta commit’s `commitInfo` identifies the operation that committed. If it matches your operation ID, sync the companion instead of appending again. Failure to find the tag alone does not establish that the write failed.
 
 A trailing companion can accompany a successful statement. With `dualWrite.failOnTrailing=true`, Spark reports an error for that outcome. The error does not undo the Delta commit.
+
+## If the partition columns differ
+
+A `partitionBy` that does not match the Delta table fails the append before any task runs and before anything is committed:
+
+```text
+The dual write to <source> names partition columns ["v", "p"], which differ from the Delta table's partition columns ["p"]
+```
+
+Remove `partitionBy` or correct it, then run the append again.
 
 ## Delta requirements
 
