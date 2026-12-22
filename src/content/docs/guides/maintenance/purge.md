@@ -3,8 +3,8 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 1cc6d0d71dca
+  reviewed: 77f615e
+  fingerprint: a709380d92eb
   class: derived
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET, CORE-MAINT-PRG, SPARK-CFG-CORE]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
@@ -49,13 +49,30 @@ Note the singular `INDEXTABLE`.
 
 File retention and log retention are separate. Reading an old version requires both its log history and the files it references. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
 
+### When a purge deletes nothing
+
+`PURGE` compares file ages using the storage service's own clock. It has a built-in bound for that clock on the standard AWS S3 endpoints. Local file systems offer no such clock, and for any other S3 endpoint the clock's accuracy is unknown. In both cases the command succeeds and deletes nothing, `DRY RUN` included, and its message reads:
+
+```text
+cleanup skipped because storage time could not be established
+```
+
+For another S3 endpoint, such as a MinIO server, you can state a bound. The value is the exact endpoint, one space, and a number of milliseconds:
+
+```python
+spark.conf.set("spark.indextables.storage.purge.clockAssertion",
+               "https://minio.example.com:9000 300000")
+```
+
+The number is the most by which the clock that dates the service's responses can run ahead of the clock that dates its objects. Choose it with care: if it is too small, a purge can delete a file that is newer than the retention period. A value that names a different endpoint is not used, and the purge still deletes nothing. Local file systems have no equivalent.
+
 ### Purge automatically after writes
 
 ```python
 spark.conf.set("spark.indextables.purgeOnWrite.enabled", "true")
 ```
 
-Settings are under `purgeOnWrite.*` in the [configuration reference](/reference/configuration/).
+When such a purge is skipped because storage time could not be established, the driver logs a warning with the table's location and the reason. The write itself is unaffected. Settings are under `purgeOnWrite.*` in the [configuration reference](/reference/configuration/).
 
 ## Truncate time travel
 

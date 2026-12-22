@@ -3,10 +3,10 @@ title: S3 and S3-compatible storage
 description: Table locations, credentials, custom endpoints, and separate credentials for companion sources.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: 7f04a011f15e
+  reviewed: 77f615e
+  fingerprint: 2d8e4984b7cd
   class: derived
-  cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, CORE-STO-OP, CORE-STO-MPU, SPARK-CFG-STO, SPARK-CFG-CRED, SPARK-CFG-SRC, DF-AD-FAC, CORE-TF-CMT]
+  cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, CORE-STO-OP, CORE-STO-MPU, SPARK-CFG-STO, SPARK-CFG-CRED, SPARK-CFG-SRC, DF-AD-FAC, CORE-TF-CMT, CORE-MAINT-PRG]
 engine: [spark, datafusion]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -77,6 +77,8 @@ spark.conf.set("spark.indextables.s3.pathStyleAccess", "true")
 ```
 
 **Commits need put-if-absent.** IndexTables commits by writing a version file only if it does not already exist. The store must honour conditional puts. Stores that do not can lose a concurrent commit. `s3.conditionalPut` controls the mechanism used. Conditional replacement is a separate capability. When conditional writes are enabled, IndexTables tests whether the store rejects a replacement with a mismatched validator.
+
+**Purging needs a clock bound.** On these stores `PURGE INDEXTABLE` deletes nothing until you [state how accurate the store's clock is](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 
 ## Companion sources in another bucket or account
 

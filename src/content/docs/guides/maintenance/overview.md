@@ -3,8 +3,8 @@ title: Maintenance overview
 description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: bbfbc8bdbbd5
+  reviewed: 77f615e
+  fingerprint: 17d786d9ad4a
   class: derived
   cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]
@@ -75,7 +75,7 @@ The target must be empty. If the command is interrupted, delete the target and r
 For a table with continuous small writes:
 
 1. Enable merge-on-write, or run `MERGE SPLITS` on recent partitions on a schedule.
-2. Run `PURGE INDEXTABLE` daily.
+2. Run `PURGE INDEXTABLE` daily. On an S3-compatible endpoint other than AWS, [tell it about the store's clock](/guides/maintenance/purge/#when-a-purge-deletes-nothing) first; otherwise it deletes nothing.
 3. Run `DROP INDEXTABLES PARTITIONS` for data past its lifetime.
 
 Maintenance commits are checked for conflicts. If a command stops, inspect the result before retrying. A purge can already have removed some eligible files.

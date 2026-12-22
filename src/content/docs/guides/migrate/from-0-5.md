@@ -3,8 +3,8 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: 44c04db
-  fingerprint: ef6b94d28d59
+  reviewed: 77f615e
+  fingerprint: c034f50c9d38
   class: derived
   cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-CACHE-L2-610, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-CACHE-L2, SPARK-CFG-CORE-610, SPARK-CFG-CORE-613, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-NB-PKG, DF-AD-PROV, SPARK-STR-IF, CORE-FM-JSON, SPARK-OPS-TRACE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-STO-LOC, SPARK-CAT-DDL]
   docs: [high-level-design.md#Wire compatibility at the latest format]
@@ -50,6 +50,7 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | **`NULL` in filters** | Two-valued shortcuts in places | SQL three-valued logic throughout |
 | **Disk cache** | Optional | Configure a usable local cache on executors and the local-mode driver or explicitly set `cache.disk.enabled=false` in `SparkConf` |
 | **Transaction-log caching** | Cached log state | A latest read can reuse a snapshot within its freshness bound. A recent commit may be absent from that snapshot |
+| **`PURGE` without a trusted storage clock** | Compared file times with the local clock | On local file systems, and on S3-compatible endpoints until you [state a clock bound](/guides/maintenance/purge/#when-a-purge-deletes-nothing), succeeds and deletes nothing |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |
 
