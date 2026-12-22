@@ -41,7 +41,7 @@ A trailing companion can accompany a successful statement. With `dualWrite.failO
 
 ### Handle the outcome in code
 
-A failed append raises one of these classes from the package `io.indextables.spark.dualwrite`. Spark can wrap it, so look through the chain of causes.
+These exceptions in the package `io.indextables.spark.dualwrite` tell you what happened to the rows. After any other exception, check the Delta commit log. Spark can wrap it, so look through the chain of causes.
 
 | Exception | State of the Delta table |
 |---|---|
