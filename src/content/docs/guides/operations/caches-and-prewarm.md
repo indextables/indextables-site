@@ -72,12 +72,17 @@ Clauses must appear in this order.
 |---|---|---|
 | `TERM` | The term dictionary | Any search or exact match |
 | `POSTINGS` | Which rows contain each term | Any search or exact match |
-| `FASTFIELD` | Fast data | Range filters and aggregates |
+| `POSITIONS` | Where each term stands in the text | Phrase searches |
+| `FASTFIELD` | Fast data | Range filters, null tests and aggregates |
 | `STORE` | Stored rows | Returning rows from a standalone table |
+| `PARQUET_COLUMNS` | Column data in the source Parquet files | Returning rows from a companion |
+| `PARQUET_FAST_FIELDS` | Fast data served from the source Parquet files | Range filters and aggregates on a companion |
 
 Use `FOR SEGMENTS` to pick components explicitly. For read-time prewarm settings, see `prewarm.segments` in the [configuration reference](/reference/configuration/).
 
-On a companion, prewarm loads the index components and the matching ranges of the source Parquet files. `FASTFIELD` includes fast data that is served from Parquet.
+On a companion, `FASTFIELD` includes fast data that is served from Parquet. Column data for returning rows is loaded only when you name `PARQUET_COLUMNS`.
+
+Each row of the result covers one executor or host. Its `status` is `success`, `partial`, `failed`, `no_splits` or `not_applicable`, and `message` gives the reason or a warning, for example that the loaded data exceeds the cache's size limit. An unknown field name fails the statement.
 
 Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
 
@@ -93,7 +98,7 @@ WAIT FOR INDEXTABLES PREWARM JOBS logs.events TIMEOUT 600;
 WAIT FOR INDEXTABLES PREWARM JOBS JOB '<job_id>' TIMEOUT 600;
 ```
 
-`WAIT` returns when the jobs finish or the timeout, in seconds, passes. A timeout leaves the job running.
+`WAIT` returns when the jobs finish or the timeout, in seconds, passes. A timeout leaves the job running. Only a limited number of background prewarms run at once, set by `prewarm.async.maxConcurrent`; starting one more fails.
 
 ### On first read
 
