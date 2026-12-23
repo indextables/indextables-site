@@ -24,9 +24,15 @@ Upstream is still changing some areas. The site handles them by rule, not by jud
 - **Performance**: no latency, request count, throughput or speed-up for the current version on any page. Speed is described by mechanism (an index lookup instead of a scan). Figures from 0.5.x appear only on legacy pages and in the talk, labelled as such.
 - **Areas still changing** (clustering, profiling output and span names, the credential access-check model) get a page with `status: changing` that states what is settled and nothing else.
 
+## Prepared pages
+
+A page can be written before its feature is on the pinned commit, so that it is ready when the feature lands. Such a page has `status: planned`, opens by saying that the feature is not available yet, and rests on the user documentation of the product branch that holds the feature. Comments that begin `PUBLISH-GATE` in its frontmatter say what must hold before the page is published as available, and which other pages then change. Prepared pages come in a commit of their own, so that they can be held back.
+
+`why/next-changes` collects changes of behavior that are too small for a page and that would contradict the pages they belong to.
+
 ## Setting names
 
-A page that names a setting sends the reader to the configuration reference, so the reference must hold that name. The site check reads the names from the generated reference and looks for every `spark.indextables.…` name on a page, and for every short name in a code span whose first part is a section of the settings. A name with `*` or `<…>` stands for the names it matches; a prefix stands for the names under it. The open prefix `storage.*` covers no particular name, because it would accept any misspelling under it.
+A page that names a setting sends the reader to the configuration reference, so the reference must hold that name. The site check reads the names from the generated reference and looks for every `spark.indextables.…` name on a page, and for every short name in a code span whose first part is a section of the settings. A name with `*` or `<…>` stands for the names it matches; a prefix stands for the names under it. A `planned` page is left out of this check, because the settings of its feature are not in the reference yet; the check applies once its status changes. The open prefix `storage.*` covers no particular name, because it would accept any misspelling under it.
 
 ## Legacy content
 

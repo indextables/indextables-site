@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { footnoteProblems } from '../scripts/lib.mjs';
+import { footnoteProblems, namesListedSettings } from '../scripts/lib.mjs';
 
 const page = (p) => readFileSync(new URL(`../src/content/docs/${p}`, import.meta.url), 'utf8');
 
@@ -32,4 +32,13 @@ test('the comparison answers the same questions for each kind of system', () => 
 test('the pages where a newcomer decides link to the project status', () => {
   for (const p of ['index.mdx', 'why/why-indextables.md', 'why/compare.md', 'start/install.md', 'start/tasks.md', 'reference/availability.mdx'])
     assert.ok(page(p).includes('/why/project-status/'), p);
+});
+
+// @spec SITE-CONT-KEY-001
+test('settings are checked on every page but generated, legacy and planned ones', () => {
+  assert.equal(namesListedSettings({ lid: { class: 'derived' } }), true);
+  assert.equal(namesListedSettings({ lid: { class: 'derived' }, status: 'changing' }), true);
+  assert.equal(namesListedSettings({ lid: { class: 'derived' }, status: 'planned' }), false);
+  assert.equal(namesListedSettings({ lid: { class: 'authored' }, legacy: true }), false);
+  assert.equal(namesListedSettings({ lid: { class: 'generated' } }), false);
 });

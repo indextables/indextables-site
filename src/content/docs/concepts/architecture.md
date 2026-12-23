@@ -53,7 +53,7 @@ A Rust crate that exposes a table as a DataFusion `TableProvider`. It calls the 
 
 ## The Python binding
 
-Planned, not available yet. A Python extension links the core directly, with no JVM and no DataFusion, and exposes a table to Polars as a lazy source: Polars passes projections and predicates down and receives Arrow batches. It reads a pinned snapshot of a table from a single process.
+Planned, not available yet; see [read tables with Polars](/guides/polars/read-tables/). A Python extension links the core directly, with no JVM and no DataFusion, and exposes a table to Polars as a lazy source: Polars passes projections and predicates down and receives Arrow batches. It reads a pinned snapshot of a table from a single process.
 
 ## Storage
 

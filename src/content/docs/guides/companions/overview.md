@@ -44,7 +44,7 @@ events.where("message indexquery 'timeout' AND day = '2026-11-01'").show()
 
 To query a companion under its source table's name, [link the two](/guides/catalogs/companion-links/) and use the [companion lookup catalog](/guides/catalogs/companion-lookup/).
 
-For a Delta or Iceberg table, a [dual write](/guides/companions/dual-write/) can add rows and update the companion in one step. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
+For a Delta or Iceberg table, a [dual write](/guides/companions/dual-write/) can add rows and update the companion in one step. If the companion trails the source, sync it. [Reading rows that are not synced yet](/guides/companions/unsynced-rows/) is planned.
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 

@@ -156,7 +156,7 @@ The [project status](/why/project-status/) says what may still change.
 | [Native source filter for companion reads](/guides/query/filters/) | Spark, DataFusion | <span class="badge-s available">Available</span> | Conditions on columns left out of the index only | `CORE-SFLT` |
 | [Aggregate pushdown](/guides/query/aggregates/) | Spark, DataFusion | <span class="badge-s available">Available</span> | DataFusion: count, sum, min, max | `SPARK-RD-AGG` `CORE-AGG-EXEC` `DF-AD-AGG` |
 | [Bucket aggregates](/guides/query/aggregates/) | Spark | <span class="badge-s available">Available</span> |  | `SPARK-RD-BKT` `CORE-AGG-BKT` |
-| [Polars reads from Python](/concepts/architecture/) | Python | <span class="badge-s planned">Planned</span> |  | `PY-POLARS-READ` `PY-HOST` |
+| [Polars reads from Python](/guides/polars/read-tables/) | Python | <span class="badge-s planned">Planned</span> | Experimental. Exactly Polars 2.2.0. Standalone tables, no writes | `PY-POLARS-READ` `PY-HOST` |
 | [Spark Connect](/guides/operations/spark-connect/) | Spark | <span class="badge-s available">Available</span> | Settings fixed at start-up belong to the server | `SPARK-RD-MODE` `SPARK-CAT-DDL-336` `SPARK-OPS-CPU-012` `CORE-OBS-XPT` |
 | [Fast and exact read modes](/guides/query/read-modes/) | Spark | <span class="badge-s available">Available</span> |  | `SPARK-RD-MODE` `SPARK-RD-LIM` |
 
@@ -176,7 +176,7 @@ The [project status](/why/project-status/) says what may still change.
 | [Reading companions](/concepts/standalone-and-companion/) | Spark, DataFusion | <span class="badge-s available">Available</span> |  | `SPARK-STR-CMP` `CORE-SRCH-CMP` `DF-AD-SCAN` |
 | [Dual writes](/guides/companions/dual-write/) | Spark | <span class="badge-s partial">Partial</span> | Appends to Delta tables, and to Iceberg tables in REST and Glue catalogs. Creates Iceberg tables only. No overwrites. Partitioned Iceberg tables can get very many small files | `SPARK-DW` `CORE-DW-TGT` `CORE-DW-OUT` `CORE-DW-CRT` `CORE-DW-DML` `CORE-SCM-ICE` |
 | [Larger files from dual writes](/guides/companions/dual-write/) | Spark | <span class="badge-s planned">Planned</span> |  | `CORE-DW-DIST` `SPARK-DW-DIST` `SPARK-DW-CFG-002` |
-| [Reading the unsynced tail](/guides/companions/overview/) | Spark | <span class="badge-s planned">Planned</span> |  | `CORE-TAIL` |
+| [Reading rows that are not synced yet](/guides/companions/unsynced-rows/) | Spark | <span class="badge-s planned">Planned</span> | Delta sources only, and only inside the partitions of a WHERE clause | `CORE-TAIL` |
 
 ## Catalogs
 

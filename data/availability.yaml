@@ -22,7 +22,7 @@
     - { feature: Native source filter for companion reads, engine: [spark, datafusion], cites: [CORE-SFLT], link: /guides/query/filters/, note: Conditions on columns left out of the index only }
     - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
-    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], slices: [72], link: /concepts/architecture/ }
+    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], slices: [72], link: /guides/polars/read-tables/, note: 'Experimental. Exactly Polars 2.2.0. Standalone tables, no writes' }
     - { feature: Spark Connect, engine: [spark], cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT], link: /guides/operations/spark-connect/, note: Settings fixed at start-up belong to the server }
     - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/ }
 - area: Companions
@@ -39,7 +39,7 @@
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
     - { feature: Dual writes, engine: [spark], cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-CRT, CORE-DW-DML, CORE-SCM-ICE], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Appends to Delta tables, and to Iceberg tables in REST and Glue catalogs. Creates Iceberg tables only. No overwrites. Partitioned Iceberg tables can get very many small files' }
     - { feature: Larger files from dual writes, engine: [spark], cites: [CORE-DW-DIST, SPARK-DW-DIST, SPARK-DW-CFG-002], slices: [76], link: /guides/companions/dual-write/ }
-    - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], slices: [48, 52], link: /guides/companions/overview/ }
+    - { feature: Reading rows that are not synced yet, engine: [spark], cites: [CORE-TAIL], slices: [48, 52], link: /guides/companions/unsynced-rows/, note: 'Delta sources only, and only inside the partitions of a WHERE clause' }
 - area: Catalogs
   rows:
     - { feature: Tables by name in the session catalog, engine: [spark], cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-DDL, SPARK-CAT-WR], link: /guides/catalogs/tables-by-name/, note: 'External tables only. Spark 4.2 with its built-in catalog needs the IndexTables session catalog setting' }

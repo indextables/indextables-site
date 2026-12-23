@@ -21,8 +21,10 @@ Features marked *Available* on the [availability page](/reference/availability/)
 
 The [availability page](/reference/availability/) lists every feature that is partial or planned. Two matter most for the Alpha:
 
-- **Rows that are not synced yet.** A query on a companion of a Delta table will be able to include rows the companion has not indexed. The Alpha waits for this.
+- **Rows that are not synced yet.** A query on a companion of a Delta table will be able to [include rows the companion has not indexed](/guides/companions/unsynced-rows/). The Alpha waits for this.
 - **General patterns.** Finding rows for any `LIKE` pattern or regular expression through the index is not part of the Alpha. The engine evaluates such filters itself.
+
+[Changes prepared for the Alpha](/why/next-changes/) lists what is finished and not on this commit yet.
 
 ## What may change
 

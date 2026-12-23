@@ -54,6 +54,7 @@ export default defineConfig({
             dir('Maintenance', 'guides/maintenance'),
             dir('Operations', 'guides/operations'),
             dir('DataFusion', 'guides/datafusion'),
+            dir('Polars', 'guides/polars'),
             dir('Migrate from 0.5.x', 'guides/migrate'),
           ],
         },

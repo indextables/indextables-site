@@ -166,6 +166,10 @@ export function rowStatus(row, n, roadmap) {
   return row.slices.some((s) => roadmap.completed.has(s) || roadmap.started.has(s)) ? 'partial' : 'gap';
 }
 
+/** Whether every setting a page names must be in the configuration reference. */
+// @spec SITE-CONT-KEY-001
+export const namesListedSettings = (data) => data.lid?.class !== 'generated' && !data.legacy && data.status !== 'planned';
+
 /** Every setting name of the configuration reference: rows, aliases and ignored keys, relative to the prefix. */
 // @spec SITE-CONT-KEY-001
 export function referenceSettings(text) {
