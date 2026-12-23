@@ -3,8 +3,8 @@ title: Merge small index files
 description: MERGE SPLITS combines small splits into larger ones so queries open fewer files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: dc83db1b0f23
+  reviewed: 0b30cc4
+  fingerprint: ad64bda42852
   class: derived
   cites: [SPARK-MNT-MRG, SPARK-WR-MOW, CORE-BLD-MRG, SPARK-OPS-DMJ, CORE-BLD-MRG-014]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#MERGE SPLITS]
@@ -66,10 +66,10 @@ One row: `table_path`, `metrics`, `temp_directory_path` and `heap_size_bytes`. T
 
 | `metrics.status` | Meaning |
 |---|---|
-| `success` | Splits were merged. A run that stopped at `MAX DEST SPLITS` also reports this: run the command again until it reports `no_action` |
+| `success` | Splits were merged, and nothing was left out |
 | `no_action` | Nothing to merge |
 | `completed_with_skips` | The run finished, but some splits could not be merged |
-| `partial` | The run reached `merge.maxGroupsPerRun` and left groups out. Run the command again |
+| `partial` | The run stopped at `MAX DEST SPLITS` or `merge.maxGroupsPerRun` and left groups out. `deferred_groups` says how many. Run the command again |
 
 In a program, read the fields from the struct:
 
@@ -80,7 +80,9 @@ print(row["metrics"]["status"], row["metrics"]["merged_files"])
 
 A run that fails raises an error instead of returning a row. Merges committed before the failure stay.
 
-Each merge reserves `merge.heapSize` before it starts, however little it merges. If the error says that a memory reservation for the merge writer heap was denied, lower that setting or give Spark [more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory). In a local session with the default driver memory this is a common error.
+If the driver stops while a merge runs, merged files that no commit names can stay in the table's folder. Queries never read them. A later [purge](/guides/maintenance/purge/) removes them once they are older than its retention.
+
+Each merge reserves the memory it needs before it starts: an estimate from its inputs, and never more than `merge.heapSize`. If the error says that a memory reservation for the merge writer heap was denied, lower that setting or give Spark [more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory).
 
 ## Merge automatically after writes
 

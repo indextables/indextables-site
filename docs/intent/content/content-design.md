@@ -68,7 +68,7 @@ A statement about another product rests on that product's current official docum
 
 ## Project status
 
-`why/project-status` says what Alpha means, what may change, what a user can rely on, where to report a problem, how versions work and how security fixes are made. It states only policies that the product's own documents hold (`SECURITY.md`, `CONTRIBUTING.md`, `docs/alpha.md`), or that they hold none, and gives no dates. The pages where a newcomer decides whether to adopt link to it: the home page, Why IndexTables, the comparison, Install, the task index and Availability.
+`why/project-status` says what Alpha means, what may change, what a user can rely on, where to report a problem, how versions work and how security fixes are made. It states only policies that the product's own documents hold (`SECURITY.md`, `CONTRIBUTING.md`, `docs/alpha.md`), or that they hold none, and gives no dates. It names the unfinished features that the product's roadmap counts into the Alpha or leaves out of it. The pages where a newcomer decides whether to adopt link to it: the home page, Why IndexTables, the comparison, Install, the task index and Availability.
 
 ## Decisions & Alternatives
 

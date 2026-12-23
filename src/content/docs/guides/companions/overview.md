@@ -3,8 +3,8 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 80a4dd98ec04
+  reviewed: 0b30cc4
+  fingerprint: 8df5c293904c
   class: derived
   cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG, SPARK-OPS-ROOT, CORE-CSP-ROOT, SPARK-RD-EXEC]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]
@@ -44,7 +44,7 @@ events.where("message indexquery 'timeout' AND day = '2026-11-01'").show()
 
 To query a companion under its source table's name, [link the two](/guides/catalogs/companion-links/) and use the [companion lookup catalog](/guides/catalogs/companion-lookup/).
 
-For an existing Delta table, a [dual write](/guides/companions/dual-write/) can append rows and update the companion. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
+For a Delta or Iceberg table, a [dual write](/guides/companions/dual-write/) can add rows and update the companion in one step. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
@@ -153,5 +153,6 @@ A companion's index points at specific source files. Those files must stay byte-
 
 - Variant columns must be excluded with `EXCLUDE COLUMNS`.
 - `CHAR`, `VARCHAR` and collated string columns are indexed as plain strings, so comparisons can differ from Spark's for padded or non-binary-collated values.
+- **Renamed fields inside a struct can give wrong values.** See [renamed nested fields](/guides/operations/troubleshooting/#known-defects) before you index a Delta or Iceberg table in which such a field was renamed, or dropped and added again.
 - Companions cannot be read as a stream.
 - Building and syncing run in Spark. DataFusion reads companions.

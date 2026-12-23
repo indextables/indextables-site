@@ -3,8 +3,8 @@ title: What is not supported
 description: Every catalog and statement IndexTables refuses, why, and what to do instead.
 sidebar: { order: 10 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: c0e1fe80678f
+  reviewed: 0b30cc4
+  fingerprint: 2df2f4578611
   class: derived
   cites: [SPARK-CAT-UNS, SPARK-CAT-ALT, SPARK-CAT-DDL, SPARK-CAT-WR, DF-AD-CAT]
 engine: [spark, datafusion]

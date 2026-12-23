@@ -4,8 +4,8 @@ description: How IndexTables decides whether a session may read cached data. Thi
 sidebar: { order: 3 }
 status: changing
 lid:
-  reviewed: 03d51a0
-  fingerprint: 6fdf9ee0c503
+  reviewed: 0b30cc4
+  fingerprint: c08f166672de
   class: authored
   cites: [CORE-CACHE-GRANT, CORE-CACHE-IDENT, CORE-STO-CRED, SPARK-CAT-CRED, SPARK-CFG-CRED, SPARK-OPS-CAT, SPARK-CAT-ENT, CORE-LOG-CACHE-601, CORE-SCAN-SES-015, SPARK-RD-PLAN-7404]
   docs: [core/cache/cache-design.md#Access grants]

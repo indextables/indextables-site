@@ -3,8 +3,8 @@ title: Purge files and truncate history
 description: PURGE INDEXTABLE deletes unreferenced files after a retention period. TRUNCATE TIME TRAVEL discards old versions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: d8775e3fe481
+  reviewed: 0b30cc4
+  fingerprint: d55ae4064aa6
   class: derived
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-WR-POW, CORE-LOG-RET, CORE-MAINT-PRG, SPARK-CFG-CORE, SPARK-STR-EXP, CORE-STO-CFG]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#PURGE INDEXTABLE, spark/maintenance/maintenance-design.md#TRUNCATE TIME TRAVEL]
@@ -45,6 +45,7 @@ Note the singular `INDEXTABLE`.
 - **Only unreferenced files are deleted.** A file any retained version of the table still lists is kept. So files replaced by a merge or an overwrite are deleted only after the log versions that mention them have expired, or have been discarded by [`TRUNCATE TIME TRAVEL`](#truncate-time-travel).
 - **Recent orphans are kept.** The floor protects files of writes still in progress. An `OLDER THAN` shorter than the table's `purge.orphanFloor` is rejected, and so is a log retention shorter than 24 hours, unless `purge.retentionCheckEnabled` is `false`. Even then no orphaned split younger than the floor is deleted, but a short log retention takes effect. The floor is read from the table's own properties; setting it in the session changes nothing, and there is no command yet that sets it on a table.
 - **Only IndexTables' own files are candidates.** Other files under the location are left alone, as are other tables nested below it.
+- **Files that a query may still hold are kept.** Within one Spark application, a purge checks, right before it deletes a file, whether an executor may still hold it. It keeps such files, says so in `message`, and the next purge looks at them again.
 - **The table stays reconstructible.** Log versions are deleted only where a checkpoint covers them.
 
 File retention and log retention are separate. Reading an old version requires both its log history and the files it references. Only the [DataFusion adapter](/guides/datafusion/adapter/#a-provider-reads-one-version) can open an old version; Spark reads the current one. A 0.5.5 reader can keep using a cached snapshot after history expires. See [migration precautions](/guides/migrate/from-0-5/#maintenance-during-a-rolling-upgrade).
@@ -84,7 +85,7 @@ One row: `table_path` and `metrics`. The results are fields of `metrics`:
 | `metrics.status` | Meaning |
 |---|---|
 | `success` | The purge finished. It can still have deleted nothing: check the counts and `message` |
-| `partial` | `purge.maxFilesToDelete` was reached and eligible files remain. Run the command again |
+| `partial` | Eligible files remain, because `purge.maxFilesToDelete` was reached or a reader may still hold them. Run the command again |
 | `dry_run` | Nothing was deleted |
 
 A held purge, described above, also reports `success` or `dry_run`. Only its `message` tells you that it was held, so an automated job should check for it.

@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
+import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, stampPage, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
 
 const stamp = process.argv.includes('--stamp');
 const dist = process.argv.includes('--dist');
@@ -81,9 +81,8 @@ for (const p of all) {
     const fp = fingerprint(lid, snap);
     if (lid.fingerprint !== fp) {
       if (stamp && lid.class !== 'generated') {
-        let raw = p.raw.replace(/\n  fingerprint: .*/, '').replace(/\n  reviewed: .*/, '');
-        raw = raw.replace(/^lid:\n/m, `lid:\n  reviewed: ${short}\n  fingerprint: ${fp}\n`);
-        if (!raw.includes(`fingerprint: ${fp}`)) fail(`${p.rel}: cannot stamp; write lid as a block mapping`);
+        const raw = stampPage(p.raw, short, fp);
+        if (raw === null) fail(`${p.rel}: cannot stamp; write lid as a block mapping`);
         else { writeFileSync(p.file, `---\n${raw}\n---\n${p.body}`); stamped++; }
       } else fail(`${p.rel}: fingerprint ${lid.fingerprint ?? '(none)'} differs from ${fp}; review the page, then run check --stamp`);
     }

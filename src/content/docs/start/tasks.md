@@ -37,6 +37,7 @@ Find your task and follow the link.
 | append, replace a day, or replace everything | [Create and write tables](/guides/tables/write/) |
 | search a Delta, Iceberg or Parquet table I already have | [Index a table you already have](/guides/companions/overview/) |
 | keep that index up to date | [Keep a companion in sync](/guides/companions/sync/) |
+| write a Delta or Iceberg table and its index in one step | [Dual writes](/guides/companions/dual-write/) |
 | write from a stream | [`foreachBatch`](/guides/tables/streaming-source/#limits) |
 | change the schema | [Overwrite with `overwriteSchema`](/guides/tables/write/#overwrite) |
 | store JSON or Variant values | [Field types](/guides/tables/field-types/) and [Variant columns](/guides/tables/variant/) |

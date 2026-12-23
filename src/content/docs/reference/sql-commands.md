@@ -3,8 +3,8 @@ title: SQL commands
 description: Every IndexTables SQL command with its syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 1dacd4d48843
+  reviewed: 0b30cc4
+  fingerprint: 055fa482a804
   class: derived
   cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM, DF-AD-FAC, DF-AD-IQ]
 engine: [spark]
@@ -85,6 +85,7 @@ BUILD INDEXTABLES COMPANION FOR (DELTA | PARQUET | ICEBERG) '<source>'
   [SCHEMA SOURCE '<parquet file>']                 -- PARQUET
   [CATALOG '<name>' [TYPE '<type>']]               -- DELTA, ICEBERG
   [WAREHOUSE '<warehouse>']                        -- ICEBERG
+  [EXPECT CATALOG IDENTITY '<identity>']           -- ICEBERG, REST catalog
   [INCLUDE COLUMNS ('<c>', …) | EXCLUDE COLUMNS ('<c>', …)]
   [INDEXING MODES ('<field>':'<mode>', …)]
   [FASTFIELDS MODE (HYBRID | DISABLED | PARQUET_ONLY)]
@@ -115,6 +116,8 @@ Some clauses exclude each other:
 - `FROM VERSION` or `FROM SNAPSHOT` with `FULL` or `INVALIDATE ALL PARTITIONS`.
 - `DRY RUN` and `WITH STREAMING`.
 - `CATALOG` and a Delta table name that already starts with its catalog, such as `'main.logs.events'`.
+
+`EXPECT CATALOG IDENTITY` stands in repair statements that IndexTables prints. The build stops if the session is configured for another catalog. You do not write it yourself. It cannot be combined with `WITH STREAMING`.
 
 `CLUSTERED BY` takes one to four columns. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
 

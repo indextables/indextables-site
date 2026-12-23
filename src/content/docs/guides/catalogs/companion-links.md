@@ -4,8 +4,8 @@ description: Set, name, regionalize and remove the companion links on Delta and 
 sidebar: { order: 8 }
 status: available
 lid:
-  reviewed: 03d51a0
-  fingerprint: 1a5fd21bb215
+  reviewed: 0b30cc4
+  fingerprint: c21e370a359c
   class: derived
   cites: [SPARK-OPS-LINK, CORE-CAT-LINK, SPARK-OPS-CAT-4901, SPARK-OPS-CAT-4902, SPARK-OPS-CAT-4903, SPARK-OPS-CAT-4904, SPARK-OPS-CAT-4905, SPARK-OPS-CAT-4908, SPARK-OPS-CAT-4909, SPARK-OPS-CAT-4910, SPARK-OPS-CAT-4911, SPARK-OPS-CAT-4912, SPARK-OPS-CAT-4913, SPARK-OPS-CAT-4914, SPARK-OPS-CAT-4916, SPARK-OPS-CAT-4917, SPARK-OPS-CAT-4918, SPARK-OPS-CAT-4919, SPARK-OPS-CAT-5001, SPARK-OPS-CAT-5002, SPARK-OPS-CAT-5003, SPARK-OPS-CAT-5004, SPARK-OPS-CAT-5005, SPARK-OPS-CAT-5006, SPARK-OPS-CAT-5008, SPARK-OPS-CAT-5009, SPARK-OPS-CAT-5010, SPARK-OPS-CAT-4906, SPARK-OPS-CAT-4907, SPARK-OPS-CAT-5007, SPARK-DW-TGT-002]
   docs: [high-level-design.md#Key Design Decisions, spark/operations/operations-design.md#Companion links, spark/catalog/catalog-design.md#Companion Tables and the IndexTables Catalog, core/catalog-entry/catalog-entry-design.md#Companion Links]
@@ -82,7 +82,7 @@ The catalog uses the regional property when a region-specific link applies; othe
 
 The lookup catalog resolves `<IndexTables catalog>.<source catalog>.<namespace>.<table>` through Spark's catalog manager. The source can be in the session catalog, Unity Catalog or an Iceberg REST catalog, provided it resolves to a Delta or Iceberg table carrying the link properties. For example, `idx.prod.logs.events` follows the source table `prod.logs.events` in the `prod` source catalog. Reading `prod.logs.events` under its own name is not rerouted.
 
-A lookup name can also target an eligible [Delta dual write](/guides/companions/dual-write/). A direct companion table entry by its own name is a separate registration path. Link lookup does not support Parquet source tables.
+A lookup name can also be the target of a [dual write](/guides/companions/dual-write/) to a Delta or Iceberg table. A direct companion table entry by its own name is a separate registration path. Link lookup does not support Parquet source tables.
 
 ## Refusals and limits
 

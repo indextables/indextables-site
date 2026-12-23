@@ -3,8 +3,8 @@ title: Compare with other ways to search
 description: How search servers, Delta Lake and Iceberg, warehouse search indexes and plain Parquet find rows, what each does better than IndexTables, and when to choose each of them.
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 513634a3d443
+  reviewed: 0b30cc4
+  fingerprint: "565979016978"
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-SYNC-WM, SPARK-WR-MODE, SPARK-WR-CMT, SPARK-MNT-MRG, SPARK-MNT-PRG, CORE-SRCH-CMP, CORE-STO-OP, CORE-TF-CMT, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-QRY-PAT, DF-AD-PROV, DF-AD-PUSH]
 engine: [spark, datafusion]
@@ -34,7 +34,7 @@ There are several ways to find a few rows in a large table. This page says how e
 
 | | What the lookup finds | Where the data lives | What runs all the time | When new rows are found |
 |---|---|---|---|---|
-| **IndexTables** | Rows | Object storage or local disk | Nothing. Spark or DataFusion runs when you query | Standalone: after the commit. Companion: after the next sync |
+| **IndexTables** | Rows | Object storage or local disk | Nothing. Spark or DataFusion runs when you query | Standalone: after the commit. Companion: after the next sync, or with a [dual write](/guides/companions/dual-write/) |
 | **Search servers** | Documents, with a score | The nodes of a cluster; some set-ups also use object storage | The cluster, or a service that runs it for you | After the next refresh, by default every second on an index in use |
 | **Delta Lake, Iceberg** | Files that may hold a match | Object storage | Nothing | After the commit |
 | **Warehouse search indexes** | Files that may hold a match | The warehouse's own tables | A service that maintains the index | At once. The query scans what the index does not cover yet |

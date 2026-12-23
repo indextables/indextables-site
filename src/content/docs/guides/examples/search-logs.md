@@ -3,8 +3,8 @@ title: "Worked example: search application logs"
 description: One table from first write to daily operation, in Python and SQL, with text, IP and JSON columns, counts and maintenance.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: e85844b7368a
+  reviewed: 0b30cc4
+  fingerprint: b6f615f73bc8
   class: derived
   cites: [SPARK-WR-MODE, SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-RD-BKT, SPARK-RD-MODE, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-OPS-DCS, CORE-FM-MODE, CORE-PE-LAYOUT]
 engine: [spark]

@@ -3,8 +3,8 @@ title: For AI agents
 description: "What a coding agent or assistant needs to use IndexTables correctly: where to read, the shortest working recipes, the usual mistakes, and what never to do."
 sidebar: { order: 5 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: e0b722cd8718
+  reviewed: 0b30cc4
+  fingerprint: ed4e9c1ed4c1
   class: derived
   cites: [SPARK-RD-IQ, SPARK-RD-MODE, SPARK-WR-MODE, SPARK-CFG-CORE-610, SPARK-CFG-KEY, CORE-FM-MODE, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-CAT-DDL, SPARK-OPS-STATUS, SPARK-NB-ERR, DF-AD-IQ, DF-AD-FAC]
 engine: [spark, datafusion]
@@ -124,7 +124,7 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 | Setting `indexing.typemap.*` on a read | It does nothing | Set it on the first write |
 | Overwriting a table without its `indexing.typemap.*` settings | The columns become whole values, and word searches find nothing | Give the settings with every full overwrite; appends can leave them out |
 | Asking Spark for an older version of a table | It cannot, and [may not say so](/guides/operations/troubleshooting/#known-defects) | Tell the person that Spark reads the latest version only |
-| `MERGE INTO`, `UPDATE`, `DELETE` | An error | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows) |
+| `MERGE INTO`, `UPDATE`, `DELETE` on a standalone table | An error | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows). For a Delta or Iceberg table with a companion, see [dual writes](/guides/companions/dual-write/#change-or-delete-rows) |
 | Quoting a table name in a command: `MERGE SPLITS 'logs.events'` | An error: a quoted string is a location | `MERGE SPLITS logs.events` |
 | `PURGE INDEXTABLES` | A parse error | `PURGE INDEXTABLE`, singular |
 | Clauses in another order | A parse error | The order in the [SQL reference](/reference/sql-commands/) |

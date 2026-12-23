@@ -3,8 +3,8 @@ title: Catalogs at a glance
 description: Which catalogs IndexTables works with, what each supports, and where to find a complete example.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 67f511ee1320
+  reviewed: 0b30cc4
+  fingerprint: 5a9c32373727
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-UNS, SPARK-CAT-CMP, SPARK-CAT-CRED, SPARK-OPS-CAT, DF-AD-FAC, DF-AD-CAT, SPARK-OPS-LINK, SPARK-DW-ENT, CORE-DW-TGT]
 engine: [spark, datafusion]
@@ -22,8 +22,8 @@ A catalog lets you use a table by name instead of by storage path. IndexTables w
 | Delta's `DeltaCatalog` as the session catalog | IndexTables tables beside Delta tables in the same catalog | [Beside Delta and Iceberg](/guides/catalogs/delta-and-iceberg/) |
 | Iceberg's `SparkSessionCatalog` as the session catalog | IndexTables tables beside Iceberg tables in the same catalog | [Beside Delta and Iceberg](/guides/catalogs/delta-and-iceberg/) |
 | Unity Catalog | Credentials for reading and writing by path. Registering IndexTables tables is refused | [Unity Catalog](/guides/catalogs/unity-catalog/) |
-| Iceberg REST catalog | Source of Iceberg tables for companions, with catalog-issued credentials | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
-| Glue or Hive Metastore holding Iceberg tables | Source of Iceberg tables for companions | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
+| Iceberg REST catalog | Source of Iceberg tables for companions, with catalog-issued credentials. [Dual writes](/guides/companions/dual-write/) | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
+| Glue or Hive Metastore holding Iceberg tables | Source of Iceberg tables for companions. Dual writes with Glue only | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
 | Any catalog holding the source table of a companion | Query the companion under the source table's name | [Companion lookup catalog](/guides/catalogs/companion-lookup/) |
 | DataFusion session | `CREATE EXTERNAL TABLE`, and a read-only catalog provider | [DataFusion](/guides/catalogs/datafusion/) |
 | A named Iceberg catalog (`SparkCatalog`), or another named V2 catalog | Registering IndexTables tables is refused | [What is not supported](/guides/catalogs/not-supported/) |
@@ -38,7 +38,7 @@ A catalog lets you use a table by name instead of by storage path. IndexTables w
 
 **4. The companion lookup catalog.** The catalog maps a source table's name to its companion, so that `SELECT … FROM idx.prod.logs.events` searches the companion of `prod.logs.events`.
 
-With [dual writes](/guides/companions/dual-write/) enabled, an eligible linked Delta table also accepts appends. Use [companion link statements](/guides/catalogs/companion-links/) to set or remove the source-table properties that the lookup catalog follows.
+With [dual writes](/guides/companions/dual-write/) enabled, a linked Delta or Iceberg table also accepts appends under that name, and an Iceberg table can be created there together with its companion. Use [companion link statements](/guides/catalogs/companion-links/) to set or remove the source-table properties that the lookup catalog follows.
 
 ## What a catalog entry is, and is not
 

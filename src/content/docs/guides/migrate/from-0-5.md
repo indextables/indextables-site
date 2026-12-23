@@ -3,8 +3,8 @@ title: Migrate from 0.5.x
 description: What stays the same, what changed, and the steps to move a deployment from IndexTables 0.5.x to the rebuilt version.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: a8d4c4a2ec24
+  reviewed: 0b30cc4
+  fingerprint: cf3e901159bb
   class: derived
   cites: [SPARK-OPS-LEG, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-CFG-ACC, SPARK-CFG-CORE-007, CORE-CACHE-L2-610, CORE-LOG-CACHE, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-SYNC-DEL, CORE-TF-PROT, SPARK-CAT-COMPAT, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-CACHE-L2, SPARK-CFG-CORE-610, SPARK-CFG-CORE-613, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-NB-PKG, DF-AD-PROV, SPARK-STR-IF, CORE-FM-JSON, SPARK-OPS-TRACE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-STO-LOC, SPARK-CAT-DDL, SPARK-RD-SRC-001, SPARK-MNT-MRG, CORE-FM-VAL-012]
   docs: [high-level-design.md#Wire compatibility at the latest format]
@@ -123,7 +123,7 @@ During a migration, some clusters may still run 0.5.5.
 
 ## New since 0.5.x
 
-- [Dual writes](/guides/companions/dual-write/) for appends to existing Delta tables. If the source committed, sync the companion instead of repeating the append.
+- [Dual writes](/guides/companions/dual-write/) for Delta and Iceberg tables: rows and index in one step. If the source committed, sync the companion instead of repeating the append.
 - A [DataFusion adapter](/guides/datafusion/adapter/) for Rust.
 - [Tables by name](/guides/catalogs/tables-by-name/) in Spark's session catalog, with `CREATE TABLE … AS SELECT`, `saveAsTable` and `writeTo`.
 - [Iceberg and Delta row-level deletes](/guides/companions/deletes/) and incremental sync for both.

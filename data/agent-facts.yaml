@@ -9,5 +9,5 @@ facts:
   - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
   - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Give the setting again with every full overwrite. Other string columns match whole values only.
   - Spark's `collect()` can return a limited number of rows, with only a warning in the driver's log, unless `spark.indextables.read.mode` is `exact`.
-  - There is no UPDATE, DELETE, MERGE INTO or time travel, and no writing from DataFusion.
+  - A standalone table has no UPDATE, DELETE or MERGE INTO. Spark cannot read an older version of a table, and DataFusion cannot write.
   - Names from IndexTables 0.5.x (`tantivy4spark`, `IndexTables4SparkExtensions`, `tantivy4java`) are old. Do not use them in new code.

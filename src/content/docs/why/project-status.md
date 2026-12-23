@@ -3,10 +3,10 @@ title: Project status
 description: What Alpha means for IndexTables, what may change, what you can rely on, where to report a problem, and how versions and security fixes work.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: d24862876e6d
+  reviewed: 0b30cc4
+  fingerprint: f9e617f010e9
   class: derived
-  cites: [SPARK-NB-PKG, CORE-TF-PROT, CORE-TF-CMT, CORE-LOG-SNAP, SPARK-RD-ACC, SPARK-RD-AGG]
+  cites: [SPARK-NB-PKG, CORE-TF-PROT, CORE-TF-CMT, CORE-LOG-SNAP, SPARK-RD-ACC, SPARK-RD-AGG, CORE-TAIL, CORE-QRY-PAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark, datafusion]
 ---
@@ -16,6 +16,13 @@ IndexTables is on its way to a public Alpha. The version today is `0.1.0-SNAPSHO
 ## What Alpha means here
 
 Features marked *Available* on the [availability page](/reference/availability/) work, within the limits shown. Others are unfinished. There are [known defects](/guides/operations/troubleshooting/#known-defects), which stay listed until each is fixed. Try IndexTables on a copy, or as a [companion](/guides/companions/overview/) to a table you keep.
+
+## What is still being built
+
+The [availability page](/reference/availability/) lists every feature that is partial or planned. Two matter most for the Alpha:
+
+- **Rows that are not synced yet.** A query on a companion of a Delta table will be able to include rows the companion has not indexed. The Alpha waits for this.
+- **General patterns.** Finding rows for any `LIKE` pattern or regular expression through the index is not part of the Alpha. The engine evaluates such filters itself.
 
 ## What may change
 

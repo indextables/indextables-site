@@ -3,8 +3,8 @@ title: Memory, disk and tuning
 description: Where IndexTables uses memory and local disk, what to change when a task runs out, and how to find out why a query is slow.
 sidebar: { order: 5 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 5665ab951837
+  reviewed: 0b30cc4
+  fingerprint: a689da1c589c
   class: derived
   cites: [SPARK-MEM, SPARK-CFG-CORE, SPARK-CFG-NB, CORE-CACHE-L1, CORE-CACHE-L2, SPARK-WR-OPT, SPARK-WR-MOW, SPARK-RD-MET, SPARK-RD-PART, SPARK-OPS-DSS, SPARK-OPS-DCS]
   docs: [spark/memory/memory-design.md#Problem]
@@ -40,9 +40,10 @@ the memory reservation of category merge was denied: 1073741824 bytes requested,
 
 1. Give each task more: raise `spark.executor.memory`, or lower `spark.executor.cores`.
 2. If the error comes from a **write** into many partitions, leave `write.fanout.enabled` off, so that a task has one partition open at a time.
-3. If it comes from a **merge**, lower `merge.heapSize` below the amount that could be granted. Each merge reserves that much before it starts, however little it merges.
-4. If it comes from an **aggregate** with very many groups, filter first or group by fewer columns.
-5. If you set `native.memory.executorBudget`, check that the caches fit in it.
+3. If it comes from a **merge**, lower `merge.heapSize` below the amount that could be granted. It is the most one merge may use. A merge estimates its need from its inputs and reserves that before it starts, so a merge of small files takes less.
+4. If your code holds a **result open without reading it**, read it to the end or close it. An open scan keeps the memory it has.
+5. If it comes from an **aggregate** with very many groups, filter first or group by fewer columns.
+6. If you set `native.memory.executorBudget`, check that the caches fit in it.
 
 `indexWriter.heapSize` and `companion.writerHeapSize` do the same for writes and for companion builds. A larger value needs more memory for each task, not less.
 

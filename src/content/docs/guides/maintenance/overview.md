@@ -3,8 +3,8 @@ title: Maintenance overview
 description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: de403af3655b
+  reviewed: 0b30cc4
+  fingerprint: 5f5e51f090a7
   class: derived
   cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG, CORE-MAINT-REP]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]
@@ -23,6 +23,8 @@ Tables are made of immutable files, so writing and deleting leave things behind:
 | `REPAIR INDEXFILES TRANSACTION LOG` | Rebuild a log that lists only files that exist | After files were lost |
 
 If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
+
+**Do not delete a table and create it again at the same location while a command or a write runs on it.** Nothing in storage locks the location, so work that began on the old table can reach the new one. Stop all writes and maintenance first, or use a [new location](/concepts/concurrency/#delete-a-table-and-create-it-again).
 
 ## Naming the table
 

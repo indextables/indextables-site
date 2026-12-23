@@ -3,8 +3,8 @@ title: Glossary
 description: The terms used on this site, in one or two sentences each.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 1111b96d3a27
+  reviewed: 0b30cc4
+  fingerprint: 6f68ba8e1e96
   class: derived
   cites: [CORE-SF-BUN, CORE-TF-LAYOUT, CORE-CF-MAN, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-CAT-ENT, CORE-CACHE-L2, SPARK-SYNC-WM, SPARK-SYNC-CMD, SPARK-OPS-LINK, SPARK-OPS-PRE, SPARK-DW-ENT, CORE-DW-OUT, CORE-DW-TGT, SPARK-CFG-ACC, CORE-SRD-DEL, CORE-FM-MODE]
 ---
@@ -18,7 +18,7 @@ lid:
 | **Companion link** | Table properties on a Delta or Iceberg source table that name the root of its companion; the companion's log records the source location it indexes. |
 | **Companion table** | An index over an existing Delta, Iceberg or Parquet table. Rows stay in the source files. |
 | **Deletion vector** | A Delta or Iceberg record of which rows of a data file are deleted, kept apart from the file. |
-| **Dual write** | A Delta append followed by an update to its companion. The companion can trail a successful append. |
+| **Dual write** | One write that adds rows to a Delta or Iceberg table and indexes the same files in its companion. The source table commits first, so the companion can trail for a time. |
 | **Exact mode** | A read mode that always returns every matching row. |
 | **Fast field** | A column stored in a form the index can read quickly by row, used for filters, sorting and aggregates. |
 | **Fast mode** | A Spark read mode that can limit the number of rows returned to a client and reports when it does. It never limits the input to a write, cache, join or aggregate. |

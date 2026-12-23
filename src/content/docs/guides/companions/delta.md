@@ -3,8 +3,8 @@ title: Delta companions
 description: Build a companion over a Delta table by path or by name, with incremental sync, deletion vectors and column mapping.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 6ae0b48b9396
+  reviewed: 0b30cc4
+  fingerprint: db21cd96279a
   class: derived
   cites: [SPARK-SYNC-DLT, SPARK-SYNC-INC, SPARK-SYNC-WM, SPARK-SYNC-DEL, CORE-SRD-DLT, CORE-SRD-DEL, CORE-DKE, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, SPARK-CFG-CRED, SPARK-SYNC-CMD, SPARK-SYNC-SRC, SPARK-SYNC-VAL]
 engine: [spark]
@@ -50,11 +50,11 @@ See [keep a companion in sync](/guides/companions/sync/) for scheduling, streami
 
 ## Deletes and updates
 
-Once synced, the companion excludes rows covered by Delta deletion vectors. [Row-level deletes](/guides/companions/deletes/) describes the two ways this is done. To append new rows and update the companion in one step, see [dual writes](/guides/companions/dual-write/).
+Once synced, the companion excludes rows covered by Delta deletion vectors. [Row-level deletes](/guides/companions/deletes/) describes the two ways this is done. To write rows and update the companion in one step, see [dual writes](/guides/companions/dual-write/).
 
 ## Column mapping
 
-Tables with column mapping in `name` or `id` mode are supported. Columns are indexed and queried under their logical names. Renaming a column after the companion was built makes the next sync fail, and the companion must be [rebuilt](/guides/companions/sync/#when-a-rebuild-is-needed).
+Tables with column mapping in `name` or `id` mode are supported. Columns are indexed and queried under their logical names. Renaming a column after the companion was built makes the next sync fail, and the companion must be [rebuilt](/guides/companions/sync/#when-a-rebuild-is-needed). A field inside a struct is different: [renaming one](/guides/operations/troubleshooting/#known-defects) is not handled correctly yet.
 
 ## What is refused
 

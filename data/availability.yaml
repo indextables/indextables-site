@@ -37,8 +37,8 @@
     - { feature: Copies of the source (table roots), engine: [spark], cites: [SPARK-OPS-ROOT], link: /guides/companions/overview/#read-from-a-copy-of-the-source, note: IndexTables does not copy the files or check the copy }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
-    - { feature: Dual writes, engine: [spark], cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Appends to existing Delta tables only. Iceberg, creates and row-level statements are planned. Delta overwrites are deferred' }
-    - { feature: Optimized dual writes, engine: [spark], cites: [CORE-DW-DIST, SPARK-DW-DIST, SPARK-DW-CFG-002], slices: [76], link: /guides/companions/dual-write/ }
+    - { feature: Dual writes, engine: [spark], cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-CRT, CORE-DW-DML, CORE-SCM-ICE], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Appends to Delta tables, and to Iceberg tables in REST and Glue catalogs. Creates Iceberg tables only. No overwrites. Partitioned Iceberg tables can get very many small files' }
+    - { feature: Larger files from dual writes, engine: [spark], cites: [CORE-DW-DIST, SPARK-DW-DIST, SPARK-DW-CFG-002], slices: [76], link: /guides/companions/dual-write/ }
     - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], slices: [48, 52], link: /guides/companions/overview/ }
 - area: Catalogs
   rows:

@@ -3,8 +3,8 @@ title: Standalone and companion tables
 description: The two kinds of table, what each stores, and how to choose.
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: ff1fff624c2b
+  reviewed: 0b30cc4
+  fingerprint: 95ca9d5e829c
   class: derived
   cites: [CORE-TF-LAYOUT, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-SYNC-CMD, SPARK-WR-MODE, SPARK-SYNC-WM, SPARK-SYNC-DEL, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT]
   docs: [high-level-design.md#Companion source lifetime]
@@ -18,7 +18,7 @@ IndexTables has two kinds of table. They are queried the same way and differ in 
 | Rows are stored | In the IndexTables table | In your Delta, Iceberg or Parquet files |
 | The table contains | Index and data | Index only, pointing at source files |
 | You write with | `df.write.format("indextables")` | Your existing pipeline; then `BUILD INDEXTABLES COMPANION` |
-| Updated by | Appends and overwrites | Syncing from the source or a [Delta dual append](/guides/companions/dual-write/) |
+| Updated by | Appends and overwrites | Syncing from the source, or a [dual write](/guides/companions/dual-write/) to a Delta or Iceberg source |
 | Other tools read the data | Through IndexTables | Directly from the source table, as before |
 | Credentials needed to read | The table's location | The companion's location and the source's |
 | Search, filters, aggregates | Yes | Yes |

@@ -85,6 +85,15 @@ export function splitFrontmatter(text) {
   return { data: YAML.parse(m[1]) ?? {}, body: text.slice(m[0].length), raw: m[1] };
 }
 
+/** The frontmatter `raw` with the review commit and fingerprint set, or null when `lid` is not a block mapping. */
+// @spec SITE-LINK-FP-003
+export function stampPage(raw, commit, fp) {
+  // A hash of digits alone, or with one "e", is a number in YAML unless it is quoted.
+  const text = (v) => (typeof YAML.parse(v) === 'string' ? v : `"${v}"`);
+  const bare = raw.replace(/\n  fingerprint: .*/, '').replace(/\n  reviewed: .*/, '');
+  return /^lid:\n/m.test(bare) ? bare.replace(/^lid:\n/m, `lid:\n  reviewed: ${text(commit)}\n  fingerprint: ${text(fp)}\n`) : null;
+}
+
 export function pages() {
   return walk(DOCS, (p) => /\.mdx?$/.test(p)).map((file) => {
     const text = readFileSync(file, 'utf8');

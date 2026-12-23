@@ -3,10 +3,10 @@ title: Troubleshooting
 description: Error messages and surprising results, each with its cause and what to do. Also the exception classes, and what to include in a bug report.
 sidebar: { order: 0 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 29a253e64344
+  reviewed: 0b30cc4
+  fingerprint: 93749be61d65
   class: derived
-  cites: [SPARK-NB-ERR, SPARK-NB-LOAD, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-RD-IQ, SPARK-RD-ACC, SPARK-RD-MODE, SPARK-WR-VAL, SPARK-WR-MODE, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-OPS-RES, CORE-STO-ERR, CORE-STO-OP, SPARK-MEM-ERR, SPARK-CFG-CRED]
+  cites: [SPARK-NB-ERR, SPARK-NB-LOAD, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-RD-IQ, SPARK-RD-ACC, SPARK-RD-MODE, SPARK-WR-VAL, SPARK-WR-MODE, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-OPS-RES, CORE-STO-ERR, CORE-STO-OP, SPARK-MEM-ERR, SPARK-CFG-CRED, CORE-SRCH-CMP, CORE-DW-TGT]
 engine: [spark]
 ---
 
@@ -59,6 +59,8 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `ErrorIfExists` in the message | The write names no save mode | Add `.mode("append")` or `.mode("overwrite")` |
 | `too many data columns`, or, on Spark 3.5, `Cannot find data for the output column` | The rows do not have the table's columns | Match the columns. To change them, use a full overwrite with `.option("overwriteSchema", "true")` |
 | `the configured field signature … equals none of the table's established signatures` | The write sets another index type for a column than the first write did | Leave the indexing options out of later appends |
+| `this commit was computed from the table as it was before` | The write reads the table it writes, and another job changed the table meanwhile | Run the statement again. See [read a table and overwrite it](/concepts/concurrency/#read-a-table-and-overwrite-it) |
+| `changed after the write's query read it` | The table has another schema or version than the DataFrame you write from | Load the table again, then write |
 | `requirement failed` from an `INSERT`, on Spark 4.2 | The statement also reads a temporary view made from a DataFrame of the same table | Name the table itself, or define the view in SQL. See [Spark versions](/guides/catalogs/tables-by-name/#spark-versions) |
 | Dynamic partition overwrite is refused | It is not supported | Use `replaceWhere` with the partitions you replace |
 | `replaceWhere` rejects a column | Only partition columns can choose what to replace | Partition by that column, or overwrite the whole table |
@@ -81,7 +83,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
-| `the memory reservation of category … was denied` | A task asked for more memory than Spark could give it. `MERGE SPLITS` in a small local session is a common case | [Give tasks more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
+| `the memory reservation of category … was denied` | A task asked for more memory than Spark could give it. A result that is open and not read also holds memory | [Give tasks more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
 | The cluster manager kills an executor or driver for using too much memory | Memory outside the Java heap needs room in the container | Raise `spark.executor.memoryOverhead` or `spark.driver.memoryOverhead` |
 
 ## Maintenance
@@ -131,7 +133,14 @@ These are faults in the current version. Each has a way around it.
 
 **`show()` fails on some commands.** So do `select()` and `limit()`. It happens on the cache, prewarm, inspection and profiling commands: those that start with `DESCRIBE`, `SHOW`, `EXPORT`, `PROFILE`, `PREWARM`, `WAIT`, `FLUSH` or `INVALIDATE`, and the profiler switches. Only `DESCRIBE INDEXTABLES MERGE JOBS`, `MERGE SPLITS`, `PURGE`, `CHECKPOINT` and `BUILD INDEXTABLES COMPANION` are not affected. The error is `Couldn't find …` on Spark 3.5 and `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND` on Spark 4.2. Read the result with `collect()`. The `spark-sql` program prints these results correctly.
 
-**An overwrite from an older DataFrame loses rows.** An overwrite replaces what the table holds when the write is planned. The rows it writes come from the version the DataFrame had when it was loaded. If another job adds rows in between, they are removed, with no error. Load the table immediately before you write it back, and make sure that nothing else writes to it meanwhile. An `INSERT OVERWRITE … SELECT` that reads and writes in one statement uses one version for both.
+**Renamed nested fields can return wrong values.** This concerns a field *inside* a struct column of a companion, not a top-level column.
+
+- **Iceberg.** After such a field is renamed, or dropped and added again, older data files still hold the former field. A companion finds the fields of a struct by name, so it can return the value of another field, with no error.
+- **Delta with column mapping.** The index holds nested fields under their physical names. A filter on a renamed one can miss rows, and an `indexquery` on it can find nothing. A later sync can stop with an error that the column changed type.
+
+If a source has such a field, rewrite its data files under the current schema (for Iceberg, `rewrite_data_files` with `rewrite-all`) and then [rebuild](/guides/companions/sync/#when-a-rebuild-is-needed) the companion. For Delta with column mapping a rewrite does not help: leave the struct out of the index with `EXCLUDE COLUMNS`, or query that field on the source table.
+
+**A table that is deleted and created again at the same location** is not safe while a write or a maintenance command runs on it. See [delete a table and create it again](/concepts/concurrency/#delete-a-table-and-create-it-again).
 
 ## Not supported
 

@@ -4,8 +4,8 @@ description: The aggregate profiler, per-query traces and CPU profiles. Output c
 sidebar: { order: 3 }
 status: changing
 lid:
-  reviewed: 03d51a0
-  fingerprint: 8aa8813c68af
+  reviewed: 0b30cc4
+  fingerprint: 5b8d64f5e8a7
   class: derived
   cites: [SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, CORE-OBS-AGG, CORE-OBS-XPT, SPARK-CFG-OBS]
 engine: [spark]
