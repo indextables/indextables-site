@@ -192,11 +192,12 @@ The [configuration reference](/reference/configuration/) lists every key, its al
 - Give each version its own disk-cache folder. 0.5.5's `FLUSH INDEXTABLES DISK CACHE` deletes both caches in a shared one.
 - Use the same indexing options in both versions. For a table that this release created empty, make the first write with this release too.
 - After 0.5.5 has committed and shortened a table's history, a running application of this release can miss those commits for up to an hour. Run [`INVALIDATE INDEXTABLES TRANSACTION LOG CACHE`](/concepts/concurrency/#when-another-program-replaces-a-table) there.
+- Leave `stats.truncation.maxLength` as it is while 0.5.5 reads a table. With a short value, filters of 0.5.5 can miss rows.
 - 0.5.5 cannot read Variant columns, or companions with a `text_and_string` column. It cannot use the table names that this release registers either; read those tables by path.
 
 ## Going back
 
-A standalone table that this release has written stays readable for 0.5.5, so going back means loading the old jar. Exceptions: a table with a Variant column, a companion that this release has built or synced, and a companion with a `text_and_string` column. Build such a companion again with 0.5.5 at a new location.
+A standalone table that this release has written stays readable for 0.5.5, so going back means loading the old jar. Exceptions: a table with a Variant column, a companion of a Delta or Iceberg table that this release has built or synced, and a companion with a `text_and_string` column. Build such a companion again with 0.5.5 at a new location.
 
 ## New since 0.5.x
 

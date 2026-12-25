@@ -38,6 +38,7 @@ IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create ag
 | Partitions that you dropped are back | The next sync indexes them again, because the source has them | Delete the rows in the source |
 | Wrong rows | A Parquet file of the source was replaced by one of the same name and size | Never change source files in place. Build the companion again |
 | Other rows than on the source, for `CHAR`, `VARCHAR` or collated columns | The companion compares byte by byte | Run such filters, sorts and groups on the source |
+| Fewer rows than in the source for `IS NOT NULL` or `=` on a `text` or `json` column, or values of another field of a struct | A build from before this release made the companion | Build it again at a new location |
 | Times are shifted | An Iceberg column of time without a time zone is read as UTC | Set the session's time zone to UTC |
 
 ### In a stream

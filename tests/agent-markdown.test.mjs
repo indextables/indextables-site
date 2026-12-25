@@ -41,7 +41,7 @@ test('built output: absolute addresses, version, facts before links, status on l
   assert.ok(page.includes(`\napplies_to: IndexTables ${version}\n`));
   assert.ok(!/\]\(\//.test(page.replace(/```[\s\S]*?```/g, '')));
   const idx = readFileSync(new URL('llms.txt', dist), 'utf8');
-  assert.ok(idx.indexOf('from source') < idx.indexOf(`](${host}`));
+  assert.ok(idx.indexOf('Facts to know') > 0 && idx.indexOf('Facts to know') < idx.indexOf(`](${host}`));
   assert.ok(idx.indexOf('## Start here') < idx.indexOf('## Reference') && idx.indexOf('## Reference') < idx.indexOf('## Blog'));
   assert.match(idx, /Profiling and traces\]\([^)]*\) \(still changing\)/);
 });
