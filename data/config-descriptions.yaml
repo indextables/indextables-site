@@ -34,6 +34,7 @@ cache.disk.writeQueue.capacity: Most bytes waiting to be written to the disk cac
 cache.maxSize: Size of the in-memory byte cache.
 catalog.allowDataFrameWriterInserts: Allows `insertInto` and `saveAsTable` through a table's catalog entry while the session also uses another catalog.
 catalog.allowedSessionCatalogClasses: Further `spark_catalog` classes to accept as session catalogs, by exact class name.
+catalog.cache.ttl.minutes: How long a companion lookup catalog keeps a resolved name; 0 keeps none. An option of the catalog, written `spark.sql.catalog.<name>.catalog.cache.ttl.minutes`. See [companion lookup catalog](/guides/catalogs/companion-lookup/).
 catalog.relationCacheEntryCheck.enabled: Checks, on a cached read by name, that the name still points to the same table.
 checkpoint.backlogThreshold: Number of versions without a checkpoint after which a write logs a warning.
 checkpoint.compaction.maxManifests: Number of checkpoint manifests above which a checkpoint is compacted.
@@ -45,6 +46,7 @@ companion.clustering.inferKey: Lets a sync choose a clustering key from file sta
 companion.credential.preferPathCredentials: Prefers credentials for the source's path over credentials for the source table when both could be issued.
 companion.dataSkippingStatsColumns: Columns of a companion for which file statistics are always recorded.
 companion.deletes.readTime: Whether a sync records source deletes for reads to apply, or leaves deleted rows out of the index.
+companion.link: The named link a companion lookup catalog follows. An option of the catalog, written `spark.sql.catalog.<name>.companion.link`. See [companion links](/guides/catalogs/companion-links/).
 companion.maxAutomaticHashedFastfields: Most string columns a build chooses by itself to give a hashed fast field.
 companion.parquet.aws.accessKey: AWS access key for the companion's source.
 companion.parquet.aws.endpoint: S3 endpoint of the companion's source.
@@ -101,6 +103,7 @@ dualWrite.peerWait: Longest wait for another writer to finish its companion step
 dualWrite.targetFileSize: Size a dual write aims for in each source data file.
 dualWrite.targetInputSize: Source bytes a dual write aims to cover with one index file.
 gcp.credentialsFile: Path of a Google service-account key file.
+gcp.serviceAccountKey: Refused with an error; use `gcp.credentialsFile`.
 iceberg.catalogType: Kind of the Iceberg catalog of a companion's source.
 iceberg.credential: OAuth client credential for an Iceberg REST catalog.
 iceberg.maxMetadataBytes: Largest Iceberg table metadata a sync loads.
@@ -114,14 +117,14 @@ indexWriter.heapSize: Memory for building one index file during a write.
 indexWriter.tempDirectoryPath: Local directory for files a write builds before it uploads them.
 indexing.fastfields: Columns to give fast data, for range filters, sorting and aggregates.
 indexing.field.: '`indexing.field.<column>.<option>` sets one indexing option of one column; use it when the column name could be read as an option name.'
-indexing.indexonlyfields: Columns that are searchable but not stored.
+indexing.indexonlyfields: Accepted for jobs written for 0.5.x and has no effect; the write logs one warning.
 indexing.indexrecordoption.: '`indexing.indexrecordoption.<column>` sets what the index records for each term of one text column; phrase search needs `position`.'
 indexing.nonfastfields: Columns to leave without fast data.
 indexing.storeonlyfields: Columns that are stored but not searchable.
 indexing.text.indexRecordOption: What the index records for each term of every text column without its own setting.
-indexing.text.maxTokenLength: Longest token indexed, in bytes, for every text column without its own setting; longer tokens are dropped.
+indexing.text.maxTokenLength: Longest token indexed, in bytes, for every text column without its own setting; a word of this length or longer cannot be searched.
 indexing.tokenizer.: '`indexing.tokenizer.<column>` sets the tokenizer of one column.'
-indexing.tokenlength.: '`indexing.tokenlength.<column>` sets the longest token indexed for one column, in bytes.'
+indexing.tokenlength.: '`indexing.tokenlength.<column>` sets the token length limit of one column, in bytes; a word of this length or longer cannot be searched.'
 indexing.typemap.: '`indexing.typemap.<column>` sets how one column is indexed, for example `string` or `text`.'
 indexquery.indexall.maxUnqualifiedFields: Most columns an all-columns search may cover before it is refused.
 logRetention.duration: How long log versions are kept once a checkpoint covers them.
@@ -217,6 +220,14 @@ read.aggregate.splitsPerTask: Index files in one aggregate task.
 read.batchQueueDepth: Result batches a scan prepares ahead of Spark.
 read.batchSize: Rows in one result batch.
 read.capComputedResults: Whether fast mode's row limit also applies to the results of sorts, joins and aggregates.
+read.companion.unsyncedTail: Whether a read of a companion of a Delta table also returns what changed in the source since the last sync. See [rows that are not synced yet](/guides/companions/unsynced-rows/).
+read.companion.unsyncedTail.allowApproximateSlop: Allows phrases with slop over rows that are not synced yet; the answer can then hold a few wrong new rows and miss a few right ones.
+read.companion.unsyncedTail.declineAggregatePushdown: Lets Spark compute an aggregate from the rows while there are changes that are not synced yet; this reads every matching row.
+read.companion.unsyncedTail.maxCommits: Most source commits since the last sync that such a read accepts.
+read.companion.unsyncedTail.maxPartitionBytes: How much of the source's new files one task of such a read takes.
+read.companion.unsyncedTail.maxPaths: Most changed source files since the last sync that such a read accepts.
+read.companion.unsyncedTail.maxPlanBytes: Largest plan of new files that such a read accepts.
+read.companion.unsyncedTail.maxStalenessMs: How old the source changes found by an earlier read may be when a new read uses them again.
 read.defaultLimit: Most rows fast mode returns to a client.
 read.locality.preferredHosts: How many hosts, one or two, Spark is told to prefer when it reads an index file, so that the file is found in a cache.
 read.maxSplitsPerTask: Most index files in one scan task.
@@ -241,6 +252,7 @@ storage.: '`storage.<setting>` passes a storage setting to the core under the sa
 storage.multipart.maxConcurrency: Parts of one file uploaded at the same time.
 storage.multipart.partSize: Size of each part of a large upload.
 storage.multipart.threshold: File size above which an upload is split into parts.
+storage.purge.clockAssertion: States how accurate the clock of an S3-compatible store is, so that a purge can delete there. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
 storage.read.maxConcurrent: Read requests one process has open at the same time.
 storage.retry.maxRetries: Retries of a storage request that failed for a passing reason.
 storage.storeCache.maxEntries: Storage connections one process keeps for reuse.

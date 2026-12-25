@@ -1,2 +1,2 @@
-# Set to true at launch on www.indextables.io. While false, every build tells search engines not to index the site.
+# Set to true with the first release that is not a pre-release, when the site moves to www.indextables.io (see CNAME). While false, every build tells search engines not to index the site.
 launched: false

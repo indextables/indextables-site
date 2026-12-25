@@ -12,6 +12,12 @@ npm test
 
 Node 22.23 or later.
 
+## A new release
+
+1. Move the pin (below) to the commit of the release, and regenerate.
+2. Set `version` and the release address in `data/agent-facts.yaml`. `npm test` then names every page that still names another version.
+3. Try the commands of `start/install` and `start/spark` with the published files.
+
 ## Moving to a newer product commit
 
 ```bash

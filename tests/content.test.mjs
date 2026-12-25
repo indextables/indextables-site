@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { footnoteProblems, namesListedSettings } from '../scripts/lib.mjs';
+import YAML from 'yaml';
+import { footnoteProblems, namesListedSettings, pages } from '../scripts/lib.mjs';
 
 const page = (p) => readFileSync(new URL(`../src/content/docs/${p}`, import.meta.url), 'utf8');
 
@@ -32,6 +33,20 @@ test('the comparison answers the same questions for each kind of system', () => 
 test('the pages where a newcomer decides link to the project status', () => {
   for (const p of ['index.mdx', 'why/why-indextables.md', 'why/compare.md', 'start/install.md', 'start/tasks.md', 'reference/availability.mdx'])
     assert.ok(page(p).includes('/why/project-status/'), p);
+});
+
+// @spec SITE-CONT-LIM-001
+test('the known limits are linked from where a reader starts', () => {
+  for (const p of ['index.mdx', 'start/install.md', 'start/tasks.md', 'reference/availability.mdx'])
+    assert.ok(page(p).includes('/reference/known-limits/'), p);
+  assert.match(page('reference/known-limits.md'), /^## .*without an error/m);
+});
+
+// @spec SITE-CONT-REL-001
+test('pages name one release of the current product', () => {
+  const { version } = YAML.parse(readFileSync(new URL('../data/agent-facts.yaml', import.meta.url), 'utf8'));
+  for (const p of pages().filter((x) => !x.data.legacy))
+    for (const [v] of p.text.matchAll(/\b0\.1\.0-[A-Za-z]+(?:\.\d+)?/g)) assert.equal(v, version, p.rel);
 });
 
 // @spec SITE-CONT-KEY-001

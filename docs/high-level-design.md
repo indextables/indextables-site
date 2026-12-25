@@ -45,7 +45,7 @@ The site is a static site whose content is downstream of the product's arrow of 
 
 ## Publication
 
-The site is published at `www.indextables.io` from `main` only. It launches once the product repository is public under Apache-2.0 and initial performance testing shows no regression against 0.5.x. Every address in the 0.5.x site's sitemap keeps working, as a page or a redirect, and the blog feeds stay at their addresses. The site's code is Apache-2.0.
+The site is published from `main` only. While the product's releases are pre-releases it is served at `preview.indextables.io` and hidden from search engines; it moves to `www.indextables.io` with the first release that is not one. Every address in the 0.5.x site's sitemap keeps working, as a page or a redirect, and the blog feeds stay at their addresses. The site's code is Apache-2.0.
 
 ## System design
 
@@ -77,6 +77,6 @@ src/content/docs/**  (frontmatter: lid, engine, status) ──► Astro + Starli
 | Where site intent lives | This repository, with its own arrow citing upstream IDs | Site changes do not need product pull requests; the link is explicit and checked | Site design docs inside the product repository |
 | How upstream is read | A committed snapshot of ID, marker and text hash per requirement | Builds and checks need no access to the product repository; the diff of a re-pin is reviewable | Reading upstream at build time; a git submodule |
 | Citation grain | IDs or ID prefixes | A guide depends on a group of requirements; prefixes pick up added requirements as drift | Only full IDs (hundreds per page) |
-| Volatile facts | Generated, and stated nowhere else | Keys and defaults are still moving upstream | Hand-written tables |
+| Volatile facts | Generated; stated elsewhere only where a reader is harmed by not knowing them | Keys and defaults are still moving upstream | Hand-written tables |
 | Framework | Astro with Starlight | Content collections with typed frontmatter, static endpoints for Markdown output, built-in search, full control of the look | Docusaurus (the 0.5.x site), MkDocs Material, Sphinx |
 | Redrafting agent | Not chosen; the drift report is the interface | Keeps the site independent of any vendor | Binding CI to one agent |

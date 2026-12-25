@@ -54,6 +54,10 @@ export function readRegistry(json) {
     if (entry.scope === 'catalog') {
       return 'Catalog-scoped: read by spark/catalog at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources';
     }
+    // @spec SITE-GEN-CFG-011
+    if (entry.scope === 'lookupCatalog') {
+      return 'An option of one companion lookup catalog, read when that catalog is first used; it is not a `spark.indextables.` key';
+    }
     if (entry.scope !== 'process') return '';
     const change = {
       fails: 'a later differing value fails',
@@ -137,16 +141,18 @@ const CONFIG_TYPES = {
   const { sections, noops, streamOptions, cites, entryCount } = registry;
   const purpose = describeKeys(registry, YAML.parse(readFileSync(join(ROOT, 'data/config-descriptions.yaml'), 'utf8')));
   const keyCount = sections.reduce((count, section) => count + section.keys.length, 0);
-  let body = `Every configuration key the Spark binding accepts and the streaming read options in its registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. A setting can be listed before the feature it controls works: its description then ends in \"the feature is not available yet\".\n\n`;
+  let body = `The configuration keys and streaming read options in the product's registry are shown here, from the [configuration registry export](${blob(REGISTRY)}) at upstream commit \`${short}\`. This page lists configuration defaults. Under \`storage.\` the product also passes names on to the storage layer that no list holds, so a misspelled name there gives no warning. A setting can be listed before the feature it controls works: its description then ends in \"the feature is not available yet\".\n\n`;
   body += `Configuration keys are case-insensitive and are shown relative to \`spark.indextables.\`. Session-scoped keys are resolved for each operation from that operation's sources in precedence order, so operation, session and table values can differ. Credentials and credential-steering keys cannot be table properties.\n\n`;
   body += `Process-scoped settings have one value per JVM. Each process-scoped entry states whether a later differing value fails, is ignored with a warning or is ignored without a check, and whether the value comes from the first operation that creates the object or that JVM's \`SparkConf\` at library load. Catalog-scoped settings are read by \`spark/catalog\` at each statement from Spark session and Hadoop configuration only; operation options and table properties are not sources.\n\n`;
   // @spec SITE-GEN-CFG-009
+  // The export writes setting names as plain text, and ends some descriptions with a period.
+  const inCode = (s) => s.replace(/\.$/, '').replace(/\bspark\.(?:sql\.catalog\.<catalog name>|indextables)\.\w+(?:\.\w+)*(?:=\w+)?/g, (n) => code(n));
   const row = (k) => {
     const type = CONFIG_TYPES[k.type] ?? k.type;
     const range = [k.min !== null && `${k.minExclusive ? '>' : '≥'} ${k.min}`, k.max !== null && `≤ ${k.max}`].filter(Boolean).join(', ');
     const notes = [`Type: ${type}${k.values.length ? ` (${k.values.map(code).join(', ')})` : ''}${range ? `, ${range}` : ''}`];
     if (k.kind === 'family') notes.push('A prefix: covers every key under it');
-    if (k.defaultDescription && k.defaultDescription !== k.default && k.defaultDescription !== 'unset') notes.push(`Default: ${k.defaultDescription}`);
+    if (k.defaultDescription && k.defaultDescription !== k.default && k.defaultDescription !== 'unset') notes.push(`Default: ${inCode(k.defaultDescription)}`);
     if (k.aliases.length) notes.push(`Also ${k.aliases.map(code).join(', ')}`);
     if (k.scopeNote) notes.push(k.scopeNote);
     return `| ${code(k.name)} | ${k.default === null ? 'unset' : code(k.default)} | ${esc(purpose(k))} ${esc(notes.join('. '))}. |\n`;
@@ -179,7 +185,8 @@ const CONFIG_TYPES = {
   const ENG = { spark: 'Spark', datafusion: 'DataFusion', python: 'Python' };
   // The unsupported operations listed below also need upstream citations.
   const cites = new Set(['CORE-STO-LOC-004', 'SPARK-CAT-UNS', 'DF-AD-PROV-010']);
-  let body = `What works at product commit \`${short}\`. The status is computed from the product's requirements and its delivery plan:\n\n- **Available**: you can use it, within the limits shown.\n- **Partial**: part of it works. The limits say which part.\n- **Planned**: it does not work yet.\n- **Deferred**: it does not work, and no work on it is scheduled.\n\nThe [project status](/why/project-status/) says what may still change.\n\n`;
+  const { version } = YAML.parse(readFileSync(join(ROOT, 'data/agent-facts.yaml'), 'utf8'));
+  let body = `What works in IndexTables ${version}, at product commit \`${short}\`. The status is computed from the product's requirements and its delivery plan:\n\n- **Available**: you can use it, within the limits shown.\n- **Partial**: part of it works. The limits say which part.\n- **Planned**: it does not work yet.\n- **Deferred**: it does not work, and no work on it is scheduled.\n\n**A badge does not name every limit.** Read the [known limits](/reference/known-limits/) before you rely on a result. The [project status](/why/project-status/) says what may still change.\n\n`;
   for (const a of areas) {
     body += `## ${a.area}\n\n| Feature | Engines | Status | Limits | Requirements |\n|---|---|---|---|---|\n`;
     for (const r of a.rows) {
@@ -191,7 +198,7 @@ const CONFIG_TYPES = {
     }
     body += '\n';
   }
-  body += `## Not supported\n\n- HDFS storage.\n- Registering IndexTables tables in Unity Catalog or in a named Iceberg catalog. Use the table root with catalog-issued credentials instead.\n- A Structured Streaming sink.\n- Iceberg time travel for companions.\n- Writes through DataFusion.\n`;
+  body += `## Not supported\n\n- HDFS storage.\n- Registering IndexTables tables in Unity Catalog or in a named Iceberg catalog. Use the table root with catalog-issued credentials instead.\n- A Structured Streaming sink.\n- Reading an older version of a table from Spark, and Iceberg time travel for companions.\n- Writes through DataFusion or Python.\n`;
   write('reference/availability.mdx', { title: 'Availability', description: 'What works today, by feature and engine, computed from the upstream requirements.', cites: [...cites].sort(), extra: { engine: ['spark', 'datafusion'] } }, body);
 }
 

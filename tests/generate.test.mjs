@@ -44,6 +44,7 @@ function registryFixture() {
       defaultDescription: 'unset (the built-in supported session catalogs only)',
       scope: 'catalog',
     }),
+    entry('catalog.cache.ttl.minutes', 'key', 'Catalog', { scope: 'lookupCatalog' }),
     entry('cache.custom.', 'family', 'Caches', { type: 'enum', values: ['on', 'off'] }),
     entry('legacy.setting', 'noOp', 'No-op keys'),
     entry('maxFilesPerTrigger', 'streamReadOption', 'Streaming read', {
@@ -76,6 +77,8 @@ test('configuration export preserves scope notes, groups, aliases and separate e
   assert.match(byName['cache.disk.enabled'].scopeNote, /Process-scoped.*later differing value fails.*first operation that creates the object/);
   assert.match(byName['observability.enabled'].scopeNote, /Process-scoped.*ignored with a warning.*SparkConf at library load/);
   assert.match(byName['catalog.allowedClasses'].scopeNote, /Catalog-scoped.*each statement.*operation options and table properties are not sources/);
+  // @spec SITE-GEN-CFG-011
+  assert.match(byName['catalog.cache.ttl.minutes'].scopeNote, /option of one companion lookup catalog.*not a `spark\.indextables\.` key/);
   assert.equal(byName['cache.custom.*'].kind, 'family');
   assert.deepEqual(byName['cache.disk.enabled'].aliases, ['cache.legacyPath']);
   assert.match(byName['cache.disk.enabled'].defaultDescription, /automatic/);
@@ -142,6 +145,9 @@ test('limits are the written note, never a count of requirements, and a Partial 
   assert.throws(() => rowLimits({ feature: 'Dual writes' }, 'partial'), /Dual writes/);
   const page = readFileSync(new URL('../src/content/docs/reference/availability.mdx', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /requirements open/);
+  // @spec SITE-GEN-AVAIL-001
+  assert.match(page, /What works in IndexTables \d+\.\d+\.\d+/);
+  assert.ok(page.includes('/reference/known-limits/'));
 });
 
 // @spec SITE-GEN-CFG-009
@@ -170,9 +176,9 @@ test('configuration citations cover every entry kind and preserve group prefixes
   const readRegistry = await loadRegistryReader();
   const fixture = registryFixture();
   fixture.keys[0].specs = ['SPARK-CFG-CORE-610', 'SPARK-CFG-CORE-611'];
-  fixture.keys[3].specs = ['SPARK-CFG-FLD'];
-  fixture.keys[4].specs = ['SPARK-CFG-SRC-016'];
-  fixture.keys[5].specs = ['SPARK-STR-OPT-001'];
+  fixture.keys[4].specs = ['SPARK-CFG-FLD'];
+  fixture.keys[5].specs = ['SPARK-CFG-SRC-016'];
+  fixture.keys[6].specs = ['SPARK-STR-OPT-001'];
   assert.deepEqual(readRegistry(fixture).cites, [
     'SPARK-CFG-CORE', 'SPARK-CFG-FLD', 'SPARK-CFG-KEY', 'SPARK-CFG-REG', 'SPARK-CFG-SRC', 'SPARK-STR-OPT',
   ]);
@@ -241,5 +247,5 @@ test('settings the export lacks are in the reference, and none of them is in the
   const { missingFromExport } = await import('../scripts/lib.mjs');
   assert.throws(() => missingFromExport({ 'read.mode': 'x' }, ['read.mode']), /read\.mode/);
   const page = readFileSync(new URL('../src/content/docs/reference/configuration.mdx', import.meta.url), 'utf8');
-  assert.match(page, /^- `storage\.purge\.clockAssertion`: /m);
+  assert.match(page, /^- `storage\.credentials\.accessCheckTtlSeconds`: /m);
 });

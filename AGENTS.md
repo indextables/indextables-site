@@ -1,6 +1,6 @@
 # IndexTables Site
 
-The website and documentation for IndexTables, published at www.indextables.io from `main` only. The product lives in [`indextables/indextables`](https://github.com/indextables/indextables) and is built with Linked-Intent Development (LID). This site is built the same way, and its pages cite the product's requirement IDs at one pinned commit.
+The website and documentation for IndexTables, published from `main` only: at preview.indextables.io while the product's releases are pre-releases, then at www.indextables.io. The product lives in [`indextables/indextables`](https://github.com/indextables/indextables) and is built with Linked-Intent Development (LID). This site is built the same way, and its pages cite the product's requirement IDs at one pinned commit.
 
 ## LID
 - Mode: Full
@@ -30,9 +30,9 @@ Each phase's output is inspected, by the user or an inspector they name, before 
 
 This repository has its own arrow (`SITE-…` IDs) for how the site works. Site *content* is downstream of the product's arrow: a page's frontmatter cites upstream requirement IDs, and `upstream/lock.yaml` pins the commit they are read at.
 
-- Never state product behavior that the pinned upstream `docs/high-level-design.md` or `docs/intent/**` does not state. Upstream designs and specs are the source of truth; where the upstream README disagrees with them, the specs win.
+- Never state product behavior that the pinned upstream commit does not state in its designs and specs (`docs/high-level-design.md`, `docs/intent/**`) or in its user documentation (`README.md`, `docs/alpha.md`, `docs/user/**`). For what a user sees, and for known limits, follow the user documentation; where the two disagree, report it upstream and promise the lesser.
 - Never hand-edit a `generated` page. Change the generator or its input.
-- Never write a default value, a latency, a request count or a speed-up on an authored or derived page. Defaults live only on the generated configuration reference; measurements wait for upstream benchmarks.
+- Never write a latency, a request count or a speed-up on an authored or derived page; measurements wait for upstream benchmarks. Defaults live on the generated configuration reference; another page states one only where not knowing it gives an incomplete result or loses data (see the content design).
 - A page about an area upstream marks as still changing carries `status: changing` and states only what is settled.
 
 ### Navigation
