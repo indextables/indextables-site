@@ -3,8 +3,8 @@ title: Compare with other ways to search
 description: How search servers, Delta Lake and Iceberg, warehouse search indexes and plain Parquet find rows, what each does better than IndexTables, and when to choose each of them.
 sidebar: { order: 2 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: "565979016978"
+  reviewed: 532725d
+  fingerprint: fc9059ed9d2e
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-SYNC-WM, SPARK-WR-MODE, SPARK-WR-CMT, SPARK-MNT-MRG, SPARK-MNT-PRG, CORE-SRCH-CMP, CORE-STO-OP, CORE-TF-CMT, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-QRY-PAT, DF-AD-PROV, DF-AD-PUSH]
 engine: [spark, datafusion]
@@ -12,7 +12,7 @@ engine: [spark, datafusion]
 
 There are several ways to find a few rows in a large table. This page says how each one works, what you have to run for it, and which to choose for which task. Some of the answers are "not IndexTables".
 
-- **No speed figures.** No measurements of the current version are published yet; benchmarks will follow. Until then this page says what a mechanism implies, not which system is faster.
+- **No speed figures.** This site publishes no measurements of the current version yet. Until then this page says what a mechanism implies, not which system is faster.
 - **Sources.** What is said about another product comes from its own documentation. The footnotes give each page and the date it was read. Products change, so follow the link before you decide.
 
 ## Choose by task
@@ -34,7 +34,7 @@ There are several ways to find a few rows in a large table. This page says how e
 
 | | What the lookup finds | Where the data lives | What runs all the time | When new rows are found |
 |---|---|---|---|---|
-| **IndexTables** | Rows | Object storage or local disk | Nothing. Spark or DataFusion runs when you query | Standalone: after the commit. Companion: after the next sync, or with a [dual write](/guides/companions/dual-write/) |
+| **IndexTables** | Rows | Object storage or local disk | Nothing. Spark or DataFusion runs when you query | Standalone: after the commit. Companion: after the next sync, or with a [dual write](/guides/companions/dual-write/). For a Delta source, a read can [include newer rows](/guides/companions/unsynced-rows/) from the source's files |
 | **Search servers** | Documents, with a score | The nodes of a cluster; some set-ups also use object storage | The cluster, or a service that runs it for you | After the next refresh, by default every second on an index in use |
 | **Delta Lake, Iceberg** | Files that may hold a match | Object storage | Nothing | After the commit |
 | **Warehouse search indexes** | Files that may hold a match | The warehouse's own tables | A service that maintains the index | At once. The query scans what the index does not cover yet |
@@ -108,7 +108,7 @@ BigQuery search indexes, Snowflake search optimization, and Databricks search op
 
 **What runs all the time.** A service of the provider keeps the index up to date. You start nothing, but its storage and, depending on product and size, its compute are billed.[^bq-intro] [^sf-cost] [^dbx-search]
 
-**When new rows are found.** At once. While the index catches up, results stay complete and the query scans more.[^bq-index] [^sf-search] [^dbx-search] An IndexTables companion is different: until the next sync, new rows are missing from its results and deleted rows can still appear.
+**When new rows are found.** At once. While the index catches up, results stay complete and the query scans more.[^bq-index] [^sf-search] [^dbx-search] An IndexTables companion is different: until the next sync, new rows are missing from its results and deleted rows can still appear. For a Delta source you can turn on [reading the later changes](/guides/companions/unsynced-rows/); most counts and sums then need a sync first.
 
 **Better than IndexTables at:**
 
@@ -144,12 +144,12 @@ A directory of Parquet files with no table format on top.
 - **You need ranked results,** highlighting, stemming, or matching that forgives typing mistakes. IndexTables finds the rows that match, in no order of relevance.
 - **You search by meaning,** with vectors. IndexTables has no vector index.
 - **People wait for each answer at high volume.** Every search runs as a Spark or DataFusion query, with that engine's planning and scheduling.
-- **Rows must be searchable the moment they are written.** A standalone table shows them after a commit, and many small commits make many small files. A companion shows them after a sync.
+- **Rows must be searchable the moment they are written.** A standalone table shows them after a commit, and many small commits make many small files. A companion shows them after a sync; a Delta companion can read them from the source before that, without the index.
 - **You change single rows** in a standalone table. It has no `UPDATE`, `DELETE` or `MERGE INTO`; you [replace whole partitions](/guides/tables/write/#change-or-delete-rows).
-- **Your engine is neither Spark nor DataFusion.** No other engine reads the index today.
-- **You must write to Azure or Google Cloud Storage, or use HDFS.** Azure and GCS can be read; [writes there are planned](/reference/availability/). HDFS is not supported.
+- **Your engine is neither Spark nor DataFusion.** Only an experimental Python package for [Polars](/guides/polars/read-tables/) reads the index besides them.
+- **You must write to Azure or Google Cloud Storage, or use HDFS.** This release only reads from Azure and GCS. HDFS is not supported.
 - **You cannot schedule upkeep.** Merges, purges and syncs are yours to run.
-- **You need software that has settled.** IndexTables is on its way to an Alpha. Read the [project status](/why/project-status/).
+- **You need software that has settled.** The current release is an alpha. Read the [project status](/why/project-status/) and the [known limits](/reference/known-limits/).
 
 ## Use them together
 

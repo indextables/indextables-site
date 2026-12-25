@@ -3,8 +3,8 @@ title: Hive Metastore and Glue
 description: Persist IndexTables table names in a Hive Metastore or the AWS Glue Data Catalog, including shared names across regions.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 75ebf38600a0
+  reviewed: 532725d
+  fingerprint: 56aa36a0f73c
   class: derived
   cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-COMPAT, SPARK-CAT-CRED]
 engine: [spark]

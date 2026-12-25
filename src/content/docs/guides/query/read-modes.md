@@ -3,8 +3,8 @@ title: Fast and exact read modes
 description: Fast mode, the default, returns at most 250 rows of a query without a LIMIT. Exact mode returns all of them. What each guarantees.
 sidebar: { order: 4 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: ccf279dfae7f
+  reviewed: 532725d
+  fingerprint: 4d52d2d98745
   class: derived
   cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE, DF-AD-PUSH, SPARK-CFG-RD]
   docs: [spark/read/read-design.md#Read Modes and the Fast-Mode Cap]

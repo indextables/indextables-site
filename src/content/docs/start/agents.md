@@ -3,8 +3,8 @@ title: For AI agents
 description: "What a coding agent or assistant needs to use IndexTables correctly: where to read, the shortest working recipes, the usual mistakes, and what never to do."
 sidebar: { order: 5 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: ed4e9c1ed4c1
+  reviewed: 532725d
+  fingerprint: 59ba0e46a8b9
   class: derived
   cites: [SPARK-RD-IQ, SPARK-RD-MODE, SPARK-WR-MODE, SPARK-CFG-CORE-610, SPARK-CFG-KEY, CORE-FM-MODE, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-CAT-DDL, SPARK-OPS-STATUS, SPARK-NB-ERR, DF-AD-IQ, DF-AD-FAC]
 engine: [spark, datafusion]

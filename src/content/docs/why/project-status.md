@@ -3,45 +3,51 @@ title: Project status
 description: What Alpha means for IndexTables, what may change, what you can rely on, where to report a problem, and how versions and security fixes work.
 sidebar: { order: 3 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: f9e617f010e9
+  reviewed: 532725d
+  fingerprint: b8a0786f21c1
   class: derived
   cites: [SPARK-NB-PKG, CORE-TF-PROT, CORE-TF-CMT, CORE-LOG-SNAP, SPARK-RD-ACC, SPARK-RD-AGG, CORE-TAIL, CORE-QRY-PAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]
 engine: [spark, datafusion]
 ---
 
-IndexTables is on its way to a public Alpha. The version today is `0.1.0-SNAPSHOT`. No package is published: you [build it from source](/start/install/).
+The current release is **`0.1.0-alpha.1`**, the first public release of the rebuilt engine. Get it from the [release page on GitHub](https://github.com/indextables/indextables/releases/tag/v0.1.0-alpha.1); [Install](/start/install/) has the steps. There is no Maven, PyPI or crates.io package.
 
 ## What Alpha means here
 
-Features marked *Available* on the [availability page](/reference/availability/) work, within the limits shown. Others are unfinished. There are [known defects](/guides/operations/troubleshooting/#known-defects), which stay listed until each is fixed. Try IndexTables on a copy, or as a [companion](/guides/companions/overview/) to a table you keep.
+**Use this release to try IndexTables with data that you can create again.** Settings, messages and formats can still change.
 
-## What is still being built
+- Features marked *Available* on the [availability page](/reference/availability/) work, within the limits shown.
+- The [known limits](/reference/known-limits/) name the cases in which a result can be wrong or incomplete without an error, and what can lose data. Read them before you rely on a result.
+- A [companion](/guides/companions/overview/) to a table you keep is the safest way to start: it does not change your table, and you can build it again at any time.
 
-The [availability page](/reference/availability/) lists every feature that is partial or planned. Two matter most for the Alpha:
+## What is not in this release
 
-- **Rows that are not synced yet.** A query on a companion of a Delta table will be able to [include rows the companion has not indexed](/guides/companions/unsynced-rows/). The Alpha waits for this.
-- **General patterns.** Finding rows for any `LIKE` pattern or regular expression through the index is not part of the Alpha. The engine evaluates such filters itself.
-
-[Changes prepared for the Alpha](/why/next-changes/) lists what is finished and not on this commit yet.
+- **Writing to Azure or Google Cloud.** Tables there can be read. Writing is held back until it has been tested against the real services.
+- **Changing single rows** of a standalone table. Keep such data in Delta or Iceberg, with a companion.
+- **Reading an older version** of a table from Spark. [Copy the table](/guides/maintenance/undo/) if you may need it.
+- **Statements that name an Iceberg table on Spark 4.2.** They wait for Iceberg to publish a runtime for that version. Use Spark 3.5 for them.
+- **General patterns through the index.** The engine itself evaluates most `LIKE` patterns and regular expressions in ordinary filters.
+- **A finished Python package.** [Polars support](/guides/polars/read-tables/) is experimental and built from source.
 
 ## What may change
 
 - **Settings, SQL commands and APIs.** Names, defaults and behavior can change from one version to the next. The project makes no promise yet to keep them.
-- **The format on disk.** The project does not promise yet that a later version reads every table written by today's build. Keep the source of any data you cannot lose. A companion can always be built again from its source table.
+- **The format on disk.** The project does not promise yet that a later version reads every table written by this one. Keep the source of any data you cannot lose. A companion can always be built again from its source table.
 
 ## What you can rely on
 
-- **Tables from 0.5.5** are read and extended in place, within the [stated limits](/reference/compatibility/#tables-written-by-05x).
+- **Tables from 0.5.x** are read and extended in place, within the [stated limits](/reference/compatibility/#tables-written-by-05x). Companions of Iceberg tables must be built again.
 - **A table that needs a newer version is refused** with an error that says so.
 - **A commit lands whole or not at all,** and a query sees one version of a table from start to end.
-- **The index does not approximate.** A filter or aggregate is answered exactly, checked again by the engine, or refused.
+- **The index does not estimate.** A filter or aggregate is answered from exact data, checked again by the engine, or refused. The [few exceptions](/reference/known-limits/) are listed.
 - **The license** is Apache 2.0.
 
 ## Versions
 
-There is one line of development, the `main` branch. The version number of the Alpha is not chosen yet. This site describes one commit, shown at the foot of each page. When you report something, give the commit you built.
+Versions with a suffix such as `-alpha.1` are pre-releases. During that time this site is at `preview.indextables.io`. It moves to `www.indextables.io` with the first release without such a suffix. The site describes one release and names, at the foot of each page, the commit it was checked at.
+
+There is one line of development, the `main` branch. When you report something, give the release, or the commit you built.
 
 ## Get help and report problems
 
@@ -49,4 +55,4 @@ Use the [issue tracker](https://github.com/indextables/indextables/issues), and 
 
 ## Security
 
-Report a vulnerability privately, with "Report a vulnerability" on the [Security tab](https://github.com/indextables/indextables/security), not in a public issue. The project aims to acknowledge a report within 3 business days, and to agree with you on a timeline for the fix and its disclosure. Security fixes are made on `main`. Snapshots built earlier are not patched, so build again from `main` to get a fix.
+Report a vulnerability privately, with "Report a vulnerability" on the [Security tab](https://github.com/indextables/indextables/security), not in a public issue. The project aims to acknowledge a report within 3 business days, and to agree with you on a timeline for the fix and its disclosure. Fixes are made on `main`; an earlier alpha is not patched.

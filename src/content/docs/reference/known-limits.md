@@ -3,6 +3,8 @@ title: Known limits
 description: What can give wrong, missing, doubled or old rows without an error in 0.1.0-alpha.1, what can lose data, and what is refused, each with what to do.
 sidebar: { order: 2 }
 lid:
+  reviewed: 532725d
+  fingerprint: c57710484239
   class: derived
   cites: [SPARK-RD-LIM, SPARK-RD-AGG, CORE-AGG-CAP, SPARK-SYNC-WM, SPARK-SYNC-CMT, SPARK-MNT-DROP, SPARK-MNT-PRG, CORE-TF-CMT, SPARK-DW-ENT, SPARK-STR-CHG, CORE-FM-TOK, SPARK-RD-IQ, SPARK-CAT-DDL]
 engine: [spark, datafusion]

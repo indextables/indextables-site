@@ -3,8 +3,8 @@ title: Production checklist
 description: What to decide, configure, schedule and watch before a table serves real users.
 sidebar: { order: 6 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 17e72803f424
+  reviewed: 532725d
+  fingerprint: 048e468ef48c
   class: derived
   cites: [SPARK-CFG-CORE, SPARK-RD-MODE, SPARK-RD-ACC, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-WR-HOOK, SPARK-WR-CMT, SPARK-OPS-DST, SPARK-OPS-DCS, SPARK-OPS-STATUS, CORE-STO-OP, SPARK-SYNC-STRM]
 engine: [spark]

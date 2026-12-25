@@ -3,8 +3,8 @@ title: Architecture
 description: One engine-neutral core, a binding for each engine, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: dd5cbf47036e
+  reviewed: 532725d
+  fingerprint: 1e7cb54c8a93
   class: derived
   cites: [SPARK-NB-ENT, SPARK-NB-ARW, SPARK-NB-PROTO, DF-AD-PROV, CORE-SRCH-SCAN, CORE-TF-CMT, CORE-STO-OP, PY-POLARS-READ, CORE-SCAN, SPARK-RD-PLAN-7401, PY-HOST, SPARK-WR-HOOK, SPARK-OPS-TRACE, CORE-TF-PROT, SPARK-RD-MODE]
   docs: [high-level-design.md#Key Design Decisions]

@@ -3,8 +3,8 @@ title: Install
 description: Download the release, check it, and start Spark with it. Supported versions, and how to build from source.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 36b869d8c1ab
+  reviewed: 532725d
+  fingerprint: 8879c772f17d
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP, SPARK-OPS-GRAM, SPARK-RD-IQ, CORE-TF-PROT, SPARK-CFG-CORE-610, SPARK-CFG-SRC-016]
 engine: [spark, datafusion]

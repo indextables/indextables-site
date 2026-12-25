@@ -37,7 +37,8 @@ test('built output: absolute addresses, version, facts before links, status on l
   const host = 'https://' + readFileSync(new URL('../CNAME', import.meta.url), 'utf8').trim();
   const page = readFileSync(new URL('start/spark.md', dist), 'utf8');
   assert.ok(page.includes(`\nurl: ${host}/start/spark/\n`));
-  assert.match(page, /\napplies_to: IndexTables 0\.1\.0-SNAPSHOT/);
+  const version = readFileSync(new URL('../data/agent-facts.yaml', import.meta.url), 'utf8').match(/^version: *"?([^"\s]+)/m)[1];
+  assert.ok(page.includes(`\napplies_to: IndexTables ${version}\n`));
   assert.ok(!/\]\(\//.test(page.replace(/```[\s\S]*?```/g, '')));
   const idx = readFileSync(new URL('llms.txt', dist), 'utf8');
   assert.ok(idx.indexOf('from source') < idx.indexOf(`](${host}`));

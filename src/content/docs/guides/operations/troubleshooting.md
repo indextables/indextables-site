@@ -3,8 +3,8 @@ title: Troubleshooting
 description: Error messages and surprising results, each with its cause and what to do. Also the exception classes, and what to include in a bug report.
 sidebar: { order: 0 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 93749be61d65
+  reviewed: 532725d
+  fingerprint: 31d1e7064db9
   class: derived
   cites: [SPARK-NB-ERR, SPARK-NB-LOAD, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-RD-IQ, SPARK-RD-ACC, SPARK-RD-MODE, SPARK-WR-VAL, SPARK-WR-MODE, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-OPS-RES, CORE-STO-ERR, CORE-STO-OP, SPARK-MEM-ERR, SPARK-CFG-CRED, CORE-SRCH-CMP, CORE-DW-TGT]
 engine: [spark]

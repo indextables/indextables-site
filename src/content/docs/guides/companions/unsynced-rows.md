@@ -3,8 +3,8 @@ title: Read rows that are not synced yet
 description: Include the changes a Delta table received since the companion's last sync, and know when such a query is refused.
 sidebar: { order: 9 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 882311b571ae
+  reviewed: 532725d
+  fingerprint: 7dfca0caef56
   class: derived
   cites: [CORE-TAIL, SPARK-RD-TAIL]
 engine: [spark]

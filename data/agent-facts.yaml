@@ -14,4 +14,6 @@ facts:
   - A companion shows its source as of the last sync. Sync it with the same BUILD command.
   - Never set a key, token or password with `spark.conf.set` or `SET` in a running session. Give it when the application starts.
   - A standalone table has no UPDATE, DELETE or MERGE INTO. Spark cannot read an older version of a table, and DataFusion cannot write.
+  - On Spark 4.2, statements that name an Iceberg table do not work yet; use Spark 3.5 for them.
+  - "`DROP DATABASE` deletes every index in the database's folder. `DROP INDEXTABLES PARTITIONS` has no undo and no dry run."
   - Names from IndexTables 0.5.x (`tantivy4spark`, `IndexTables4SparkExtensions`, `tantivy4java`) are old. Do not use them in new code.

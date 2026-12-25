@@ -3,8 +3,8 @@ title: Glossary
 description: The terms used on this site, in one or two sentences each.
 sidebar: { order: 3 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 6f68ba8e1e96
+  reviewed: 532725d
+  fingerprint: 41505df74dea
   class: derived
   cites: [CORE-SF-BUN, CORE-TF-LAYOUT, CORE-CF-MAN, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-CAT-ENT, CORE-CACHE-L2, SPARK-SYNC-WM, SPARK-SYNC-CMD, SPARK-OPS-LINK, SPARK-OPS-PRE, SPARK-DW-ENT, CORE-DW-OUT, CORE-DW-TGT, SPARK-CFG-ACC, CORE-SRD-DEL, CORE-FM-MODE]
 ---
@@ -13,6 +13,7 @@ lid:
 |---|---|
 | **Acceleration policy** | The setting that decides what Spark does when the index cannot answer a range filter, a null test or an aggregate: compute it, compute it with a warning, or refuse the query. |
 | **Aggregate pushdown** | Computing counts, sums, minimums and maximums inside the index instead of returning rows for the engine to add up. |
+| **Alpha** | A release for trying things out. Settings, messages and formats can still change. See [project status](/why/project-status/). |
 | **Catalog entry** | A name in a catalog that points to a table's location, so a table can be used as `db.table` instead of by path. |
 | **Checkpoint** | A compact record of the table's state at one version, so readers need not replay the whole transaction log. |
 | **Companion link** | Table properties on a Delta or Iceberg source table that name the root of its companion; the companion's log records the source location it indexes. |
@@ -21,7 +22,7 @@ lid:
 | **Dual write** | One write that adds rows to a Delta or Iceberg table and indexes the same files in its companion. The source table commits first, so the companion can trail for a time. |
 | **Exact mode** | A read mode that always returns every matching row. |
 | **Fast field** | A column stored in a form the index can read quickly by row, used for filters, sorting and aggregates. |
-| **Fast mode** | A Spark read mode that can limit the number of rows returned to a client and reports when it does. It never limits the input to a write, cache, join or aggregate. |
+| **Fast mode** | The default Spark read mode. It returns at most 250 rows of a query without a `LIMIT`, and says so only in a warning. It never limits the input to a write, cache, join or aggregate. |
 | **Indexing mode** | How a column is indexed, for example as a whole value (`string`) or as words (`text`). |
 | **IndexQuery** | The search operator: `column indexquery 'query'`. The query uses a search syntax with terms, phrases and boolean operators. |
 | **L2 cache** | The disk cache: index data kept on the local disk of the machine that reads it. It persists across restarts. |
@@ -35,4 +36,4 @@ lid:
 | **Sync** | Bringing a companion up to date with changes in its source table. |
 | **Tokenizer** | The rule that breaks text into searchable words. |
 | **Transaction log** | The versioned record, under `_transaction_log/`, of which splits make up the table. |
-| **Watermark** | The source version or snapshot a companion was last synced to. |
+| **Watermark** | The source version or snapshot a companion was last synced to. Rows that came later are *not synced yet*. |

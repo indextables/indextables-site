@@ -3,8 +3,8 @@ title: Partitioning and pruning
 description: How partition columns work, what gets skipped at query time, and how to choose partition columns.
 sidebar: { order: 3 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 940780fe7e6f
+  reviewed: 532725d
+  fingerprint: b7109c81bfde
   class: derived
   cites: [CORE-PE-LAYOUT, CORE-PE-VAL, CORE-LOG-PRUNE, CORE-LOG-SKIP, SPARK-RD-PART, DF-AD-PART, SPARK-WR-SORT, SPARK-WR-VAL, CORE-BLD-PART, CORE-SCAN, SPARK-RD-IQ, SPARK-MNT-GEN]
 engine: [spark, datafusion]
@@ -53,7 +53,7 @@ This means:
 
 - **Partition by what almost every query filters on**, usually a date.
 - **Keep the number of partitions modest.** Each partition holds its own files; thousands of tiny partitions mean many small files. Daily partitions are usually better than hourly.
-- **Do not partition by a high-cardinality ID.** The index already makes lookups by ID fast.
+- **Do not partition by a high-cardinality ID.** The index already finds the rows of an ID.
 
 ## Data skipping
 

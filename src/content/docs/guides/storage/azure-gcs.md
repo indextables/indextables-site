@@ -3,8 +3,8 @@ title: Azure and Google Cloud Storage
 description: Reading tables on Azure Blob Storage, ADLS and GCS, and indexing a source there. This release cannot write to these stores.
 sidebar: { order: 2 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: a09484e67ae3
+  reviewed: 532725d
+  fingerprint: bd84731d0a9c
   class: derived
   cites: [CORE-STO-LOC, CORE-STO-CFG, CORE-STO-CRED, SPARK-CFG-STO]
 engine: [spark, datafusion]

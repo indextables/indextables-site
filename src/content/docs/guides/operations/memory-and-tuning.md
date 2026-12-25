@@ -3,8 +3,8 @@ title: Memory, disk and tuning
 description: Where IndexTables uses memory and local disk, what to change when a task runs out, and how to find out why a query is slow.
 sidebar: { order: 5 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: a689da1c589c
+  reviewed: 532725d
+  fingerprint: bf5deb27f5e2
   class: derived
   cites: [SPARK-MEM, SPARK-CFG-CORE, SPARK-CFG-NB, CORE-CACHE-L1, CORE-CACHE-L2, SPARK-WR-OPT, SPARK-WR-MOW, SPARK-RD-MET, SPARK-RD-PART, SPARK-OPS-DSS, SPARK-OPS-DCS]
   docs: [spark/memory/memory-design.md#Problem]

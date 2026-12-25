@@ -3,8 +3,8 @@ title: Concurrent reads and writes
 description: What a reader sees while others write, which operations can run at the same time, which fail with a conflict, and what to do then.
 sidebar: { order: 4 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 4ecac96bcff4
+  reviewed: 532725d
+  fingerprint: 1d2f5d60e7ed
   class: derived
   cites: [CORE-TF-CMT, CORE-LOG-SNAP, SPARK-WR-CMT, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-STR-CHG, SPARK-CFG-CORE-007, SPARK-NB-ERR-008, SPARK-NB-ERR-051, CORE-MAINT-PRG, SPARK-WR-VAL, CORE-WTX-API, SPARK-OPS-INV]
   docs: [core/table-log/table-log-design.md#Recreated roots]

@@ -3,8 +3,8 @@ title: Companion lookup catalog
 description: A catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 3c6ce27de119
+  reviewed: 532725d
+  fingerprint: 03452b4d12e6
   class: derived
   cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK, SPARK-DW-ENT, SPARK-DW-TGT-002, CORE-DW-TGT, SPARK-SYNC-CMD, SPARK-SYNC-ICE]
   docs: [spark/operations/operations-design.md#IndexTables catalog]

@@ -3,8 +3,8 @@ title: Filters and pushdown
 description: Which SQL filters the index answers, which the engine re-checks, and how to control what happens when the index cannot answer one.
 sidebar: { order: 2 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: d8cc1d77ac32
+  reviewed: 532725d
+  fingerprint: d35abab2da74
   class: derived
   cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-ACC-SRC, CORE-QRY-LIT, CORE-QRY-JSON, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223, CORE-QRY-PAT, SPARK-RD-MET-3361, CORE-CF-FB]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]

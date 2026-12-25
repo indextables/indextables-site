@@ -3,8 +3,8 @@ title: Talks and videos
 description: A 36-minute conference talk on the problem IndexTables solves, its design and how it is used.
 sidebar: { order: 4 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: e23627e1e0e6
+  reviewed: 532725d
+  fingerprint: 5bfbde2214c0
   class: authored
   cites: [SPARK-RD-IQ, DF-AD-PROV, SPARK-SYNC-DEL, SPARK-SYNC-INC, SPARK-OPS-LEG, SPARK-CFG-KEY]
 ---
@@ -34,6 +34,7 @@ This talk about IndexTables 0.5.x explains why retrieval on lakehouse tables is 
 The talk was recorded for IndexTables 0.5.x. Since then the engine has been rebuilt:
 
 - The benchmark figures in the talk were measured on 0.5.x. Figures for the current version are not published yet.
-- DataFusion is now a second supported engine beside Spark.
+- DataFusion is now a second supported engine beside Spark, and Polars can read tables, experimentally.
 - Iceberg and Delta companions honour row-level deletes, and sync incrementally.
+- An Iceberg companion that 0.5.x built must be built again.
 - Some settings and commands changed. See [Migrate from 0.5.x](/guides/migrate/from-0-5/).

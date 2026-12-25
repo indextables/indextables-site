@@ -3,8 +3,8 @@ title: Dual writes
 description: Write a Delta or Iceberg table and its index in one step, create both together, and recover when the companion trails.
 sidebar: { order: 8 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: ba1fa3fda2e4
+  reviewed: 532725d
+  fingerprint: df5f45cfb82f
   class: derived
   cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002, CORE-DW-PRE, CORE-DW-API, SPARK-DW-CRED, CORE-DW-CRT, CORE-DW-DML, CORE-DW-CMP, CORE-SCM-ICE, CORE-SCM-CRT]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#Creating a Table and Its Companion, spark/dual-write/dual-write-design.md#Row-Level Statements, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]
@@ -152,7 +152,7 @@ Remove `partitionBy` or correct it, then run the append again.
 - **Table format** version 1 or 2, with Parquet data files, and metadata and data under the table's location.
 - **The main branch.** A write to a branch or tag, or one staged for write-audit-publish, is refused.
 - **Changed tables.** A dual write is refused after the partitioning changed, after a field inside a struct was renamed, and once after a column was added. Rewrite the data files and build a new companion for the first two; for a new column, write once with Iceberg and sync.
-- **Other refusals:** column defaults, a location provider or a data folder of the table's own, `write.object-storage.enabled` and `write.wap.enabled`.
+- **Other refusals:** column defaults, a location provider or a data folder of the table's own, Iceberg's object-storage file layout, and its write-audit-publish mode.
 - **Orphan-file cleanup.** Iceberg's `remove_orphan_files` must not delete files younger than `dualWrite.iceberg.orphanFileGrace`. If yours uses a shorter age, lower the setting to match. A value that leaves a commit too little time is refused.
 - **Catalog-issued credentials** must cover the whole table location. Otherwise configure the [source's own credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).
 

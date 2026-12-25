@@ -20,7 +20,7 @@ Pages are Markdown or MDX files under `src/content/docs/`. Their frontmatter is 
 
 Upstream is still changing some areas. The site handles them by rule, not by judgement page by page:
 
-- **Defaults** are listed on the generated configuration reference. Another page names the key and links to it. It states the value too only where a reader who does not know it gets an incomplete result, loses data or cannot act on a message: the row limit of a plain query, the times after which a purge may delete a file, the sizes beyond which a sync is published in parts. A re-pin that changes such a value changes the page.
+- **Defaults** are listed on the generated configuration reference. Another page names the key and links to it. It states the value too only where a reader who does not know it gets an incomplete result, loses data or cannot act on a message: the row limit of a plain query, the times after which a purge may delete a file, the sizes beyond which a sync is published in parts. The defaults of SQL clauses, which that reference does not list, stand in the SQL reference. A re-pin that changes such a value changes the page.
 - **Performance**: no latency, request count, throughput or speed-up for the current version on any page. Speed is described by mechanism (an index lookup instead of a scan). Figures from 0.5.x appear only on legacy pages and in the talk, labelled as such.
 - **Areas still changing** (clustering, profiling output and span names, the credential access-check model) get a page with `status: changing` that states what is settled and nothing else.
 

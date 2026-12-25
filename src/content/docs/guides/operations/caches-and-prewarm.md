@@ -3,8 +3,8 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 4cccee0133a1
+  reviewed: 532725d
+  fingerprint: 4de2b9a10ef7
   class: derived
   cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-CORE-614, SPARK-CFG-CORE-007, SPARK-OPS-INV, CORE-PLC-REQ]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]

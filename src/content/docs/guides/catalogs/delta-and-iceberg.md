@@ -3,8 +3,8 @@ title: Beside Delta and Iceberg
 description: Use IndexTables tables in the same session catalog as Delta or Iceberg tables, and join them by name.
 sidebar: { order: 4 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 9591af215f19
+  reviewed: 532725d
+  fingerprint: 785df54ec715
   class: derived
   cites: [SPARK-CAT-RES-014, SPARK-CAT-RES-009, SPARK-CAT-RES-018, SPARK-CAT-UNS, SPARK-CAT-COMPAT]
 engine: [spark]

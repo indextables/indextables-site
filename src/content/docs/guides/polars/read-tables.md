@@ -3,8 +3,8 @@ title: Read tables with Polars
 description: Scan an IndexTables table from Python as a Polars LazyFrame, filter it, search its text and count matches. Experimental.
 sidebar: { order: 1 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 41e4f1ad6868
+  reviewed: 532725d
+  fingerprint: 56110cdb7bbc
   class: derived
   cites: [PY-HOST, PY-POLARS-READ]
 ---

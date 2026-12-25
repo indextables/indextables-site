@@ -1,10 +1,10 @@
 ---
 title: Maintenance overview
-description: The routine commands that keep a table fast and tidy, what each is for, and when to run it.
+description: The routine commands that keep a table tidy, what each is for, when to run it, and what each takes away.
 sidebar: { order: 1 }
 lid:
-  reviewed: 0b30cc4
-  fingerprint: 5f5e51f090a7
+  reviewed: 532725d
+  fingerprint: cee747687bda
   class: derived
   cites: [SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, CORE-LOG-CKPT-034, CORE-MAINT-CKPT, SPARK-OPS-LEG, CORE-MAINT-REP]
   docs: [spark/maintenance/maintenance-design.md#DROP PARTITIONS, spark/maintenance/maintenance-design.md#CHECKPOINT / COMPACT, spark/maintenance/maintenance-design.md#REPAIR INDEXFILES TRANSACTION LOG]

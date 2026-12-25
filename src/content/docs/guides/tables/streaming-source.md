@@ -3,8 +3,8 @@ title: Read a table as a stream
 description: Use a standalone table as a Structured Streaming source, by path or by name.
 sidebar: { order: 5 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 5d6114bf99f7
+  reviewed: 532725d
+  fingerprint: dc2d3e543e64
   class: derived
   cites: [SPARK-STR-IF, SPARK-STR-OPT, SPARK-STR-OFF, SPARK-STR-ADM, SPARK-STR-CHG, SPARK-STR-CMP, SPARK-CAT-STR]
 engine: [spark]
