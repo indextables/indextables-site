@@ -12,7 +12,7 @@ lid:
 engine: [spark]
 ---
 
-On a large unpartitioned source, grouping files with nearby values can help a range filter skip more splits. Use `CLUSTERED BY` on a [companion build or sync](/guides/companions/overview/).
+On a large unpartitioned source, grouping files with nearby values lets a range filter rule out more index files. Use `CLUSTERED BY` on a [companion build or sync](/guides/companions/overview/).
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'

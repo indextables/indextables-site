@@ -2,10 +2,6 @@
 title: Read tables with Polars
 description: Scan an IndexTables table from Python as a Polars LazyFrame, filter it, search its text and count matches. Experimental.
 sidebar: { order: 1 }
-status: planned
-# PUBLISH-GATE polars: publish when the Python package is on the pinned commit. Then set status to available, delete the first paragraph,
-# and correct "The Python binding" in concepts/architecture.md.
-# PUBLISH-GATE polars: the install section builds from source; name the package once a wheel is published.
 lid:
   reviewed: 0b30cc4
   fingerprint: 41e4f1ad6868
@@ -13,23 +9,22 @@ lid:
   cites: [PY-HOST, PY-POLARS-READ]
 ---
 
-**Not available yet.** This page describes a package that is finished on a development branch and comes with one of the next versions.
-
 The Python package `indextables` reads IndexTables tables into Polars and Arrow. It runs in your Python process, with no Spark and no JVM. It reads tables; write and maintain them with [Spark](/start/spark/).
 
 **Polars support is experimental.** Its interface may change, and it works with **Polars 2.2.0 and no other version**, because the scan depends on an interface that Polars changes between releases.
 
 ## Install
 
-You need CPython 3.11 to 3.14, a Rust toolchain, `protoc` and [maturin](https://www.maturin.rs). No wheel is published. Build one from a checkout of the product repository:
+You need CPython 3.11 to 3.14, a Rust toolchain, `protoc` and [maturin](https://www.maturin.rs). No wheel is published, neither on PyPI nor with the release. Build one from the source of the release:
 
 ```bash
-cd python
+git clone --branch v0.1.0-alpha.1 https://github.com/indextables/indextables
+cd indextables/python
 maturin build --release --out dist
 pip install "$(ls dist/indextables-*.whl)[polars,arrow]"
 ```
 
-The `polars` extra installs the Polars version the scan needs. The `arrow` extra installs PyArrow, which only the [Arrow reader](#read-as-arrow) uses.
+The `polars` extra installs the Polars version the scan needs. The `arrow` extra installs PyArrow, which only the [Arrow reader](#read-as-arrow) uses. On Linux, build on the oldest system you will install the wheel on: it needs a C library at least as new as the one there.
 
 ## Scan a table
 
@@ -41,6 +36,16 @@ session = ixt.session()
 
 events = ixt.scan_polars("/data/events", session=session)
 print(events.collect().height)
+```
+
+The examples read a table at `/data/events` with the columns `id`, `day` (the partition column, as text), `service`, `status` and `message` (indexed as text). To make one, run this in Spark SQL:
+
+```sql
+CREATE TABLE events (id BIGINT, day STRING, service STRING, status BIGINT, message STRING) USING indextables
+  OPTIONS ('spark.indextables.indexing.typemap.message' = 'text')
+  PARTITIONED BY (day) LOCATION '/data/events';
+INSERT INTO events VALUES (1, '2026-11-01', 'payments', 503, 'connection reset by peer'),
+  (2, '2026-11-01', 'search', 200, 'query served');
 ```
 
 `scan_polars()` returns a `LazyFrame`. It reads the table's log at once and the data when you collect. The location is an absolute local path or an object-store URL. Both local Polars engines work, `in-memory` and `streaming`.
@@ -84,7 +89,7 @@ The index answers what it can, so that the scan skips files and rows, and Polars
 - `str.starts_with`, `str.ends_with`, and `str.contains` of plain text;
 - `&`, `|` and `~` of these.
 
-Filters on floating-point or nested columns, arithmetic, regular expressions and Python functions work too, but Polars evaluates them over the rows that are read. Put a filter that the index can use beside them.
+Filters on floating-point or nested columns, arithmetic, regular expressions and Python functions work too, but Polars evaluates them over the rows that are read. Put a filter that the index can use beside them. A filter that calls a Python function, such as `map_elements`, also needs the package `cloudpickle`, which the extra does not install.
 
 Compare a partition column itself. `pl.col("day") >= "2026-11-01"` skips files; `pl.col("day").str.to_date() >= …` reads them all.
 
@@ -119,7 +124,7 @@ with ixt.open_reader("/data/events", columns=["id", "service"]) as reader:
     print(sum(batch.num_rows for batch in reader))
 ```
 
-Read it to the end or close it. A reader that was started holds memory and threads.
+Read it to the end or close it. A reader that was started holds memory and threads. The same goes for `collect_batches()`: Polars 2.2.0 keeps the memory of one that you stopped until Python next calls Polars.
 
 ## Memory, disk and threads
 
@@ -133,7 +138,7 @@ ixt.register_host(native_ceiling=2 << 30, worker_cap=4)
 - `worker_cap` is the most threads of each kind.
 - `l2_root` and `l2_bytes` are the directory and size of the disk cache, and `l2_disabled=True` turns it off.
 
-`help(ixt.register_host)` lists all settings and their defaults. They hold until the process ends; in a notebook, restart the kernel to change them.
+`help(ixt.register_host)` lists all settings and their defaults. They hold until the process ends; in a notebook, restart the kernel to change them. Without a call, scans and caches share 512 MiB.
 
 `session.reports.latest` tells how the last collection went: who evaluated the filter, how many rows and storage requests it took, and how much memory.
 

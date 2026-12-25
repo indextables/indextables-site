@@ -11,9 +11,9 @@ lid:
 engine: [spark]
 ---
 
-Sync applies source changes to a companion. Between syncs, new rows can be missing and deleted rows can still appear. Even [read-time deletes](/guides/companions/deletes/) use information recorded by a sync. If a [dual write](/guides/companions/dual-write/) reports a trailing companion, sync it to pick up the committed rows.
+Sync applies source changes to a companion. Between syncs, new rows can be missing and deleted rows can still appear. Even [read-time deletes](/guides/companions/deletes/) use information recorded by a sync. For a Delta source, a read can also [include the changes since the last sync](/guides/companions/unsynced-rows/). If a [dual write](/guides/companions/dual-write/) reports a trailing companion, sync it to pick up the committed rows.
 
-Run the build command again to sync. Even with no new data files, a sync can commit metadata to advance the watermark or finish a change of delete mode.
+Run the build command again to sync. The companion remembers the columns, the indexing modes, the catalog and the `WHERE`. Even with no new data files, a sync can commit metadata to advance the watermark or finish a change of delete mode.
 
 ## Incremental and full
 
@@ -34,7 +34,18 @@ The watermark is the Delta version or Iceberg snapshot fully covered within the 
 
 ## Interrupted syncs
 
-A large sync makes several commits. If it stops part-way, run it again. It resumes from the watermark; files already committed by the interrupted run are not indexed again. No row is duplicated and none is skipped.
+Run the same command again, without `FROM VERSION` or `FROM SNAPSHOT`. It goes on from the watermark, and does not index a second time what the interrupted run has already committed. If the error says that the outcome of a commit is unknown, the companion may already show the new version; running the sync again is right in that case too.
+
+## What readers see meanwhile
+
+A sync of a companion that is already synced normally publishes everything in one commit. A reader finds the last synced version or the new one. If such a sync fails, the companion is as it was.
+
+**In these cases a reader can find rows missing, or some rows twice, until the sync has ended:**
+
+- **The first build** publishes as it goes. Do not query the companion before the command has ended.
+- **A very large change** is published in parts: when more than 20,000 index files are added and removed together, when the change fills about 256 MiB of log, when it takes most of the time that a purge leaves unpublished files, or when the driver has no memory to hold it. The command says so in its result and in the log.
+
+If such a run fails, what it had committed stays visible. Sync again before you query the companion.
 
 ## Run it on a schedule
 
@@ -62,6 +73,7 @@ The command stays running on the calling thread. On each poll it checks the sour
 - Failed cycles back off. After `companion.stream.maxConsecutiveErrors` failures in a row the loop ends with an error.
 - The loop ends without error when its thread is interrupted or the Spark context stops.
 - A streaming run returns no rows. It reports through metrics and logs.
+- **Use one companion for each `WHERE`.** A companion stores one condition. Two streams with different conditions on one companion each compare the whole source at every poll.
 
 ## After renaming the source table
 
@@ -90,6 +102,7 @@ This is about a table whose files stay where they are.
 A sync follows new and removed files, and accepts a column whose type became wider, such as `int` to `bigint`. It fails before committing anything, and the error says so, when:
 
 - an indexed column was dropped or renamed, or its type changed in any other way;
+- the members of an indexed struct changed;
 - the source's partition columns changed;
 - the path or name now holds a different table;
 - the command gives a different column list, indexing mode or fast-field choice than the companion was built with.
@@ -100,13 +113,15 @@ To rebuild, run the build command with a new, empty location, then point readers
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
-  WHERE day >= '2026-10-01'
+  WHERE day >= DATE '2026-10-01'
   AT LOCATION 's3://my-bucket/events/_indextables';
 ```
 
-`WHERE` takes a predicate on the source's partition columns. On a source without partition columns it is refused. The predicate is remembered by the companion; `WHERE ALL` clears it. A sync with a changed predicate reconciles fully.
+`WHERE` takes a [condition on the source's partition columns](/guides/maintenance/overview/#conditions-on-partitions). On a source without partition columns it is refused. The companion remembers the condition; `WHERE ALL` clears it. A sync with a changed condition reconciles fully. Write fixed dates: `DATE 'today'` would mean another day at each sync. Times are safest with their zone, such as `TIMESTAMP '2026-10-01 00:00:00+01:00'`.
 
-With a `WHERE`, index files of partitions outside the predicate are left as they are. Add `INVALIDATE ALL PARTITIONS` to also check the index files outside the predicate and remove those whose source files are gone. Index files whose source files still exist are kept. It forces a full reconciliation.
+**The companion is current only inside the condition.** The other partitions stay as the last sync that covered them left them, or empty if none did. A query that reaches them returns old rows, or none, without an error. So repeat the condition in your queries, or sync once with `WHERE ALL`.
+
+Add `INVALIDATE ALL PARTITIONS` to also check the index files outside the predicate and remove those whose source files are gone. Index files whose source files still exist are kept. It forces a full reconciliation.
 
 ## Tuning
 
@@ -121,4 +136,8 @@ Defaults are in the [configuration reference](/reference/configuration/).
 
 ## After dropping partitions
 
-`DROP INDEXTABLES PARTITIONS` on a companion clears its watermark, so the next sync reconciles fully and re-indexes the dropped partitions if they still exist in the source. To keep them out, use a `WHERE` clause on the build.
+`DROP INDEXTABLES PARTITIONS` on a companion clears its watermark, so the next sync reconciles fully and **brings the dropped partitions back** if they still exist in the source. To keep them out, delete the rows in the source, or use a `WHERE` clause on the build.
+
+## After restoring or copying the source
+
+If the source table was restored from a file backup, or copied to another bucket, run the sync once, without `FROM VERSION`. It compares all files and indexes only those that differ. Until then, reads of rows that are not synced yet and dual writes can fail, or miss the change for up to an hour. Delta's own `RESTORE` and `REPLACE TABLE` need nothing special.

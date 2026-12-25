@@ -11,15 +11,16 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables is at version `0.1.0-SNAPSHOT`, under the Apache License 2.0. The versions below are those the build pins and tests.
+This page is about IndexTables `0.1.0-alpha.1`, under the Apache License 2.0. The versions below are those it is built and tested with.
 
 ## Engines
 
-| Engine | Version | Artifact |
+| Engine | Version | How to get it |
 |---|---|---|
-| Apache Spark | 3.5.9, Scala 2.12 | `io.indextables:indextables-spark-3.5_2.12` |
-| Apache Spark | 4.2.0, Scala 2.13 | `io.indextables:indextables-spark-4.2_2.13` |
-| Apache DataFusion | 55.2.0, with Rust 1.99.0 or later | `indextables-datafusion` |
+| Apache Spark | 3.5.9, Scala 2.12 | [Release file](/start/install/) `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar`, with Arrow C Data 12.0.1 |
+| Apache Spark | 4.2.0, Scala 2.13 | [Release file](/start/install/) `indextables-spark-4.2_2.13-0.1.0-alpha.1.jar`, with Arrow C Data 19.0.0 |
+| Apache DataFusion | 55.2.0 with Arrow 59.3.1, and Rust 1.99.0 or later | [From source](/start/datafusion/), the crate `indextables-datafusion` |
+| Polars, experimental | 2.2.0 and no other, with CPython 3.11 to 3.14 | [From source](/guides/polars/read-tables/#install), the Python package `indextables` |
 
 [Spark Connect](/guides/operations/spark-connect/) is supported on both Spark versions. Spark 4.2 is needed for [Variant columns](/guides/tables/variant/).
 
@@ -28,17 +29,21 @@ IndexTables is at version `0.1.0-SNAPSHOT`, under the Apache License 2.0. The ve
 | | |
 |---|---|
 | Java | 17 |
-| Operating systems | Linux and macOS |
-| Architectures | `x86_64` and `aarch64` |
+| Python, for PySpark | 3.8 to 3.11 with Spark 3.5; 3.10 or later with Spark 4.2 |
+| Linux | x86-64 and ARM64, with glibc 2.28 or later |
+| macOS | 11 or later, Intel and Apple Silicon |
+
+A jar that you build yourself works only on the kind of machine that built it.
 
 ## Storage
 
 | Backend | Locations | Read | Write |
 |---|---|---|---|
-| Local file system | `/absolute/path`, `file:///…` | Yes | Yes |
-| S3 and S3-compatible | `s3://`, `s3a://` | Yes | Yes |
-| Azure Blob Storage, ADLS | `abfss://`, `abfs://`, `wasbs://`, `wasb://` | Yes | Planned |
-| Google Cloud Storage | `gs://` | Yes | Planned |
+| Local file system | `/absolute/path`, `file:///…` | Yes | Yes, but a purge deletes nothing |
+| Amazon S3 | `s3://`, `s3a://` | Yes | Yes |
+| S3-compatible stores | `s3://`, `s3a://` | Yes | Yes, if the store can create an object only when it does not exist yet (`If-None-Match`) |
+| Azure Blob Storage, ADLS | `abfss://`, `abfs://`, `wasbs://`, `wasb://` | Yes | Not in this release |
+| Google Cloud Storage | `gs://` | Yes | Not in this release |
 | HDFS | | No | No |
 
 ## Source formats for companions
@@ -55,9 +60,11 @@ The compatibility baseline is the released IndexTables 0.5.5.
 
 | | |
 |---|---|
-| Tables written by 0.5.5 | Read and extended in place |
-| Tables in the 0.5.4 form | Read and extended. Concurrent writers using the 0.5.4 commit scheme are not supported |
-| Older protocols; JSON or Parquet checkpoints | Not supported |
+| Standalone tables written by 0.5.0 to 0.5.5 | Read and extended in place. [Some need one overwrite](/guides/migrate/from-0-5/#which-tables-carry-over) before an append |
+| Companions of Delta tables and Parquet directories | Read after one sync. Those of a Parquet directory with more than one partition column must be built again |
+| Companions of Iceberg tables | Refused, for reads and for syncs. [Build them again](/guides/migrate/from-0-5/#companions) at a new location |
+| 0.5.4 writers at the same time | Not supported: a commit can be lost |
+| Tables whose `partitionBy` changed | Refused. [Copy them with 0.5.5](/guides/migrate/from-0-5/#tables-written-with-two-partitionings) |
 | Tables written here, read by 0.5.5 | Subject to the limits below, including recorded row-level deletes, Variant columns and `text_and_string` companions |
 
 Compatibility means the formats, verified with tables written by 0.5.5 and with round trips through a 0.5.5 process. It does not mean identical behavior; deliberate differences are listed in [Migrate from 0.5.x](/guides/migrate/from-0-5/).
@@ -66,4 +73,4 @@ While both versions use a table, follow [running both versions against the same 
 
 ## Feature availability
 
-See [availability](/reference/availability/), computed from the product's requirements.
+See [availability](/reference/availability/), computed from the product's requirements, and the [known limits](/reference/known-limits/).

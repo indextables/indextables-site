@@ -56,10 +56,12 @@ The search runs in the index; the join is ordinary Spark.
 
 ## With Iceberg
 
+This needs Iceberg's runtime for your Spark version. Iceberg publishes one for Spark 3.5, and none for Spark 4.2 yet.
+
 ```python
 spark = (SparkSession.builder
   .config("spark.sql.extensions",
-          "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,"
+          "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions,"   # leave out for dual writes
           "io.indextables.extensions.IndexTablesSparkExtensions")
   .config("spark.sql.catalog.spark_catalog",
           "org.apache.iceberg.spark.SparkSessionCatalog")
@@ -74,6 +76,8 @@ LOCATION 's3://my-bucket/events';
 
 SELECT * FROM logs.events WHERE message indexquery 'timeout';
 ```
+
+If you use [dual writes](/guides/companions/dual-write/#change-or-delete-rows) with Iceberg, leave Iceberg's own extension out of the list: with it, an `UPDATE` can stop with a `MatchError`.
 
 ## Session catalog, not named catalogs
 

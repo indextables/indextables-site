@@ -23,7 +23,7 @@ The setting is `spark.indextables.companion.deletes.readTime`. A change of mode 
 | A new delete in the source | Recorded at the next sync, usually without re-indexing | The affected file is re-indexed at the next sync |
 | Best for | Sources with frequent deletes | Sources with rare deletes, or where the smallest index matters |
 
-**Read-time.** Each index file records the delete information of the source files it covers, and reads apply it. When a later sync finds more rows deleted, it records the new information without rebuilding the index. If a delete is undone, so a previously deleted row is live again, the affected files are re-indexed.
+**Read-time.** Each index file records the delete information of the source files it covers, and reads apply it. When a later sync finds more rows deleted, it records the new information without rebuilding the index. If a row that was already deleted when the file was indexed comes back, the affected files are re-indexed.
 
 **Build-time.** Deleted rows are left out when indexing, and the count is recorded. When a file's deletes change, the file is re-indexed. A file whose rows are all deleted is not indexed at all.
 
@@ -41,7 +41,7 @@ Because equality deletes are applied when indexing, a source whose equality dele
 
 ## Between syncs
 
-A delete made in the source after the last sync is not yet known to the companion. Sync to pick it up. Deletes are never applied "live" from the source at query time; read-time mode applies the delete information recorded at the last sync.
+A delete made in the source after the last sync is not yet known to the companion: the rows still appear. Sync to pick it up. Read-time mode applies the delete information recorded at the last sync. For a Delta source, a read can also [take in later changes](/guides/companions/unsynced-rows/), deletes included.
 
 ## Compatibility with 0.5.5
 

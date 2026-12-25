@@ -33,6 +33,7 @@ Each index file holds the index and the stored rows for a batch of data. One loc
 Choose standalone when:
 
 - the data is mainly searched and retrieved, such as logs, events, traces or documents;
+- you append to it or replace whole partitions, and never change single rows;
 - nothing else needs to read it as Delta, Iceberg or Parquet;
 - you want one copy and one thing to operate.
 
@@ -48,16 +49,16 @@ Choose a companion when:
 
 ### What a companion adds to think about
 
-- **Freshness.** A companion reflects its source as of the last sync. See [keep a companion in sync](/guides/companions/sync/).
+- **Freshness.** A companion reflects its source as of the last sync. A read of a Delta companion can [include later changes](/guides/companions/unsynced-rows/) if you ask for it. See [keep a companion in sync](/guides/companions/sync/).
 - **Two sets of credentials.** Readers need the companion's and the source's.
 - **Source files must stay put.** A companion points at specific files. They must remain byte-identical while an index that references them can be queried. Normal Delta and Iceberg writes are fine; sync before cleaning up old files.
-- **Deletes.** A source delete becomes visible when the companion applies it during sync. See [row-level deletes](/guides/companions/deletes/).
+- **Deletes.** Rows deleted in the source disappear from the companion with the next sync. See [row-level deletes](/guides/companions/deletes/).
 
 ### What a companion can leave out
 
 A companion does not need to hold everything:
 
-- **Columns** can be excluded from the index. They are still returned, and still filterable [while reading the source](/guides/query/filters/#companion-tables).
+- **Columns** can be excluded from the index. They are still returned from the source, except for some Variant columns, and still filterable [while reading the source](/guides/query/filters/#companion-tables).
 - **Fast data** for filters and aggregates can be kept in the index, or served from the source Parquet, per the fast-field mode.
 - **Partitions** can be limited with a `WHERE` clause.
 

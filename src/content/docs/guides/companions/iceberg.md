@@ -47,7 +47,7 @@ The catalog can issue credentials for the table's metadata. Data files are read 
 
 ## Keeping it current
 
-Run the same command again. The companion remembers the snapshot it last covered and applies only the changes since. It reconciles against the whole table instead when that snapshot has expired, or when more manifests differ than `companion.sync.iceberg.maxIncrementalManifests`.
+Run the same command again. The companion remembers the snapshot it last covered and applies only the changes since. It reconciles against the whole table instead when that snapshot has expired, or when either of the two snapshots has more manifests that the other lacks than `companion.sync.iceberg.maxIncrementalManifests` allows.
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
@@ -56,7 +56,7 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
 
-`FROM SNAPSHOT` means "apply only the changes after this snapshot". The snapshot must be an ancestor of the current one. It is not time travel: the sync targets the current snapshot.
+`FROM SNAPSHOT` means "apply only the changes after this snapshot". It is only for a companion that exists, and must name the snapshot of its last sync or an ancestor of it: a later one would skip changes and is refused. Once the snapshot of the last sync has expired, leave the clause out, or sync with `FULL`. It is not time travel: the sync targets the current snapshot.
 
 To write rows and update the companion in one step, see [dual writes](/guides/companions/dual-write/).
 
@@ -70,12 +70,24 @@ Only identity partition fields become partition columns of the companion. A tabl
 
 A partition spec that evolved is supported as long as the live files' specs share the same identity columns.
 
+## Fields inside a struct
+
+Older data files can still hold a field of a struct under its former name.
+
+| What happened to the field | What you see | Do this |
+|---|---|---|
+| Renamed, or dropped and added again | `BUILD INDEXTABLES COMPANION` fails and names the column and the field. Excluding the column does not help | Rewrite the files with Iceberg's `rewrite_data_files` and `rewrite-all`, then build the companion again |
+| Added | The build succeeds, but queries of the struct are refused | The same |
+
 ## Limits
 
-- **Renamed fields inside a struct can give wrong values.** The same holds for a field that was dropped and added again. See [renamed nested fields](/guides/operations/troubleshooting/#known-defects).
+- **A companion that 0.5.x built is refused.** [Build it again](/guides/migrate/from-0-5/#companions) at a new location.
+- **Times without a time zone are read as UTC.** `12:00` in the source shows as `14:00` in a session that is two hours ahead of UTC. Set `spark.sql.session.timeZone` to `UTC` to see and filter the source's own values.
 - **No time travel.** A companion of an older snapshot is not offered.
 - **Parquet data files only.** A live data file in another format fails the sync, naming the file.
 - **Parquet delete files only.** An applicable Avro or ORC delete file fails the sync, naming the file.
+- Tables that contain files without Iceberg's field IDs, which came in through `add_files`, `migrate` or `snapshot`, can be refused. The error names a file. Rewrite the files as above.
+- A table of format version 3 that still has a snapshot from the time of version 1 cannot be synced; the error names `TableMetadataEnum`. Remove old snapshots with `expire_snapshots`.
 - A `variant` data column must be excluded with `EXCLUDE COLUMNS`; a `variant` partition column fails.
 - Very large table metadata is bounded by `iceberg.maxMetadataBytes`.
-- Tables whose equality deletes change often, as with change-data-capture writers, cause older files to be re-indexed on most syncs.
+- Tables whose equality deletes change often, as with change-data-capture writers, cause older files to be re-indexed on most syncs. Compact the table before the sync.

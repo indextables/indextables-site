@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: One engine-neutral core, two engine bindings, and object storage. How a query and a write move through them.
+description: One engine-neutral core, a binding for each engine, and object storage. How a query and a write move through them.
 sidebar: { order: 1 }
 lid:
   reviewed: 0b30cc4
@@ -14,7 +14,7 @@ engine: [spark, datafusion]
 IndexTables has three layers.
 
 ```text
-   Spark (JVM)                      DataFusion (Rust)
+   Spark (JVM)                      DataFusion (Rust), Python
    DataSource V2, SQL extension     TableProvider, optimizer rule
         │  Arrow + protobuf over JNI        │  direct calls
         └──────────────┬────────────────────┘
@@ -53,11 +53,11 @@ A Rust crate that exposes a table as a DataFusion `TableProvider`. It calls the 
 
 ## The Python binding
 
-Planned, not available yet; see [read tables with Polars](/guides/polars/read-tables/). A Python extension links the core directly, with no JVM and no DataFusion, and exposes a table to Polars as a lazy source: Polars passes projections and predicates down and receives Arrow batches. It reads a pinned snapshot of a table from a single process.
+Experimental, and built from source; see [read tables with Polars](/guides/polars/read-tables/). A Python extension links the core directly, with no JVM and no DataFusion, and exposes a table to Polars as a lazy source: Polars passes projections and predicates down and receives Arrow batches. It reads a pinned snapshot of a table from a single process.
 
 ## Storage
 
-The core reads and writes object storage itself. It does not go through Hadoop file systems, though it honours their `fs.s3a.*`, `fs.azure.*` and `fs.gs.*` settings.
+The core reads and writes object storage itself. This release writes to S3-compatible stores and local disk, and only reads from Azure and GCS. It does not go through Hadoop file systems, though it honours their `fs.s3a.*`, `fs.azure.*` and `fs.gs.*` settings.
 
 ## Following a query
 
@@ -75,7 +75,7 @@ The core reads and writes object storage itself. It does not go through Hadoop f
 
 ## Design principles
 
-- **Correct before fast.** A pushed filter or aggregate must be exact, or the engine re-checks it, or the query is refused. It is never approximately right.
+- **Correct before fast.** A pushed filter or aggregate must be exact, or the engine re-checks it, or the query is refused. The few cases where a result can still differ are on the page of [known limits](/reference/known-limits/).
 - **Fail loudly.** A setting that is malformed, a statement that cannot be honoured, or an index that cannot answer a query produces an error naming the cause and the remedy.
 - **Compatible on disk.** See the [compatibility limits for 0.5.5](/reference/compatibility/).
 - **Observable.** Spark can collect [traces](/guides/operations/profiling/) from the driver and executors.
