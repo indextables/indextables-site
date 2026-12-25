@@ -13,35 +13,33 @@ import { Steps } from '@astrojs/starlight/components';
 
 <div class="forwho"><b>You need</b> a Rust toolchain and a table to read. The DataFusion adapter reads tables; it does not write them yet, so create one with <a href="/start/spark/">Spark</a> first.</div>
 
-The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion. Float filter pushdown through struct paths is still planned.
+The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion.
+
+The quickest start is the [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) of the release: copy the folder and run it with `cargo run --release -- /data/indextables-quickstart 'fox'`. It is also the way to begin a project of your own. The steps below show what is in such a program.
 
 <Steps>
 
 1. **Add the crate.**
 
-   The crate is `indextables-datafusion`, in `native/datafusion` of the [product repository](https://github.com/indextables/indextables). It needs Rust 1.99.0 or later and exactly the DataFusion version its workspace pins.
+   The crate is `indextables-datafusion`, in `native/datafusion` of the [product repository](https://github.com/indextables/indextables). It needs Rust 1.99.0 or later, exactly DataFusion 55.2.0, and Arrow 59.3.1.
 
    ```toml
    [package]
    rust-version = "1.99.0"
 
    [dependencies]
-   indextables-datafusion = { git = "https://github.com/indextables/indextables" }
+   indextables-datafusion = { git = "https://github.com/indextables/indextables", tag = "v0.1.0-alpha.1" }
    datafusion = { version = "=55.2.0", default-features = false, features = ["sql"] }
    tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
    ```
 
-   Then copy the two `[patch.…]` tables, `[patch."https://github.com/quickwit-oss/tantivy/"]` and `[patch.crates-io]`, from the product repository's `native/Cargo.toml` into the `Cargo.toml` at the root of your own workspace. The crate builds against patched versions of some dependencies, and Cargo reads patches only from the root of the project being built. Take the tables from the same commit as the crate; `rev = "<commit>"` on the dependency keeps the two together.
+   Then copy the two `[patch.…]` tables, `[patch."https://github.com/quickwit-oss/tantivy/"]` and `[patch.crates-io]`, from the example's `Cargo.toml` into the `Cargo.toml` at the root of your own workspace. The crate builds against patched versions of some dependencies, and Cargo reads patches only from the root of the project being built. Take the tables from the same release as the crate, and copy them again when you move to another one.
 
-   The build compiles native code, so it also needs `protoc` and the other build tools listed under [Install](/start/install/#build-from-source).
-
-   :::caution[Subject to change]
-   The crate is not published yet, and the way to depend on it will change before the first release.
-   :::
+   The build compiles native code, so it also needs `protoc` and the other build tools listed under [Install](/start/install/#build-from-source), and 16 GB of memory free of other work. The crate is not on crates.io.
 
 2. **Register the process host.**
 
-   The adapter shares caches and memory accounting across all sessions in the process. Register the Tokio runtime and a memory pool once, at start-up, and keep the returned registration alive.
+   The adapter shares caches and memory accounting across all sessions in the process. Register the Tokio runtime and a memory pool once, at start-up, and keep the returned registration alive. **The first registration of a process counts.** A later one changes nothing, so decide about the disk cache here.
 
    ```rust
    use std::sync::Arc;
@@ -70,7 +68,7 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
 
 3. **Build a session with the table factory.**
 
-   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, as Hadoop-style keys. An empty map is enough for a local path; for S3 or MinIO, copy [this resolver](/guides/catalogs/datafusion/#one-table-at-a-time-create-external-table).
+   The factory makes `STORED AS INDEXTABLES` work. Its resolver returns the storage settings for a table location, under Hadoop's names. Names that start with `spark.indextables.` [do not work here](/guides/datafusion/adapter/#settings), and `OPTIONS` in the statement is refused. An empty map is enough for a local path; for S3 or MinIO, copy [this resolver](/guides/catalogs/datafusion/#one-table-at-a-time-create-external-table).
 
    ```rust
    use datafusion::execution::session_state::SessionStateBuilder;
@@ -89,8 +87,10 @@ The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simpl
            Arc::new(IndexTablesTableFactory::new(resolver)),
        );
    let ctx = SessionContext::new_with_state(install_aggregate_pushdown(builder).build());
-   register_index_query_functions(&ctx);
+   register_index_query_functions(&ctx);   // last, after any change to the optimizer rules
    ```
+
+   Register the search functions last. Otherwise DataFusion can copy a search to another column of a join, and rows can be missing.
 
 4. **Register a table and search it.**
 
@@ -127,7 +127,7 @@ The third argument pins a table version; `None` reads the latest.
 | Search syntax | `title indexquery 'fox'` | `indexquery(title, 'fox')` |
 | All-columns search | `indexqueryall('fox')` | `indexqueryall('fox')` |
 | Writes | Yes | Not yet |
-| Read mode | Fast or exact | Always complete results |
+| Rows returned | At most 250 without a `LIMIT`, until you choose exact mode | All |
 | Aggregate pushdown | Counts, sums, min, max, and bucket functions | `count`, `sum`, `min`, `max` |
 | Maintenance commands | Yes | Run them from Spark |
 

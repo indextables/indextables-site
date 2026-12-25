@@ -1,6 +1,6 @@
 ---
 title: Get started with Spark
-description: Write a small table, search it, and count matches, in about ten minutes on your own machine.
+description: Write a small table, search it, count matches, and index a Delta table, on your own machine.
 sidebar: { order: 2 }
 lid:
   reviewed: 0b30cc4
@@ -11,25 +11,28 @@ engine: [spark]
 ---
 import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
-<div class="forwho"><b>You need</b> Spark 3.5 or 4.2 and the IndexTables jar for it. See <a href="/start/install/">Install</a>.</div>
+<div class="forwho"><b>You need</b> Spark 3.5 or 4.2, the IndexTables jar for it and the Arrow C Data jar. <a href="/start/install/">Install</a> has the commands. You need no cluster and no cloud account.</div>
 
 <Steps>
 
 1. **Start a session with the extension.**
 
-   The extension adds the `indexquery` operator and the IndexTables SQL commands. Choose a writable [disk cache](/guides/operations/caches-and-prewarm/) directory for the local driver. Replace the example paths in both quickstarts with locations you can write.
+   The extension adds the `indexquery` operator and the IndexTables SQL commands. The shell started under [Install](/start/install/#start-spark-with-the-jars) has everything; go to the next step. In a program or notebook that creates its own session, start in the folder with the jars. Choose a writable [disk cache](/guides/operations/caches-and-prewarm/) directory for the local driver. Replace the example paths with locations you can write.
 
    <Tabs syncKey="lang">
    <TabItem label="PySpark">
    ```python
+   import glob
    from pyspark.sql import SparkSession
 
    spark = (SparkSession.builder
      .master("local[2]")
      .appName("IndexTables quickstart")
+     .config("spark.jars", ",".join(glob.glob("*.jar")))
      .config("spark.sql.extensions",
              "io.indextables.extensions.IndexTablesSparkExtensions")
      .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
+     .config("spark.indextables.read.mode", "exact")     # every row, not only the first 250
      .getOrCreate())
    ```
    </TabItem>
@@ -43,13 +46,14 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
      .config("spark.sql.extensions",
        "io.indextables.extensions.IndexTablesSparkExtensions")
      .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
+     .config("spark.indextables.read.mode", "exact")     // every row, not only the first 250
      .getOrCreate()
    import spark.implicits._
    ```
    </TabItem>
    </Tabs>
 
-   This step is for a program or notebook that creates its own session, with the [IndexTables jars](/start/install/#start-spark-with-the-jars) on its classpath. The `pyspark` and `spark-shell` programs create the session for you: pass the same two settings with `--conf` and go to the next step. In `spark-shell`, enter examples of several lines with `:paste`.
+   These settings must be there before Spark starts; only `read.mode` can be changed later. The Scala program needs the two jars on its classpath. In `spark-shell`, enter examples of several lines with `:paste`.
 
 2. **Write a table.**
 
@@ -92,7 +96,7 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
    </TabItem>
    </Tabs>
 
-   `append` creates the table when the path holds none.
+   `append` creates the table when the path holds none. Each run adds the three rows again.
 
 3. **Read it and search.**
 
@@ -153,10 +157,40 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
 </Steps>
 
+## Index a Delta table that you already have
+
+A [companion](/guides/companions/overview/) is an index beside a table that stays as it is. For this part Spark needs [Delta's jars, its extension and its catalog](/start/install/#start-spark-with-the-jars) from the start. The first statement makes a small Delta table to stand for yours:
+
+```python
+source, companion = "/data/quickstart-delta", "/data/quickstart-delta-index"
+spark.sql("""SELECT 1L AS id, 'disk is full' AS message, 'web' AS host
+    UNION ALL SELECT 2L, 'disk replaced', 'db'""").write.format("delta").save(source)
+
+build = f"""BUILD INDEXTABLES COMPANION FOR DELTA '{source}'
+    INDEXING MODES ('message':'text') AT LOCATION '{companion}'"""
+spark.sql(build).show(truncate=False)                                 # status: success
+
+events = spark.read.format("indextables").load(companion)
+events.where("message indexquery 'disk' AND host = 'web'").show()     # id 1
+```
+
+The companion shows the Delta table as of the last run of `BUILD`. Add a row, and run the same command again:
+
+```python
+(spark.sql("SELECT 3L AS id, 'disk is slow' AS message, 'web' AS host")
+    .write.format("delta").mode("append").save(source))
+
+spark.sql(build).show(truncate=False)
+spark.read.format("indextables").load(companion).where("message indexquery 'disk'").show()   # ids 1, 2 and 3
+```
+
+The second run indexes only what changed, deleted rows included. The Delta table itself is never changed. The rows still come from its files, so do not delete it.
+
 ## Three things to know early
 
-**Search with `TEXTSEARCH` while you learn.** `title TEXTSEARCH 'fox'` works like `indexquery`, but fails with a clear error if the column was not written as `text`. `indexquery` then finds nothing and says nothing. From SQL, choose `text` with [a `SET` before the first rows are written](/guides/tables/field-types/#the-one-decision-that-matters-most).
-**Choose a read mode.** Fast mode may limit how many rows a query returns to you, and logs a warning when it did. It never limits the rows that feed a write, a cache, a join or an aggregate. For complete results set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/).
+**Search with `TEXTSEARCH` while you learn.** `title TEXTSEARCH 'fox'` works like `indexquery`, but fails with a clear error if the column was not written as `text`. `indexquery` then finds a row only when the word is the whole value; if it finds nothing, a warning in the log names the setting. From SQL, choose `text` with [a `SET` before the first rows are written](/guides/tables/field-types/#the-one-decision-that-matters-most).
+
+**Choose a read mode.** The default is `fast`: a query without a `LIMIT` returns at most 250 rows, and only the driver's log says so. It never limits the rows that feed a write, a cache, a join or an aggregate. For all rows set `spark.indextables.read.mode` to `exact`, as above. See [read modes](/guides/query/read-modes/).
 
 **Apply `indexquery` before caching.** The operator has to reach the IndexTables scan, so it cannot run over a DataFrame you have already cached.
 
@@ -168,4 +202,5 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 - [Index an existing Delta, Iceberg or Parquet table](/guides/companions/overview/).
 - [Run on S3](/guides/storage/s3/).
 - [Worked example: search application logs](/guides/examples/search-logs/).
+- [Known limits](/reference/known-limits/), before you use a table that matters.
 - [Troubleshooting](/guides/operations/troubleshooting/).

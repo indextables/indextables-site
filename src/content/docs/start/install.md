@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Artifacts, supported Spark versions, platforms and how to build from source.
+description: Download the release, check it, and start Spark with it. Supported versions, and how to build from source.
 sidebar: { order: 1 }
 lid:
   reviewed: 03d51a0
@@ -10,86 +10,86 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables is at version `0.1.0-SNAPSHOT`. Artifacts are built from source until the first release is published. The [project status](/why/project-status/) says what may change.
+The release is `0.1.0-alpha.1`. It is an alpha: use it with data that you can create again, and read the [known limits](/reference/known-limits/) before you rely on a result. The [project status](/why/project-status/) says what may change.
 
-## Spark
+It is published [on GitHub](https://github.com/indextables/indextables/releases/tag/v0.1.0-alpha.1) only. There is no Maven, PyPI or crates.io package.
 
-| Spark | Scala | Artifact (`io.indextables`) | Maven profile |
-|---|---|---|---|
-| 3.5.9 | 2.12 | `indextables-spark-3.5_2.12` | `spark-3.5` |
-| 4.2.0 | 2.13 | `indextables-spark-4.2_2.13` | `spark-4.x` |
+## What you need
 
-These are the versions the build is pinned to and tested with. They are not a promise of compatibility with every Spark 4 release.
+- Linux (x86-64 or ARM64, glibc 2.28 or later) or macOS 11 or later (Intel or Apple Silicon).
+- Java 17.
+- Spark 3.5.9 or 4.2.0. For PySpark, Python 3.8 to 3.11 with Spark 3.5, or 3.10 or later with Spark 4.2.
+- Two jars, on the driver and on every executor:
 
-The jar bundles a native library built for the machine that built it. Native builds cover Linux and macOS on `x86_64` and `aarch64`. Build on the same operating system and architecture as your cluster. On Linux, build on a system whose C library is no newer than the cluster's.
-
-## Build from source
-
-You need:
-
-- Git. Build in a Git clone, not in an unpacked archive: the build uses Git to identify the native sources.
-- JDK 17 and Maven.
-- Rust 1.99.0 or later.
-- Python 3.
-- `protoc`, a C and C++ compiler, Clang, CMake, `pkg-config` and the OpenSSL headers.
-
-On Ubuntu, this installs everything but Rust:
-
-```bash
-sudo apt-get install git openjdk-17-jdk-headless maven python3 \
-  build-essential clang cmake pkg-config protobuf-compiler libssl-dev
-```
-
-Install Rust with [rustup](https://rustup.rs). Then build the native library once, in release mode, and package the jar for your Spark version:
-
-```bash
-git clone https://github.com/indextables/indextables
-cd indextables
-(cd native && cargo build --release --locked -p indextables-jni)
-
-# Spark 3.5
-mvn -B -Pspark-3.5 clean install -Dmaven.test.skip=true -Dskip.cargo=true
-
-# or Spark 4.2
-mvn -B -Pspark-4.x clean install -Dmaven.test.skip=true -Dskip.cargo=true
-```
-
-`-Dskip.cargo=true` makes Maven use the library you just built. Without it, Maven compiles the native code itself, including a second copy for tests. The optimized native build takes a while and needs several gigabytes of memory. `CARGO_BUILD_JOBS` limits how many compilers run at once.
-
-`install` puts two files you need in the local Maven repository, `~/.m2/repository`:
-
-| File | Spark 3.5 | Spark 4.2 |
+| | Spark 4.2 | Spark 3.5 |
 |---|---|---|
-| The IndexTables jar, under `io/indextables/` | `indextables-spark-3.5_2.12-0.1.0-SNAPSHOT.jar` | `indextables-spark-4.2_2.13-0.1.0-SNAPSHOT.jar` |
-| Arrow C Data, under `org/apache/arrow/arrow-c-data/` | `arrow-c-data-12.0.1.jar` | `arrow-c-data-19.0.0.jar` |
+| IndexTables, from the release | `indextables-spark-4.2_2.13-0.1.0-alpha.1.jar` | `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar` |
+| Arrow C Data, from Maven Central | `arrow-c-data-19.0.0.jar` | `arrow-c-data-12.0.1.jar` |
 
-Spark supplies every other dependency.
+These IndexTables jars work on all four kinds of machines. A jar with a platform in its name, such as `linux-x86_64`, is smaller and works on that one only.
 
-On Linux ARM64, the Spark 3.5 build needs one more file, because Arrow C Data 12.0.1 has no native library for that platform. Without it Maven stops and names the missing file, `libarrow_cdata_jni.so`, and where to put it. The repository's `scripts/release-native.sh linux-aarch64` builds the file and the ARM64 IndexTables library. The script needs Docker and an x86-64 machine. Spark 4.2 does not need this step.
+## Download
+
+In an empty folder, for Spark 4.2:
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+pip install pyspark==4.2.0
+release=https://github.com/indextables/indextables/releases/download/v0.1.0-alpha.1
+curl -fLO $release/indextables-spark-4.2_2.13-0.1.0-alpha.1.jar
+curl -fLO $release/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
+curl -fO https://repo1.maven.org/maven2/org/apache/arrow/arrow-c-data/19.0.0/arrow-c-data-19.0.0.jar
+```
+
+For Spark 3.5:
+
+```bash
+python3 -m venv venv && source venv/bin/activate
+pip install pyspark==3.5.9
+release=https://github.com/indextables/indextables/releases/download/v0.1.0-alpha.1
+curl -fLO $release/indextables-spark-3.5_2.12-0.1.0-alpha.1.jar
+curl -fLO $release/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
+curl -fO https://repo1.maven.org/maven2/org/apache/arrow/arrow-c-data/12.0.1/arrow-c-data-12.0.1.jar
+```
+
+The checksum line must say `OK` for the jar. You need no `pip install` if you use a Spark distribution of your own.
+
+**To index Delta tables**, add Delta's two jars in the same way, from `https://repo1.maven.org/maven2/io/delta/`:
+
+| Spark 4.2 | Spark 3.5 |
+|---|---|
+| `delta-spark_4.2_2.13/4.4.0/delta-spark_4.2_2.13-4.4.0.jar` | `delta-spark_2.12/3.3.3/delta-spark_2.12-3.3.3.jar` |
+| `delta-storage/4.4.0/delta-storage-4.4.0.jar` | `delta-storage/3.3.3/delta-storage-3.3.3.jar` |
 
 ## Start Spark with the jars
 
-Put both jars on the driver and executor classpaths, and enable the session extension before the session is created. From a shell:
+Give all jars of the folder to Spark, and enable the session extension before the session is created:
 
 ```bash
-repo="$HOME/.m2/repository"
-
-# Spark 3.5
-jars="$repo/io/indextables/indextables-spark-3.5_2.12/0.1.0-SNAPSHOT/indextables-spark-3.5_2.12-0.1.0-SNAPSHOT.jar"
-jars="$jars,$repo/org/apache/arrow/arrow-c-data/12.0.1/arrow-c-data-12.0.1.jar"
-
-# or Spark 4.2
-jars="$repo/io/indextables/indextables-spark-4.2_2.13/0.1.0-SNAPSHOT/indextables-spark-4.2_2.13-0.1.0-SNAPSHOT.jar"
-jars="$jars,$repo/org/apache/arrow/arrow-c-data/19.0.0/arrow-c-data-19.0.0.jar"
-
-pyspark --jars "$jars" \
+pyspark --jars "$(ls *.jar | paste -sd, -)" \
   --conf spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions \
-  --conf spark.indextables.cache.disk.path=/data/indextables-cache
+  --conf spark.indextables.cache.disk.path="$PWD/cache" \
+  --conf spark.indextables.read.mode=exact
 ```
 
-`spark-shell`, `spark-sql` and `spark-submit` take the same options. On a cluster, use a path that every executor can write for the [disk cache](/guides/operations/caches-and-prewarm/), or set `spark.indextables.cache.disk.enabled=false` to run without one.
+`spark-shell`, `spark-sql` and `spark-submit` take the same options. If you added Delta's jars, also set its extension and catalog:
 
-The extension adds the `indexquery` operator and the IndexTables SQL commands. To use [tables by name](/guides/catalogs/tables-by-name/#set-up) on Spark 4.2, you may also need a session-catalog setting.
+```bash
+pyspark --jars "$(ls *.jar | paste -sd, -)" \
+  --conf spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions,io.delta.sql.DeltaSparkSessionExtension \
+  --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog \
+  --conf spark.indextables.cache.disk.path="$PWD/cache" \
+  --conf spark.indextables.read.mode=exact
+```
+
+- **The extension** adds the `indexquery` operator and the IndexTables SQL commands. It also keeps searches on the right column in joins.
+- **The cache folder** must be on a local disk that every machine can write to. Give each Spark application a folder of its own. Without one, queries are refused, unless you set `spark.indextables.cache.disk.enabled=false`. See [caches](/guides/operations/caches-and-prewarm/).
+- **`read.mode=exact`** returns every row. Without it, a query without a `LIMIT` shows at most 250. See [read modes](/guides/query/read-modes/).
+- IndexTables unpacks its native library into Java's temporary folder. To use another folder, set `spark.indextables.native.extractionDir`.
+
+To use [tables by name](/guides/catalogs/tables-by-name/#set-up) on Spark 4.2 without Delta's or Iceberg's catalog, you need one more setting.
 
 ## Check that it works
 
@@ -108,10 +108,31 @@ The search returns the row. That proves the jars, the native library, the extens
 
 If it fails, find the message under [troubleshooting](/guides/operations/troubleshooting/#starting-a-session).
 
-## DataFusion
+## DataFusion and Polars
 
-The adapter is the Rust crate `indextables-datafusion`, in `native/datafusion` of the product repository. It is built against a pinned DataFusion version; use the version the workspace pins. See [Get started with DataFusion](/start/datafusion/).
+Both are built from source. The DataFusion adapter is the Rust crate `indextables-datafusion`; start from the [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) and see [Get started with DataFusion](/start/datafusion/). The Python package for [Polars and Arrow](/guides/polars/read-tables/) is experimental.
+
+## Build from source
+
+You do not need this to use the release. A jar that you build works only on the kind of machine that built it, and on Linux it needs a C library at least as new as the one there.
+
+You need Git, JDK 17, Maven, Rust 1.99.0 or later, Python 3, `protoc`, a C and C++ compiler, Clang, CMake, `pkg-config` and the OpenSSL headers, and 16 GB of memory free of other work. On Ubuntu, this installs everything but Rust:
+
+```bash
+sudo apt-get install git openjdk-17-jdk-headless maven python3 \
+  build-essential clang cmake pkg-config protobuf-compiler libssl-dev
+```
+
+Install Rust with [rustup](https://rustup.rs). Then build in a Git clone, not in an unpacked archive:
+
+```bash
+git clone --branch v0.1.0-alpha.1 https://github.com/indextables/indextables
+cd indextables
+mvn -B -Pspark-3.5 install -Dmaven.test.skip=true    # or -Pspark-4.x for Spark 4.2
+```
+
+Maven puts the IndexTables jar and the Arrow C Data jar into the local repository, `~/.m2/repository`. On Linux ARM64, the Spark 3.5 build needs one more file; Maven stops and names it. [Building](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/building.md) has the details.
 
 ## Coming from 0.5.x
 
-The Maven coordinates, the extension class and several settings changed. Tables written by 0.5.5 remain readable. See [Migrate from 0.5.x](/guides/migrate/from-0-5/).
+The jar, the extension class and several settings changed. Most tables stay as they are, but companions of Iceberg tables must be built again. Read [Migrate from 0.5.x](/guides/migrate/from-0-5/) before you change the jar.

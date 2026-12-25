@@ -1,0 +1,72 @@
+---
+title: Known limits
+description: What can give wrong, missing, doubled or old rows without an error in 0.1.0-alpha.1, what can lose data, and what is refused, each with what to do.
+sidebar: { order: 2 }
+lid:
+  class: derived
+  cites: [SPARK-RD-LIM, SPARK-RD-AGG, CORE-AGG-CAP, SPARK-SYNC-WM, SPARK-SYNC-CMT, SPARK-MNT-DROP, SPARK-MNT-PRG, CORE-TF-CMT, SPARK-DW-ENT, SPARK-STR-CHG, CORE-FM-TOK, SPARK-RD-IQ, SPARK-CAT-DDL]
+engine: [spark, datafusion]
+---
+
+IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create again, and expect settings and messages to change. This page names the limits that matter most, with what to do about each. The [full list](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/alpha.md#known-limits) is in the product repository.
+
+## Wrong, missing or old rows without an error
+
+### In any table
+
+| What happens | When | What to do |
+|---|---|---|
+| At most 250 rows come back | A Spark query without a `LIMIT`, in the default read mode. Counts, joins and writes are complete | Set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/) |
+| A search finds nothing although the word is there | The column is indexed as whole values, the default for strings, or the word has 255 bytes or more | Index the column [as `text`](/guides/tables/field-types/) at the first write |
+| `word~1` finds only that text | There is no fuzzy search on one word | Search the spellings with `OR`, or a prefix `wor*` |
+| A search in a join loses rows | The session lacks the IndexTables extension, or a DataFusion program did not call `register_index_query_functions` last | [Set the extension](/start/install/#start-spark-with-the-jars), or make that call last |
+| Old rows | Spark cached them, and another application changed the table | `REFRESH TABLE` or `unpersist()`. See [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
+| Rows of the old table for up to an hour, or a mix | Another program deleted the table and created it again at the same place | Overwrite instead, or run [`INVALIDATE …`](/concepts/concurrency/#when-another-program-replaces-a-table) |
+| `try_sum` of a `BIGINT` column gives a wrong number instead of `NULL` | The sum is too large for `BIGINT` | [Let Spark compute it](/guides/query/aggregates/#where-a-result-can-differ) |
+| `count(DISTINCT <constant>)` is not 1 | Always | Write `if(count(*) > 0, 1, 0)` |
+| `=` misses a very long value, and `GROUP BY` puts two of them together | Values of more than about 65,500 bytes, in `BINARY` columns and some other places | [Compare a hash](/guides/query/aggregates/#where-a-result-can-differ) |
+
+### In a companion
+
+| What happens | When | What to do |
+|---|---|---|
+| New rows are missing, and deleted ones are still there | The source changed since the last sync | [Sync](/guides/companions/sync/), or for a Delta source [read the later changes too](/guides/companions/unsynced-rows/) |
+| Rows are missing, or some come twice | While the first build runs, and while a very large sync runs or after it failed | Do not query the companion until the command has ended. [What readers see meanwhile](/guides/companions/sync/#what-readers-see-meanwhile) |
+| Old rows, or none, for some partitions | It was built or synced with a `WHERE`, and the query reaches other partitions | Put the same condition into the query, or sync once with `WHERE ALL` |
+| Partitions that you dropped are back | The next sync indexes them again, because the source has them | Delete the rows in the source |
+| Wrong rows | A Parquet file of the source was replaced by one of the same name and size | Never change source files in place. Build the companion again |
+| Other rows than on the source, for `CHAR`, `VARCHAR` or collated columns | The companion compares byte by byte | Run such filters, sorts and groups on the source |
+| Times are shifted | An Iceberg column of time without a time zone is read as UTC | Set the session's time zone to UTC |
+
+### In a stream
+
+| What happens | When | What to do |
+|---|---|---|
+| A batch is stored twice | A `foreachBatch` function repeats it. `txnAppId` and `txnVersion` have no effect | [Write each batch over its own partition](/guides/tables/streaming-source/#write-a-stream-into-a-table) |
+| Rows are left out | `skipChangeCommits=true` skips a commit with the rows it added | Stream from tables that are only appended to |
+
+## What can lose data
+
+| What happens | When | What to do |
+|---|---|---|
+| A write reports success and its rows are gone, or files of the new table are deleted | A table's folder was deleted and created again while something ran on it | [Overwrite the table instead](/concepts/concurrency/#delete-a-table-and-create-it-again) |
+| `DROP DATABASE` deletes an index | Its files lie in the database's folder, also when you dropped the table before | [Look into the folder first](/guides/catalogs/tables-by-name/#drop-a-table-or-a-database) |
+| Rows of other jobs disappear | You repeated an overwrite after an error that said the outcome is unknown, or overwrote a table from rows cached earlier | [Look before you repeat](/concepts/concurrency/#when-the-outcome-is-not-known). Call `unpersist()` before the write |
+| A purge deletes files that an old version still names | It cannot confirm the newest checkpoint. The table itself stays complete | Read `metrics.message`, and [copy the table](/guides/maintenance/undo/#copy-a-table) if you may need an old version |
+| `month < '5'` drops 10, 11 and 12 | The partition column is text, and text is compared as text | [Name the partitions](/guides/maintenance/overview/#conditions-on-partitions) |
+| Commits to a Delta table are lost | Delta writes the table while a [dual write](/guides/companions/dual-write/#delta-requirements) runs with `allowSingleDriverLogStore=true` | Run them one after the other |
+| Rows are doubled or lost beside IndexTables 0.5.x | Both versions write the same table | Keep to [the rules](/guides/migrate/from-0-5/#running-both-versions-against-the-same-tables) |
+
+## What is refused
+
+| What | Instead |
+|---|---|
+| `count(DISTINCT …)`, `sum(a * 2)`, `sum` of a decimal and other aggregates that the index cannot compute | Set `spark.indextables.acceleration.policy.aggregation` to `fallback`. Spark then computes it from the rows |
+| `UPDATE`, `DELETE` and `MERGE INTO` on a standalone table | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows), or keep the data in Delta or Iceberg with a companion |
+| Reading an older version of a table from Spark | [Copy the table](/guides/maintenance/undo/) before a change that you may want to take back |
+| Writes to Azure, Google Cloud and HDFS | Write to S3 or to a local folder |
+| A purge on a local folder deletes nothing | [Why, and what other stores need](/guides/maintenance/purge/#when-a-purge-deletes-nothing) |
+| Companions of Iceberg tables that 0.5.x built | [Build them again](/guides/migrate/from-0-5/#companions) |
+| On Spark 4.2, statements that name an Iceberg table | Use Spark 3.5 for them, until Iceberg publishes a runtime for Spark 4.2 |
+
+Something else fails? Look for the message in [troubleshooting](/guides/operations/troubleshooting/).

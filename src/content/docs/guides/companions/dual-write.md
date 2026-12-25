@@ -57,7 +57,7 @@ SELECT * FROM staging.events_today;
   .save("s3://my-bucket/indexes/events"))
 ```
 
-The second form is for a companion built from a path. A companion built from a [Unity Catalog name](#delta-tables-in-unity-catalog) is written by that name only.
+A companion built from a [Unity Catalog name](#delta-tables-in-unity-catalog) is written by that name only.
 
 A linked name fails if the linked root holds no table. A path write to an empty root creates a **standalone table**, even if a source points there. Build the companion before writing to that path.
 
