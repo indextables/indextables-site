@@ -21,23 +21,34 @@ Credentials are resolved for each table location. Choose one of these.
 
 <Tabs>
 <TabItem label="Instance or environment">
-Set nothing. On EMR, EC2, EKS and similar, the AWS default provider chain supplies credentials from the instance role or environment.
+Set no key. On EMR, EC2, EKS and similar, the AWS default provider chain supplies credentials from the environment, a profile, or the role of the container or instance. The region is not a secret and can be set at any time.
 
 ```python
 spark.conf.set("spark.indextables.aws.region", "eu-west-1")
 ```
+
+Every executor reads its own environment, so the variables, the profile or the role must be there too, not only on the driver.
 </TabItem>
 <TabItem label="Static keys">
+Give the keys when the application starts, in a program that creates its own session:
+
 ```python
-spark.conf.set("spark.indextables.aws.accessKey", access_key)
-spark.conf.set("spark.indextables.aws.secretKey", secret_key)
-spark.conf.set("spark.indextables.aws.sessionToken", session_token)   # if temporary
-spark.conf.set("spark.indextables.aws.region", "eu-west-1")
+import os
+from pyspark.sql import SparkSession
+
+spark = (SparkSession.builder
+  .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
+  .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
+  .config("spark.indextables.aws.region", "eu-west-1")
+  .config("spark.indextables.aws.accessKey", os.environ["STORE_ACCESS_KEY"])
+  .config("spark.indextables.aws.secretKey", os.environ["STORE_SECRET_KEY"])
+  # .config("spark.indextables.aws.sessionToken", os.environ["STORE_SESSION_TOKEN"])   # if the keys are temporary
+  .getOrCreate())
 ```
-Read keys from a secret store. Do not put them in code or notebooks.
+In a notebook or shell that has started Spark for you, put the keys into the cluster's Spark configuration instead. **Do not set them with `spark.conf.set` or `SET`:** Spark then writes them in plain text into its event log. See [keep keys out of the event log](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log).
 </TabItem>
 <TabItem label="Hadoop configuration">
-Existing `fs.s3a.*` settings are used when no IndexTables key overrides them. If Delta, Iceberg or Parquet already reads your bucket through S3A, you usually need nothing else.
+Existing `fs.s3a.*` settings are used when no IndexTables key overrides them. If Delta, Iceberg or Parquet already reads your bucket through S3A, you usually need nothing else. **One exception:** Hadoop credential stores, such as a `jceks://` file, are not read. Give the keys in another way, or use a provider class that reads the store.
 
 ```text
 spark.hadoop.fs.s3a.access.key=…
@@ -58,7 +69,7 @@ See [Unity Catalog](/guides/catalogs/unity-catalog/).
 </TabItem>
 </Tabs>
 
-Every one of these keys can also be an option of one read or write. That is how one query uses two buckets with different keys:
+Every one of these keys can also be an option of one read or write. That is how one query uses two buckets with different keys. IndexTables hides the values in its own plans and errors. Take them from the environment or a secret store, not from the code:
 
 ```python
 key = "spark.indextables.aws."
@@ -96,11 +107,13 @@ These S3A keys are read. Set them in the Spark configuration with the prefix `sp
 | `fs.s3a.path.style.access` | `s3.pathStyleAccess` |
 | `fs.s3a.aws.credentials.provider` | `aws.credentialsProviderClass`, or static keys |
 
+**A bucket with dots in its name**, such as `my.company.data`, needs `spark.indextables.s3.pathStyleAccess=true` and its region on AWS.
+
 To give one bucket its own value, write the key as `fs.s3a.bucket.<bucket>.…`, for example `fs.s3a.bucket.my-bucket.endpoint`. It wins over the general `fs.s3a.…` key. An IndexTables key wins over both.
 
 ## S3-compatible stores
 
-For MinIO, Ceph, Cloudflare R2 and similar:
+MinIO is tested. Another store works for reading, and for writing if it can create an object only when it does not exist yet (`If-None-Match: *`). The address and the path style are not secrets:
 
 ```python
 spark.conf.set("spark.indextables.s3.endpoint", "https://minio.example.com:9000")
@@ -113,17 +126,27 @@ spark.conf.set("spark.indextables.s3.pathStyleAccess", "true")
 
 ## Companion sources in another bucket or account
 
-A companion reads from two places: its own location and its source table. Give the source its own credentials when they differ:
+A companion reads from two places: its own location and its source table. Give the source its own credentials when they differ. Put them where the other keys are, in the configuration with which the application starts:
 
-```python
-spark.conf.set("spark.indextables.companion.parquet.aws.accessKey", source_key)
-spark.conf.set("spark.indextables.companion.parquet.aws.secretKey", source_secret)
-spark.conf.set("spark.indextables.companion.parquet.aws.region", "us-east-1")
+```text
+spark.indextables.companion.parquet.aws.accessKey=…
+spark.indextables.companion.parquet.aws.secretKey=…
+spark.indextables.companion.parquet.aws.region=us-east-1
 ```
 
 The first build of a companion also reads the directories above the companion's location, up to the bucket. Keys that are limited to the companion's own prefix are not enough for it.
 
 When any source credential key is set, the source uses those keys alone and does not fall back to the index's credentials. Both building and querying a companion need them.
+
+## Encryption
+
+Without a setting, S3 encrypts new objects as the bucket's default says. To ask for more, use Hadoop's settings, also for one bucket with `fs.s3a.bucket.<bucket>.…`:
+
+| `spark.hadoop.fs.s3a.encryption.algorithm` | What a write does |
+|---|---|
+| `AES256` | Asks for S3's own keys |
+| `SSE-KMS`, `DSSE-KMS` | Asks for the KMS key named by `spark.hadoop.fs.s3a.encryption.key`, or the account's default key |
+| `SSE-C`, `CSE-KMS`, `CSE-CUSTOM` | Is refused |
 
 ## Uploads and retries
 

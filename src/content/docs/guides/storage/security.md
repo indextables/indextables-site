@@ -42,25 +42,62 @@ Give each job the least it needs.
 | Operation | List | Read | Write | Delete |
 |---|---|---|---|---|
 | Queries, `DESCRIBE`, prewarm | Yes | Yes | | |
-| Writes, `MERGE SPLITS`, `CHECKPOINT`, `DROP PARTITIONS`, companion sync | Yes | Yes | Yes | Advised: without it they work, but leave small working files behind |
+| Writes, `MERGE SPLITS`, `CHECKPOINT`, `DROP PARTITIONS`, companion sync | Yes | Yes | Yes | Only under `_transaction_log/_ixt_pending_writes/` |
 | `PURGE`, `TRUNCATE TIME TRAVEL` | Yes | Yes | Yes | Yes |
 | The source of a companion, for syncs and queries | Yes | Yes | | |
 
-On S3 these are `s3:ListBucket`, `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject`. Large uploads also use `s3:AbortMultipartUpload`.
+On S3 these are `s3:ListBucket`, `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject`. Large uploads also use `s3:AbortMultipartUpload`. With KMS encryption, a writer also needs `kms:GenerateDataKey` and `kms:Decrypt` on the key, and a reader `kms:Decrypt`.
+
+**Do not leave out the writer's delete permission.** A write puts a small marker under `_transaction_log/_ixt_pending_writes/` and deletes it at its end. While a marker is fresh, about 13 hours, a purge deletes no index file. If the writer cannot delete its marker, each write holds the purge back for that time, and a table that is written more often never gets rid of a file.
+
+The policy of a writer on S3:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": ["arn:aws:s3:::my-bucket"],
+     "Condition": {"StringLike": {"s3:prefix": ["tables/events", "tables/events/*"]}}},
+    {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+     "Resource": ["arn:aws:s3:::my-bucket/tables/events/*"]},
+    {"Effect": "Allow", "Action": ["s3:DeleteObject"],
+     "Resource": ["arn:aws:s3:::my-bucket/tables/events/_transaction_log/_ixt_pending_writes/*"]}
+  ]
+}
+```
+
+With a policy that allows listing for one prefix only, set `spark.indextables.aws.region`. Without it, IndexTables asks S3 for the bucket's region, which this policy does not allow.
 
 Before its first commit to an S3 store, a process writes and deletes a small object named `_indextables_conditional_put_probe_…` in the table's location. It tests whether the store can refuse to overwrite a file. Bucket rules that allow only certain names must allow this one.
 
 ## Credentials
 
+- **Give them when the application starts, never in a running session.** See [below](#keep-keys-out-of-sparks-plans-and-event-log).
 - Take them from an instance role, a secret store or [Unity Catalog](/guides/catalogs/unity-catalog/). [S3](/guides/storage/s3/#credentials) and [Azure and GCS](/guides/storage/azure-gcs/) list every way.
 - They are never accepted as table properties, so they cannot be stored in a table. A location with a password in it, such as `s3://key:secret@bucket/`, is refused.
 - When a credential provider fails, the operation fails. It never falls back to another identity.
 
-## What is kept out of logs
+## Keep keys out of Spark's plans and event log
 
-Settings whose name contains a word such as `secret`, `password`, `token`, `credential` or `accessKey` are printed as `***REDACTED***`. This covers logs, error messages, command output, and query plans. User names and passwords in URLs, and secret parameters such as a SAS signature, are replaced too.
+IndexTables hides credentials in its own messages, plans and command output: settings whose name contains a word such as `secret`, `password`, `token`, `credential` or `accessKey` are printed as `***REDACTED***`. User names and passwords in URLs, and secret parameters such as a SAS signature, are replaced too.
 
-What this does not cover:
+**Spark prints settings itself**, in `EXPLAIN` output and, while `spark.eventLog.enabled` is `true`, in the event log that the history server reads. IndexTables cannot change that. So:
+
+1. **Give keys when the application starts**: in the cluster's Spark configuration, in `spark-defaults.conf`, or through a credential provider or an instance role.
+2. **Tell Spark which settings to hide.** Its own pattern does not know every name. Set this at start, too; Spark refuses to change it later:
+
+   ```text
+   spark.redaction.regex  (?i)secret|password|token|access[.]?key|account[.]?key|private[.]?key|connection[.]?string|credential|[.]sas[.]|[.]headers?[.]
+   ```
+
+3. **Do not set a key with `spark.conf.set` or SQL `SET`** in a running session. Spark then writes it in plain text into the event log with every job, whatever the pattern is. In most notebooks `SparkSession.builder.config(…).getOrCreate()` does the same, because a session is already running.
+4. **Do not write a key into a SQL statement.** Spark prints the statement, also when IndexTables refuses it.
+
+Spark's own pattern misses, for example, `spark.indextables.azure.accountKey`, `spark.indextables.azure.connectionString`, `spark.indextables.iceberg.credential`, `spark.hadoop.fs.azure.account.key.<account>` and `spark.sql.catalog.<catalog>.credential`. The pattern above covers them.
+
+With the pattern set, a key given at start is hidden in the event log. A key in `CREATE TABLE … OPTIONS (…)` is shown all the same.
+
+Other things that logs can show:
 
 - Bucket names, paths, table names and column names appear in errors and logs.
 - The text of a **query** is in Spark's own logs, UI and event log, as for any Spark query.

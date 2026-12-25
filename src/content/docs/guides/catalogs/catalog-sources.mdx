@@ -23,9 +23,11 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   WAREHOUSE 'prod_warehouse'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
-```python
-spark.conf.set("spark.indextables.iceberg.uri", "https://catalog.example.com/api/catalog")
-spark.conf.set("spark.indextables.iceberg.credential", "<client-id>:<client-secret>")   # or iceberg.token
+Give the address and the credential in the configuration with which the application starts, [not in a running session](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log):
+```text
+spark.indextables.iceberg.uri=https://catalog.example.com/api/catalog
+spark.indextables.iceberg.credential=<client-id>:<client-secret>
+# or: spark.indextables.iceberg.token=<token>
 ```
 Tested end to end. Storage credentials issued by the catalog are used to read the table's metadata and manifests.
 </TabItem>
@@ -91,6 +93,7 @@ The name is resolved to a location and credentials through [Unity Catalog](/guid
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/delta/events'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
+A path needs no `CATALOG`. If you give one, it has no effect, and a warning says so.
 </TabItem>
 </Tabs>
 

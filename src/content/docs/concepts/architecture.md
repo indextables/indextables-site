@@ -61,7 +61,7 @@ The core reads and writes object storage itself. It does not go through Hadoop f
 
 ## Following a query
 
-1. **Plan.** The engine asks the core for a snapshot of the table. The core reads the transaction log and prunes files by partition and by statistics. A snapshot taken earlier, such as one held by a saved DataFrame, is not trusted on its own: before the core plans from it, the reader must still have access to the table's log. A recent successful log read counts as proof, so a query can still plan for a while after access is withdrawn.
+1. **Plan.** The engine asks the core for a snapshot of the table. The core reads the transaction log and prunes files by partition and by statistics. A snapshot taken earlier, such as one held by a saved DataFrame, is not trusted on its own: before the core plans from it, the reader must still have access to the table's log. A recent successful log read counts as proof, so a query can still plan for a while after access is withdrawn. Rows that Spark has [cached itself](/concepts/concurrency/#rows-that-spark-has-cached) are not checked again.
 2. **Translate.** The engine hands over the predicate. The core says, for each part, whether the index answers it exactly, narrows it, or cannot help. The engine keeps what it must re-check.
 3. **Distribute.** Remaining files are grouped into tasks (Spark) or partitions (DataFusion).
 4. **Search.** Each task opens its files through the cache, runs the index query, and reads matching rows, from the index for a standalone table and from the source Parquet for a companion.
