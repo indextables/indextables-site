@@ -21,7 +21,7 @@ spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions
 spark.indextables.cache.disk.path=/data/indextables-cache
 ```
 
-Settings that are read once per process, such as cache locations and the observability plugin, must be in the server's start-up configuration. A client cannot change them.
+Settings that are read once per process, such as cache locations and the observability plugin, must be in the server's start-up configuration. A client cannot change them. Give keys and tokens there too, [not from a session](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log).
 
 ## From a client
 

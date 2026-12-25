@@ -10,7 +10,7 @@ lid:
 engine: [datafusion]
 ---
 
-`indextables-datafusion` is a Rust crate that makes an IndexTables table a DataFusion `TableProvider`. It shares its engine with the Spark binding: the same core reads the same tables with the same results. It does not depend on Spark or a JVM.
+`indextables-datafusion` is a Rust crate that makes an IndexTables table a DataFusion `TableProvider`. It shares its engine with the Spark binding: the same core reads the same tables. It does not depend on Spark or a JVM.
 
 For a first query, see [Get started with DataFusion](/start/datafusion/).
 
@@ -24,10 +24,10 @@ For a first query, see [Get started with DataFusion](/start/datafusion/).
 | `indexquery(col, 'q')`, `indexqueryall('q')` | Yes |
 | `LIMIT` | Yes |
 | `count`, `sum`, `min`, `max`, with `GROUP BY` columns | Yes, through a physical optimizer rule |
-| `avg`, bucket functions, aggregates over expressions | No: DataFusion computes them |
+| `avg`, `count(DISTINCT …)`, bucket functions, aggregates over expressions | No: DataFusion computes them |
 | Sort and top-N | No |
 
-Filters the index cannot answer exactly stay in DataFusion's plan, so results are always correct.
+Filters the index cannot answer exactly stay in DataFusion's plan. One difference to know: a filter on a float or double column that the index answers alone takes `-0.0` and `0.0` as equal, and DataFusion itself does not.
 
 Column names are matched exactly, with their case. DataFusion lowercases unquoted names in SQL, so write `"userId"` in double quotes for a column named `userId`.
 
@@ -72,9 +72,31 @@ let factory = IndexTablesTableFactory::new(resolver).with_listing_mode(ListingMo
 
 Caches and memory accounting are shared by every session in a process. You [register a process host](/start/datafusion/) once, with a Tokio runtime, a memory pool, warm-up settings and a cache configuration.
 
-`threads` sizes the pool that prepares queries. Queries need a disk cache: name a local directory as above, or pass `CacheConfig::explicitly_disabled()`. The shorter `register_process_host` configures neither, so every scan after it fails during planning.
+`threads` sizes the pool that prepares queries. Queries need a disk cache: name a local directory as above, or pass `CacheConfig::explicitly_disabled()`. The shorter `register_process_host` configures neither, so every scan after it fails during planning. **The first registration of a process counts;** to change the decision, start the program again.
 
 Scans reserve memory from the DataFusion memory pool of the task they run in; long-lived caches reserve from the pool given here. If a reservation is denied, the query fails with a resource error instead of exceeding the limit.
+
+## Settings
+
+A program gives its settings in three places. None of them takes Spark's names, which start with `spark.indextables.`.
+
+**1. The process host**, once: runtime, memory pool, warm-up and disk cache, as above.
+
+**2. The storage key map**, for each table. `IndexTablesProvider::try_new` takes it; the table factory and `try_new_with_resolver` take a function that returns it for a location. The names are Hadoop's:
+
+| Name in the map | Spark's name for the same |
+|---|---|
+| `fs.s3a.access.key`, `fs.s3a.secret.key`, `fs.s3a.session.token` | `aws.accessKey`, `aws.secretKey`, `aws.sessionToken` |
+| `fs.s3a.endpoint.region` | `aws.region` |
+| `fs.s3a.endpoint`, `fs.s3a.path.style.access` | `s3.endpoint`, `s3.pathStyleAccess` |
+| `fs.azure.account.key` | `azure.accountKey` |
+| `fs.gs.auth.service.account.json.keyfile` | `gcp.credentialsFile` |
+
+An empty map uses the default credentials of AWS or Google Cloud. One of Spark's names for a credential, region or endpoint makes the table fail to open, and the error gives the name to use. Any other of Spark's names is ignored with a warning, which a program sees only with a `tracing` subscriber.
+
+**3. The session**: `register_index_query_functions`, called last, `install_aggregate_pushdown`, and the listing mode.
+
+`OPTIONS` in `CREATE EXTERNAL TABLE` is refused, because DataFusion would show credentials in its plans.
 
 ## Metrics
 
@@ -90,7 +112,7 @@ The adapter reads companion tables, fetching rows from the source Parquet files.
 
 ## Distributed execution
 
-Behind the crate feature `distributed`, an `IndexTablesCodec` for `datafusion-proto` serialises scan nodes so that a plan can be sent to another process. Credentials are not serialised; the receiving process resolves its own. This has been tested between two processes, not with Ballista.
+Behind the crate feature `distributed`, an `IndexTablesCodec` for `datafusion-proto` serialises scan nodes so that a plan can be sent to another process. Credentials are not serialised; the receiving process resolves its own. This has been tested between two processes of the same build, not with Ballista. A `LIMIT` above 4,294,967,295 can return too few rows in a plan that is sent to another process; run such a query in one.
 
 ## Apache DataFusion Comet
 
@@ -99,6 +121,6 @@ Behind the feature `comet-contrib`, the crate provides the native half of a Come
 ## Not there yet
 
 - Writes and maintenance. Use Spark.
-- Fast mode. The adapter always returns complete results.
-- `avg`, bucket and expression aggregates; sort and top-N pushdown.
+- A row limit of its own. A query without a `LIMIT` returns every row.
+- Pushdown of `avg`, `count(DISTINCT …)`, bucket and expression aggregates, sorts and top-N.
 - Ready-made catalog entry sources for Glue, Hive Metastore and Polaris.

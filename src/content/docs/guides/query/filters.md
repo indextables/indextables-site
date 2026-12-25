@@ -31,7 +31,7 @@ Every part of a `WHERE` clause ends up in one of three places:
 | **Narrowed by the index** | The index returns a superset; the engine filters it | Yes |
 | **Evaluated by the engine** | The index is not used for this predicate | Yes |
 
-The result is always correct. What changes is how much is read.
+What changes is how much is read, not which rows match. The [known limits](/reference/known-limits/) name the few exceptions, such as very long values. A filter that the index answers alone treats `-0.0` and `0.0` as equal, as Spark does.
 
 | Predicate | On | Outcome |
 |---|---|---|
@@ -41,10 +41,10 @@ The result is always correct. What changes is how much is read.
 | `IS NULL`, `IS NOT NULL` | Scalar columns with fast data, except tokenized text | Answered by the index |
 | `=`, `IN` | Decimal | Answered by the index |
 | `<`, `>`, `BETWEEN` | Decimal, boolean, binary | Evaluated by the engine |
-| Any of the above | Partition columns | Answered while planning, from the transaction log |
+| Any of the above | Partition columns, decimals included | Answered from the transaction log, without opening an index file |
 | `=`, `IN` | Tokenized text column | Narrowed by the index, then re-checked |
 | `<`, `>`, `BETWEEN`, `IS NULL`, `IS NOT NULL` | Tokenized text column | Evaluated by the engine |
-| `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index |
+| `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index. In a companion of a Delta table with [column mapping](/guides/companions/delta/#column-mapping), a renamed member is checked by the engine |
 | `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Whole-value string | Answered by the index. If any index file in the query was written by 0.5.x, the engine re-checks |
 | Other `LIKE` patterns, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine |
 | `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |

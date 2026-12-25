@@ -1,6 +1,6 @@
 ---
 title: Fast and exact read modes
-description: Fast mode limits how many rows a query hands back to you. Exact mode never does. What each guarantees.
+description: Fast mode, the default, returns at most 250 rows of a query without a LIMIT. Exact mode returns all of them. What each guarantees.
 sidebar: { order: 4 }
 lid:
   reviewed: 0b30cc4
@@ -11,14 +11,14 @@ lid:
 engine: [spark]
 ---
 
-IndexTables is often used interactively: search, look at some rows, refine. For that, returning a bounded number of rows quickly is better than returning millions slowly. Spark reads therefore have two modes.
+IndexTables is often used interactively: search, look at some rows, refine. For that, returning a bounded number of rows quickly is better than returning millions slowly. Spark reads therefore have two modes. **`fast` is the default.** A query without a `LIMIT` of its own then returns at most 250 rows (`read.defaultLimit`). Set `spark.indextables.read.mode=exact` whenever you need all of them.
 
 | | Fast | Exact |
 |---|---|---|
-| Rows returned to you | At most a limit, `read.defaultLimit` | All of them |
-| Tells you when it stopped early | Yes | Not applicable |
+| Rows returned to you | At most `read.defaultLimit` | All of them |
+| Tells you when it stopped early | Only in the driver's log and the Spark UI | Not applicable |
 | Input to writes, caches, joins, aggregates | Complete | Complete |
-| Filters and aggregates | Correct | Correct |
+| Filters and aggregates | The same | The same |
 
 ## What fast mode limits, and what it never limits
 
@@ -32,11 +32,11 @@ It never applies where another computation consumes the rows, because there a pa
 - subqueries;
 - `df.rdd`, `foreach` and `foreachPartition`.
 
-So `spark.table("events").where(…).count()` is always the true count, and copying a table always copies every row, in either mode.
+So `spark.table("events").where(…).count()` counts every matching row, and copying a table always copies every row, in either mode.
 
 Use `read.capComputedResults` to control whether the limit also applies to results of a sort, join or aggregate.
 
-The limit is per query, not per file or task, so the same query returns the same number of rows on any cluster. Which rows you get can differ between clusters. A query over a union of tables returns at most the limit in total.
+The limit is per query, not per file or task. Which rows you get can differ from one run to the next. A query over a union of tables returns at most the limit in total.
 
 ### How you are told
 
@@ -58,6 +58,4 @@ A `LIMIT` in your query replaces the fast-mode limit, even when it is larger. It
 
 ## DataFusion
 
-The DataFusion adapter has no fast mode. It always returns complete results; use `LIMIT`.
-
-The value of the default limit is in the [configuration reference](/reference/configuration/).
+The DataFusion adapter has no fast mode. A query without a `LIMIT` returns every row.

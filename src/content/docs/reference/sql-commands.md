@@ -1,6 +1,6 @@
 ---
 title: SQL commands
-description: Every IndexTables SQL command with its syntax, grouped by purpose.
+description: The IndexTables SQL commands with their syntax, grouped by purpose.
 sidebar: { order: 1 }
 lid:
   reviewed: 0b30cc4
@@ -18,7 +18,8 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 - `<table>` is a quoted location (`'s3://bucket/path'`, an absolute path or URI) or an unquoted catalog name (`db.table`). A quoted string is never treated as a name.
 - In an unquoted name, write the words `MERGE`, `SPLITS`, `WHERE`, `TARGET`, `SIZE`, `PRECOMMIT` and `FLUSH` in backquotes.
 - `<size>` is a number of bytes, or a number followed by `M` or `G`. It can be quoted.
-- `WHERE` takes a predicate on partition columns. A predicate naming no column is rejected.
+- `WHERE` takes a [condition on partition columns](/guides/maintenance/overview/#conditions-on-partitions), with values of the column's own type and no functions. `BUILD` also takes `LIKE 'abc%'`. `PREWARM` is less strict. A condition naming no column is refused.
+- **`PURGE`, `TRUNCATE` and `DROP INDEXTABLES PARTITIONS` take something away for good.** The first two have a `DRY RUN`.
 - Optional clauses must appear in the order shown.
 - `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning. `PURGE INDEXTABLE` is singular and has no older spelling.
 - A statement that starts like an IndexTables command but does not match its syntax is a parse error. It is never run as something else.
@@ -64,7 +65,15 @@ REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
   AT LOCATION '<target root>/_transaction_log'
 ```
 
-See [maintenance](/guides/maintenance/overview/).
+| Clause | If you leave it out |
+|---|---|
+| `TARGET SIZE` | 5G. At least 1M. A file that has 45% of it is left as it is |
+| `MAX DEST SPLITS` | `merge.maxGroupsPerRun` |
+| `MAX SOURCE SPLITS PER MERGE` | 1,000. At least 2 |
+| `OLDER THAN` | 7 days. Less than 12 hours is refused |
+| `TRANSACTION LOG RETENTION` | `logRetention.duration`, 30 days |
+
+See [maintenance](/guides/maintenance/overview/) and [what a purge returns](/guides/maintenance/purge/#what-a-purge-returns).
 
 ## Companions
 
@@ -109,6 +118,8 @@ SET INDEXTABLES TABLE ROOT '<name>' = '<uri>' AT <table>
 UNSET INDEXTABLES TABLE ROOT '<name>' AT <table>
 DESCRIBE INDEXTABLES TABLE ROOTS AT <table>
 ```
+
+`FROM VERSION` and `FROM SNAPSHOT` are only for a companion that exists, and not for a point after its last sync. Without them a sync starts at the last one. `TARGET INPUT SIZE` is 2G and `WRITER HEAP SIZE` 1G if you leave them out.
 
 Some clauses exclude each other:
 

@@ -18,11 +18,13 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 |---|---|---|
 | Spark reports a syntax error at `indexquery`, the search text, `MERGE SPLITS` or another IndexTables statement, or a table `INDEXTABLES` that cannot be found | The session extension is not loaded | Set `spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions` before the session starts. With other extensions, separate the names with commas |
 | `Failed to find the data source: indextables` | The jar is not on the driver's classpath | Add the [IndexTables jar](/start/install/) with `--jars` or in the cluster's configuration |
-| `IndexTablesNativeLoadException` | The native library does not match the machine, or cannot be unpacked | Check that the jar was built for this operating system and processor. If the temporary directory does not allow executables, set `native.extractionDir` to one that does |
+| `IndexTablesNativeLoadException` | The native library does not match the machine, or cannot be unpacked | Check that the jar holds the library for this operating system and processor. The [release jars](/start/install/) without a platform in their name hold all four; one you built yourself holds one. If the temporary directory does not allow executables, set `native.extractionDir` to one that does |
+| `The native library extraction directory …`, with `belongs to user id`, `others may write to it` or `is not a directory` | The folder into which IndexTables unpacks its library is not safe to use | Remove it, or set `native.extractionDir` to a folder that only you can write to, before the application starts |
 | `NoClassDefFoundError: org/apache/arrow/c/…` | The Arrow C Data jar is missing | Add [both jars](/start/install/#start-spark-with-the-jars) |
 | Another `NoClassDefFoundError`, also under `could not be instantiated` | The jar was built for another Spark or Scala version | Use the [artifact for your Spark version](/reference/compatibility/) |
 | `the L2 disk cache is not configured` | Queries need a local disk cache, or your explicit choice to go without | Set `spark.indextables.cache.disk.path` to a writable local directory, or `spark.indextables.cache.disk.enabled=false`, when the application starts. See [caches](/guides/operations/caches-and-prewarm/) |
-| `requires identifier-bearing session-catalog resolution` | Spark 4.2 needs the IndexTables session catalog for tables used by name | Set `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog` when the session starts. See [tables by name](/guides/catalogs/tables-by-name/) |
+| `every slot (…) is held by another live process`, or `the L2 root … cannot be used: lock failed` | Another application or another user has this cache folder | Give this application its own `cache.disk.path` |
+| `requires identifier-bearing session-catalog resolution`, or a query on a table name asks for `IndexTablesSessionCatalog` | Spark 4.2 needs the IndexTables session catalog for tables used by name | Set `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog` when the session starts. See [tables by name](/guides/catalogs/tables-by-name/) |
 | `is process-scoped`, `cannot change while the JVM runs`, or `… is in effect in this JVM` | The setting is fixed when the process starts | Set it in the application's Spark configuration and restart. The [configuration reference](/reference/configuration/) marks these settings *process-scoped* |
 
 ## Searching
@@ -31,30 +33,35 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 |---|---|---|
 | A search returns nothing, but the word is in the column | The column holds whole values, so only the full value matches | Index the column as [`text`](/guides/tables/field-types/). To get an error instead of an empty result, search with `TEXTSEARCH` |
 | `connect` does not find `connection` | Words are matched as they are; there is no stemming | Search for `connect*` |
+| `word~1` finds only that text | There is no fuzzy search on a word. A warning says so | Search the spellings with `OR`, or a prefix `wor*` |
 | `IndexQueryParseException` | The query breaks the [query syntax](/guides/query/indexquery/) | Escape special characters with `\`, or put the text in double quotes |
 | An IndexQuery error ends in `names no field of the table` | The query names a column the table lacks. Text such as `error:timeout` reads as column `error` | Correct the name. For a literal colon, write `error\:timeout` or use quotes |
 | `Cannot use TEXTSEARCH on field …: this field is not tokenized` | The column holds whole values | Use `FIELDMATCH`, or write the table again with the column as `text` |
 | `The IndexQuery query must be a string literal` | The query is a column or an expression | Write it in quotes, or bind a [string parameter](/start/agents/#pass-search-text-as-a-parameter) |
-| `Spark evaluated an IndexQuery` | The search did not reach the table: it was applied to cached data, to another kind of table, in the `SELECT` list or in a join condition | Put `indexquery` in a `WHERE` directly on the table, before `cache()` |
+| `Spark evaluated an IndexQuery` | The search did not reach the table: it was applied to cached data, to another kind of table, in the `SELECT` list or in a join condition | Put `indexquery` in a `WHERE` directly on the table, before `cache()`. In one `OR` with such a filter as `RLIKE`, write [two queries](/guides/query/indexquery/#where-indexquery-can-be-used) |
+| `references non-existent field 'st.a'`, or `no value is indexed at … itself` | A field of a struct, an element of an array or a key of a map needs its path | `_indexall indexquery 'st.a:fox'`, or `'tags.tags:fox'` for an array `tags` |
+| `cannot target partition column` | A partition column is not in the index | Filter it with `=` or `IN` |
 | `_indexall query would search … fields` | The table has more text columns than an all-columns search may cover | Name the columns, or raise `indexquery.indexall.maxUnqualifiedFields` |
 
 ## Results and speed
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
-| Fewer rows than expected, with a warning about a limit | [Fast mode](/guides/query/read-modes/) limits rows returned to a client | Set `spark.indextables.read.mode` to `exact` |
+| Exactly 250 rows, or a warning about a limit | [Fast mode](/guides/query/read-modes/), the default, limits a query without a `LIMIT` | Set `spark.indextables.read.mode` to `exact` |
 | An aggregate is refused | The index cannot compute it exactly, and the policy for aggregates is `refuse` | Read the reason in the message. Change the query, or set `spark.indextables.acceleration.policy.aggregation` to `warn`. See [aggregates](/guides/query/aggregates/#when-an-aggregate-cannot-be-pushed) |
 | A query is slow | It reads many files, or Spark filters rows the index could have found | [Find out what is slow](/guides/operations/memory-and-tuning/#a-query-is-slow) |
-| New rows do not appear | The DataFrame keeps the version it was loaded with, or the read may use a recent version | Load the table again. If `transaction.cache.ttl.ms` is above zero, wait that long or run `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE` |
-| A companion lacks new rows | It shows its source as of the last sync | [Sync it](/guides/companions/sync/) |
-| `option("versionAsOf", …)` or `timestampAsOf` changes nothing | There is no time travel in Spark | See [known defects](#known-defects) |
+| New rows do not appear, or old rows do | The DataFrame keeps the version it was loaded with; or Spark [cached the rows](/concepts/concurrency/#rows-that-spark-has-cached); or another program [replaced the table or shortened its history](/concepts/concurrency/#when-another-program-replaces-a-table) | Load the table again. Then `unpersist()` or `REFRESH TABLE`. Then `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR '<table>'` |
+| `the base state … does not exist`, again and again | Another application shortened the table's history | Run the same `INVALIDATE` statement in this application |
+| A companion lacks new rows, or still has deleted ones | It shows its source as of the last sync | [Sync it](/guides/companions/sync/). For a Delta source you can [include later changes](/guides/companions/unsynced-rows/) |
+| A companion built with a `WHERE` lacks rows | Other partitions are not kept up to date | Repeat the condition in the query, or sync once with `WHERE ALL` |
+| `VERSION AS OF`, `versionAsOf` or `timestampAsOf` fails | Spark cannot read an older version | [Copy the table](/guides/maintenance/undo/) before a change. The DataFusion adapter can [pin a version](/guides/datafusion/adapter/#a-provider-reads-one-version) |
 
 ## Writing
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
 | `IndexTablesConflictException` | Another job changed the same part of the table | Run the write again. See [concurrent reads and writes](/concepts/concurrency/) |
-| `The commit outcome of version … is unknown` | The answer to the commit was lost | [Check the log](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat an append |
+| `The commit outcome of version … is unknown` | The answer to the commit was lost | **Do not repeat the statement yet**, least of all an overwrite. [Look for the rows first](/concepts/concurrency/#when-the-outcome-is-not-known) |
 | `The provided partitioning … not match` | The first write fixed the partition columns | Leave out `partitionBy`, or name the same columns in the same order |
 | `ErrorIfExists` in the message | The write names no save mode | Add `.mode("append")` or `.mode("overwrite")` |
 | `too many data columns`, or, on Spark 3.5, `Cannot find data for the output column` | The rows do not have the table's columns | Match the columns. To change them, use a full overwrite with `.option("overwriteSchema", "true")` |
@@ -66,7 +73,25 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `replaceWhere` rejects a column | Only partition columns can choose what to replace | Partition by that column, or overwrite the whole table |
 | `the root holds files that are not this table's` | A new table needs an empty directory | Choose another location |
 | `Cannot write to a companion-mode table` | A companion is changed by a sync | Run `BUILD INDEXTABLES COMPANION` again, or use a [dual write](/guides/companions/dual-write/) |
+| `lies outside the range a datetime field holds` | The index holds dates from 1677-09-22 to 2262-04-11 | Correct the value, or store it as a string |
+| `is longer than the 65530 bytes` | A whole-value string, or a string inside a struct, array, map or JSON column, is too long | Index the column as `text`, or shorten the string |
+| `the table's existing splits index the column as text` | 0.5.x wrote the table | [Overwrite it once](/guides/migrate/from-0-5/#tables-that-need-one-overwrite) |
+| A write that ran for more than an hour fails at its end and says that a version `has no version file` | `TRUNCATE INDEXTABLES TIME TRAVEL` ran meanwhile | Run the write again. Nothing of it is in the table |
+| `No space left on device` | The disk for working files is full | Set `indexWriter.tempDirectoryPath` for writes and builds, `merge.tempDirectoryPath` for merges |
 | `Unsupported type for column` | The type cannot be stored: null, interval or user-defined | Cast the column, or drop it |
+
+## Companions
+
+| Message or symptom | Cause | Do this |
+|---|---|---|
+| `the companion must be rebuilt` | A column of the source changed, or 0.5.x left out what this release needs | [Build a new one](/guides/companions/sync/#when-a-rebuild-is-needed) at a new location |
+| A build fails and names a field of a struct in an Iceberg table | The field was renamed, or dropped and added again, and old files still hold it | [Rewrite the files](/guides/companions/iceberg/#fields-inside-a-struct), then build again |
+| An `indexquery` or an aggregate on a field of a struct in a Delta table is refused | The table uses column mapping, and the field has another physical name | [Use an ordinary filter](/guides/companions/delta/#column-mapping) |
+| `Companion tables do not index Variant columns` | | Use the `EXCLUDE COLUMNS` clause that the message names, for a new companion |
+| `differs from the companion's stored value` | The command gives another choice than the first build | Leave the clause out, or build a new companion |
+| `it would add splits uploaded so long ago` | One commit of the sync took longer than about 11 hours | Run the sync again; it goes on where it stopped. Use a smaller `TARGET INPUT SIZE` or more executors |
+| The statement of a dual write says that the companion `ended trailing` | The rows are in the source table, and not yet in the companion | Do not write them again. [Sync](/guides/companions/sync/) |
+| `Cannot find catalog plugin class … org.apache.iceberg.spark.SparkCatalog`, on Spark 4.2 | Iceberg has no runtime for Spark 4.2 yet | [Use Spark 3.5](/guides/companions/dual-write/#what-you-can-do) for statements that name an Iceberg table |
 
 ## Storage
 
@@ -90,18 +115,20 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
+| `failed verification, so the log was kept` | A purge could not confirm the newest checkpoint. The table is complete, but files that old versions name can be gone | [What it means, and what to do](/guides/maintenance/purge/#when-a-purge-can-break-an-old-version) |
+| `a write that may still be running keeps them` | A write runs, or ended without deleting its marker | Purge again after the time in the message. If it says so each time, check the writers' [delete permission](/guides/storage/security/#permissions-on-storage) |
+| A purge does not return | It waits for writes of the same application | Run it in a pause of the writes |
 | `cleanup skipped because storage time could not be established` | The storage service's clock is not known | See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing) |
 | `below the table's orphan floor`, or `below the 24-hour minimum` | The retention is shorter than the safe minimum | Choose a longer retention. Do not turn the check off while anything writes |
-| `Couldn't find …`, or `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND`, from `show()` on a command | A defect in this version | Read the result with `collect()`. See [known defects](#known-defects) |
-| A predicate is refused | `WHERE` in a command takes partition columns only, and must name one | Filter on a partition column |
+| A `WHERE` is refused | It takes partition columns only, with values of the column's own type and no functions | [Name the partitions](/guides/maintenance/overview/#conditions-on-partitions). The error says what to write |
 | A parse error, although every clause is right | The clauses are in another order | Put them in the order of the [SQL reference](/reference/sql-commands/) |
 | A column or table named like a keyword is refused | `merge`, `splits`, `where`, `target`, `size`, `precommit` and `flush` are reserved in these commands | Write the name in backquotes |
 
 ## Settings that seem to do nothing
 
-These pages often shorten a setting's name. Always write it in full: `read.mode` is `spark.indextables.read.mode`. Without the prefix it is ignored, and nothing warns you. Only the [streaming read options](/guides/tables/streaming-source/), `replaceWhere` and `overwriteSchema` have no prefix.
+These pages often shorten a setting's name. Always write it in full: `read.mode` is `spark.indextables.read.mode`. Without the prefix, a read or write option fails and the error names the key to use. A session setting without it causes only a warning. Only the [streaming read options](/guides/tables/streaming-source/), `replaceWhere` and `overwriteSchema` have no prefix.
 
-A misspelled name after the prefix does not fail either. The driver logs one warning: `Configuration key … is unrecognized and is ignored`. Look for it after you change a configuration. A wrong *value*, in contrast, fails the operation and names the accepted values.
+A misspelled name after the prefix does not fail. The driver logs one warning, which names the closest known key. Look for it after you change a configuration. Names under `spark.indextables.storage.` are passed on as you write them, and a misspelled one gives no warning. A wrong *value*, in contrast, fails the operation and names the accepted values.
 
 Write settings such as `indexing.typemap.*` have no effect on a read.
 
@@ -125,30 +152,17 @@ A wrong setting raises `IndexTablesConfigException`, in `io.indextables.spark.co
 
 An error raised in a task, or by one step of a command, arrives inside another, such as `SparkException` or `MergeSplitsException`. Follow `getCause()` to the class above. In Python, the exception's `java_exception` holds the Java one.
 
-## Known defects
+## Known defects and limits
 
-These are faults in the current version. Each has a way around it.
-
-**An old version of a table is not refused.** Spark cannot read an older version. When a table is loaded by path, the options `versionAsOf` and `timestampAsOf` are ignored: the latest rows come back, with no error. Leave these options out. The DataFusion adapter can [pin a version](/guides/datafusion/adapter/#a-provider-reads-one-version).
-
-**`show()` fails on some commands.** So do `select()` and `limit()`. It happens on the cache, prewarm, inspection and profiling commands: those that start with `DESCRIBE`, `SHOW`, `EXPORT`, `PROFILE`, `PREWARM`, `WAIT`, `FLUSH` or `INVALIDATE`, and the profiler switches. Only `DESCRIBE INDEXTABLES MERGE JOBS`, `MERGE SPLITS`, `PURGE`, `CHECKPOINT` and `BUILD INDEXTABLES COMPANION` are not affected. The error is `Couldn't find …` on Spark 3.5 and `INTERNAL_ERROR_ATTRIBUTE_NOT_FOUND` on Spark 4.2. Read the result with `collect()`. The `spark-sql` program prints these results correctly.
-
-**Renamed nested fields can return wrong values.** This concerns a field *inside* a struct column of a companion, not a top-level column.
-
-- **Iceberg.** After such a field is renamed, or dropped and added again, older data files still hold the former field. A companion finds the fields of a struct by name, so it can return the value of another field, with no error.
-- **Delta with column mapping.** The index holds nested fields under their physical names. A filter on a renamed one can miss rows, and an `indexquery` on it can find nothing. A later sync can stop with an error that the column changed type.
-
-If a source has such a field, rewrite its data files under the current schema (for Iceberg, `rewrite_data_files` with `rewrite-all`) and then [rebuild](/guides/companions/sync/#when-a-rebuild-is-needed) the companion. For Delta with column mapping a rewrite does not help: leave the struct out of the index with `EXCLUDE COLUMNS`, or query that field on the source table.
-
-**A table that is deleted and created again at the same location** is not safe while a write or a maintenance command runs on it. See [delete a table and create it again](/concepts/concurrency/#delete-a-table-and-create-it-again).
+What can give wrong, missing or old rows without an error is on the page of [known limits](/reference/known-limits/), with what to do about each.
 
 ## Not supported
 
-These are refused, or have no effect today:
+These are refused today:
 
 - reading an older version of a table from Spark (time travel);
 - `UPDATE`, `DELETE` and `MERGE INTO`. See [change or delete rows](/guides/tables/write/#change-or-delete-rows);
-- a streaming sink. Use `foreachBatch`;
+- a streaming sink. Use [`foreachBatch`](/guides/tables/streaming-source/#write-a-stream-into-a-table);
 - HDFS;
 - ``SELECT … FROM indextables.`/path` ``. Load the path as a DataFrame, or [register the table by name](/guides/catalogs/tables-by-name/);
 - relevance scores, highlighting and stemming.
@@ -161,7 +175,7 @@ Report defects in the [issue tracker](https://github.com/indextables/indextables
 
 Include:
 
-1. The Spark and Scala versions, and the IndexTables commit you built.
+1. The Spark and Scala versions, and the IndexTables release or the commit you built.
 2. The statement or code, and what you expected.
 3. The whole error with every `Caused by`. If you can repeat it, start the application with `spark.indextables.observability.errorBacktraces.enabled=true` first; this adds native frames.
 4. The output of `EXPLAIN` for a query, and of `DESCRIBE INDEXTABLES ENVIRONMENT`. Values of secret settings are replaced before they are printed, but bucket names and paths are not. Read it before you post it.

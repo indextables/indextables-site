@@ -28,7 +28,7 @@ Two results of this:
 - **A container needs room outside the heap.** On YARN and Kubernetes, raise `spark.executor.memoryOverhead` to cover the caches, and `spark.driver.memoryOverhead` if the driver plans queries on tables with very many files.
 - **Tasks share.** More cores for each executor means less memory for each task.
 
-Memory accounting cannot be turned off. When memory is refused, the operation fails with an error instead of putting the executor at risk.
+Memory accounting cannot be turned off. When Spark refuses more memory, an operation goes on with less where it can, for example with more and smaller parts of an index file. Where it cannot, it fails with an error that names the reservation.
 
 ## A task runs out of memory
 
@@ -39,13 +39,15 @@ the memory reservation of category merge was denied: 1073741824 bytes requested,
 ```
 
 1. Give each task more: raise `spark.executor.memory`, or lower `spark.executor.cores`.
-2. If the error comes from a **write** into many partitions, leave `write.fanout.enabled` off, so that a task has one partition open at a time.
-3. If it comes from a **merge**, lower `merge.heapSize` below the amount that could be granted. It is the most one merge may use. A merge estimates its need from its inputs and reserves that before it starts, so a merge of small files takes less.
+2. If the error comes from a **write** into many partitions, leave `write.fanout.enabled` off, so that a task has one partition open at a time. With it on, each open partition takes 16 MiB or more, and a task that needs more than `write.maxOpenPartitionWriters` fails.
+3. If it comes from a **merge**, merge into smaller files with `TARGET SIZE 500M`, or lower `merge.heapSize`. That setting limits the writer's heap, not all the memory of a merge.
 4. If your code holds a **result open without reading it**, read it to the end or close it. An open scan keeps the memory it has.
 5. If it comes from an **aggregate** with very many groups, filter first or group by fewer columns.
 6. If you set `native.memory.executorBudget`, check that the caches fit in it.
 
 `indexWriter.heapSize` and `companion.writerHeapSize` do the same for writes and for companion builds. A larger value needs more memory for each task, not less.
+
+**Very long texts.** A row with a very long value in a `text` column needs many times the length of the text for as long as it is indexed. A write then goes on also when Spark refuses, and uses more memory than Spark counts for it.
 
 ## Local disk
 
@@ -55,7 +57,7 @@ the memory reservation of category merge was denied: 1073741824 bytes requested,
 | Table state | What does not fit in memory; removed when the process ends | `transaction.cache.disk.path`, `transaction.cache.disk.maxSize` |
 | Working files | Index files being built or merged | `indexWriter.tempDirectoryPath`, `merge.tempDirectoryPath` |
 
-Use a fast local disk. Do not use a network drive or a file system in memory. Keep space free for working files: an index file is complete on disk before it is uploaded. Executors on one host share the disk cache directory; `cache.disk.slots` says how many can.
+Use a fast local disk. Do not use a network drive or a file system in memory. If the disk for working files fills up, set `indexWriter.tempDirectoryPath` for writes and companion builds and `merge.tempDirectoryPath` for merges; one does not replace the other. Keep space free for working files: an index file is complete on disk before it is uploaded. Executors on one host share the disk cache directory; `cache.disk.slots` says how many can.
 
 ## A query is slow
 
@@ -73,7 +75,7 @@ For more detail, [trace the query](/guides/operations/profiling/).
 ## Writes are slow, or make many small files
 
 - Each task writes at least one file for each partition it has rows for. Fewer, larger input partitions make fewer files.
-- `write.optimizeWrite.enabled` shuffles rows before the write so that it makes fewer, larger files. The write takes longer, and later reads and merges have less to do.
+- `write.optimizeWrite.enabled` shuffles rows before the write so that it makes fewer, larger files. The write shuffles all rows, and later reads and merges have fewer files to open.
 - `mergeOnWrite.enabled` merges small files in the background after a write.
-- Index as `text` only the columns people search in. Tokenized text takes the most time to build and the most space.
+- Index as `text` only the columns people search in. Tokenized text adds the most to the index.
 - `DESCRIBE INDEXTABLES COMPONENT SIZES` shows which column takes the space.

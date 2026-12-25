@@ -61,7 +61,7 @@ The column must be a top-level column. To search inside a struct, map, array or 
 
 ## Query syntax
 
-Adjacent words without an operator must all match.
+Adjacent words without an operator must all match. **Write `AND`, `OR` and `NOT` in capitals:** `or` in small letters is a word to search for. `AND` comes before `OR`, so `dog OR quick fox` finds the rows with `dog`, and the rows with both `quick` and `fox`. Use a group for the other reading: `(dog OR quick) fox`.
 
 | Syntax | Matches | Example |
 |---|---|---|
@@ -71,7 +71,7 @@ Adjacent words without an operator must all match.
 | `NOT a` or `-a` | Rows without it, including rows where the column is null | `error -healthcheck` |
 | `( … )` | Grouping | `(disk OR quota) AND full` |
 | `"a b"` | The exact phrase | `"connection refused"` |
-| `"a b"~2` | The phrase with up to two words between or out of place | `"connection refused"~2` |
+| `"a b"~2` | The phrase with up to two words between or out of place; the largest number is 255 | `"connection refused"~2` |
 | `'a b'` | Every word, in any order. Inside a single-quoted SQL string, escape the quotes | `'refused connection'` |
 | `"a b"*` | A phrase whose last word is a prefix | `"connection ref"*` |
 | `wor*`, `w?rd` | Wildcards on whole terms: `*` any run of characters, `?` one character | `time*` |
@@ -86,6 +86,16 @@ Adjacent words without an operator must all match.
 
 A query may name any indexed column, not only the one before `indexquery`. Words without a field name search that one.
 
+### Escape a character
+
+Put a backslash before a character to search for the character itself: `a\*b` finds `a*b`, and not `axb`. Spark SQL has escapes of its own, so write every backslash of the query twice there: `path indexquery 'DOMAIN\\\\user'` searches for `DOMAIN\user`.
+
+Three places read a backslash in their own way:
+
+- **A list without quotes.** `IN [a\*b]` keeps the backslash. A list has no wildcards, so write `IN [a*b]`.
+- **A regular expression.** Only `\/` is an escape there; every other backslash belongs to the expression.
+- **The bounds of a range** are read as written.
+
 ### Nested columns
 
 Start the path with the column's own name, even when that column is the one being searched:
@@ -95,6 +105,8 @@ SELECT * FROM events WHERE payload indexquery 'payload.user.city:Lisbon';
 ```
 
 A top-level array is addressed by its name twice, so a value in the array column `tags` is `tags.tags:urgent`. Text inside a struct, map, array or JSON column is matched as a whole value, not word by word, so put a value with a space in double quotes: `payload.user.city:"New York"`.
+
+A search without a path, such as `payload indexquery 'Lisbon'` on an array, struct, map or JSON column, is refused. Name the path.
 
 ### Dates and times
 
@@ -122,8 +134,11 @@ Parsing is strict. A query the grammar rejects is an error, never a partial or e
 
 ### Things that surprise people
 
-- **Text is matched as the column was indexed.** On a column tokenized with `default`, `Timeout` and `timeout` match the same rows. On a whole-value string column the query must equal the whole value.
+- **Text is matched as the column was indexed.** On a column tokenized with `default`, `Timeout` and `timeout` match the same rows. On a whole-value string column the query must equal the whole value. If such a search finds nothing, a warning names the column and the setting that makes its words searchable.
 - **No stemming.** `connect` does not match `connection`. Use `connect*`.
+- **No fuzzy search on a word.** `word~1` is searched as text, and a warning says so. Search the spellings with `OR`.
+- **Very long words are not indexed.** See [the limit](/guides/tables/field-types/#very-long-words).
+- **A regular expression can be too large.** Patterns such as `.*\w+.*` are refused. Use plain ranges such as `[a-z]`.
 - **Wildcards and regular expressions match whole terms**, not substrings of a term. `*out` matches the term `timeout`; `/out/` does not.
 - **Values in `IN [ … ]` and regular expressions are used verbatim**, without lowercasing.
 - **Field names are case-sensitive.**
@@ -135,7 +150,7 @@ Parsing is strict. A query the grammar rejects is an error, never a partial or e
 SELECT * FROM events WHERE indexqueryall('timeout');
 ```
 
-This searches every text column, including whole-value string columns. Numeric columns, partition columns and values inside JSON columns are not included. On a table with many text columns Spark refuses an all-columns search above a limit set by `indexquery.indexall.maxUnqualifiedFields`; name the columns instead, or raise the limit.
+This searches every text column, including whole-value string columns. Partition columns and values inside JSON columns are not included. Neither are numeric columns, with one exception: in a standalone table a `DECIMAL` column is indexed as text, so a search for `5` also finds the rows whose decimal is 5. In a companion it does not. On a table with many text columns Spark refuses an all-columns search above a limit set by `indexquery.indexall.maxUnqualifiedFields`; name the columns instead, or raise the limit.
 
 Over a join, apply an all-columns search in a subquery on one table. The engine cannot tell which side it belongs to, so it is refused while the query is planned:
 
@@ -150,8 +165,27 @@ JOIN services s ON e.service = s.name;
 
 - **Apply it before caching.** It cannot run over a DataFrame that is already cached.
 - **`AND` works with any other predicate.** Spark or DataFusion evaluates what the index cannot answer.
-- **Under `OR` or `NOT`, the other predicates must be ones the index [answers exactly](/guides/query/filters/#what-happens-to-each-filter).** `message indexquery 'timeout' OR status = 404` works. `message indexquery 'timeout' OR upper(service) = 'DB'` fails, because neither side could evaluate the whole condition. Split such a query into two and combine them with `UNION`.
+- **Under `OR` or `NOT`, the other predicates must be ones the index [answers exactly](/guides/query/filters/#what-happens-to-each-filter).** `message indexquery 'timeout' OR status = 404` works. `message indexquery 'timeout' OR upper(service) = 'DB'` fails, because neither side could evaluate the whole condition. Split such a query into two that share no row, and combine them with `UNION ALL`:
+
+  ```sql
+  SELECT id, message FROM events WHERE message indexquery 'timeout'
+  UNION ALL
+  SELECT id, message FROM events WHERE upper(service) = 'DB' AND NOT message indexquery 'timeout';
+  ```
+
+  A plain `UNION` is not the same: it also merges different rows that show the same values.
 - **It cannot be a projected column** or a condition that the engine evaluates itself, such as one in the `ON` clause of an outer join. Those fail with an error saying IndexQuery must be pushed to an IndexTables scan; they never silently match everything.
+
+## In a join
+
+A search applies to the column it names, and only to that one. It is not carried over to the column of the other table, although the join makes the two equal:
+
+```sql
+SELECT a.id FROM a JOIN b ON a.title = b.title
+WHERE a.title indexquery 'fox' AND b.title indexquery 'fox';
+```
+
+The second search does not change the result. It lets the index narrow the second table too. In Spark this needs the session extension; in DataFusion, call `register_index_query_functions` last. Otherwise the search can be copied to the other column, and rows can be missing.
 
 ## Errors come early
 

@@ -16,10 +16,14 @@ A Variant column holds a self-describing value per row: an object, an array or a
 ## Write and search
 
 ```python
+root = "/data/variant-demo"   # a new folder that you can write to
+
 df = spark.sql("""
   SELECT 1 AS id, parse_json('{"user": {"city": "Lisbon"}, "tags": ["a", "b"]}') AS payload
 """)
 df.write.format("indextables").mode("append").save(root)
+
+spark.read.format("indextables").load(root).createOrReplaceTempView("t")
 ```
 
 ```sql
@@ -46,5 +50,5 @@ For word searches on string leaves, set `spark.indextables.indexing.typemap.<col
 - **Top-level columns only.** A Variant nested inside a struct, array or map is refused at write.
 - **Spark 4.2 only.** Spark 3.5 fails reads and writes of such a table, naming the column.
 - **Search, not SQL extraction.** `variant_get` and related functions are evaluated by Spark, not pushed to the index. Aggregates, sorting and grouping on a Variant path are not pushed either.
-- **Not in companions.** A companion build fails on a Variant column unless you exclude it with `EXCLUDE COLUMNS`. An excluded column is still readable from the source.
+- **Not in companions.** A companion build fails on a Variant column unless you exclude it with `EXCLUDE COLUMNS`. In the default, shredded form that Spark 4.2 writes, such a column cannot be read through the companion either. Read it from the source table.
 - **Some leaves are not indexed**: binary values, and `NaN` or infinite floats. They are still stored and read back.

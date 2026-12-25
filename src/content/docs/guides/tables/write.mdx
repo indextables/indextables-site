@@ -71,7 +71,7 @@ The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, t
 
 # Replace the partitions matching a predicate; every row of df must satisfy it
 (df.write.format("indextables")
-  .option("replaceWhere", "day = '2026-11-01'")
+  .option("replaceWhere", "day = DATE '2026-11-01'")
   .mode("overwrite").save(root))
 ```
 </TabItem>
@@ -85,7 +85,7 @@ df.write.format("indextables")
 
 // Replace the partitions matching a predicate; every row of df must satisfy it
 df.write.format("indextables")
-  .option("replaceWhere", "day = '2026-11-01'")
+  .option("replaceWhere", "day = DATE '2026-11-01'")
   .mode("overwrite").save(root)
 ```
 </TabItem>
@@ -103,7 +103,7 @@ SELECT ts, service, message FROM staging.events WHERE day = '2026-11-01';
 </TabItem>
 </Tabs>
 
-An overwrite is one commit that removes the replaced splits from the table and adds the new ones. The old files stay on storage until [PURGE](/guides/maintenance/purge/) removes them.
+An overwrite is one commit that removes the replaced splits from the table and adds the new ones. The old files stay on storage until [PURGE](/guides/maintenance/purge/) removes them. No command takes an overwrite back: [copy the table first](/guides/maintenance/undo/) if you may need the old rows. **If an error says that the outcome is unknown, [look before you repeat it](/concepts/concurrency/#when-the-outcome-is-not-known).**
 
 Rules that differ from other formats:
 
@@ -119,7 +119,7 @@ Rules that differ from other formats:
 
 ```python
 root = "s3://my-bucket/events"
-day = "day = '2026-11-01'"
+day = "day = DATE '2026-11-01'"
 
 kept = (spark.read.format("indextables").load(root)
   .where(day).where("NOT (user_id <=> 'u-48213')"))
@@ -135,7 +135,7 @@ kept = (spark.read.format("indextables").load(root)
 
 - **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands. Spark cannot query an older version.
 - **Concurrent writes are checked for conflicts.** Compatible appends can retry at a later version. If concurrent writes establish different indexing signatures for the same column, the conflicting write fails and names the column and both signatures. See [which operations conflict](/concepts/concurrency/#which-operations-conflict).
-- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). If the outcome of an append is uncertain, [check the log](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat it.
+- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). If the outcome of a write is uncertain, [look for its rows](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat it.
 
 Because commits rely on put-if-absent, the storage must support it. S3 and most S3-compatible stores do; see [S3](/guides/storage/s3/).
 
@@ -153,11 +153,17 @@ Their settings are under `mergeOnWrite.*`, `purgeOnWrite.*` and `checkpoint.*` i
 
 ## Ingesting Parquet files
 
-Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Loading Parquet files without a shuffle is planned. The `write.zeroShuffle.*` settings belong to it, and a write that sets one is refused today.
+Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Loading Parquet files without a shuffle is planned. The `write.zeroShuffle.*` settings belong to it, and a write that sets one is refused.
+
+## Options of other formats, and names without the prefix
+
+- **Give every setting with its `spark.indextables.` prefix.** A read or write option without it fails, and the error names the key to use. Only `replaceWhere`, `overwriteSchema`, `path` and the [streaming read options](/guides/tables/streaming-source/) have none.
+- **A write option of Delta or Iceberg that promises something a write here does not do**, such as `txnAppId`, `isolation-level` or `delta.appendOnly`, does not stop the write. One warning names it.
+- **A read option that would choose other rows or columns**, such as `readChangeFeed`, `modifiedAfter` or `versionAsOf`, fails the read.
 
 ## Limits
 
 - Ordinary writes to companions are refused. To write a Delta or Iceberg table and its companion together, use a [dual write](/guides/companions/dual-write/).
-- Writes to Azure and GCS are not available yet. Reads are.
-- There is no Structured Streaming sink. Write micro-batches with `foreachBatch`.
+- Writes to Azure and GCS are refused in this release. Reads work.
+- There is no Structured Streaming sink. Write micro-batches with [`foreachBatch`](/guides/tables/streaming-source/#write-a-stream-into-a-table), and mind that Spark can repeat one.
 - The DataFusion adapter does not write.

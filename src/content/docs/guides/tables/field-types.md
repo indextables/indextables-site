@@ -29,7 +29,17 @@ For each string column, decide whether people will search **inside** it or match
   .save(root))
 ```
 
-In Spark SQL, set the option on the session before the statement that writes the first rows. `OPTIONS` and `TBLPROPERTIES` do not accept it.
+In Spark SQL, an empty table can say it in the `CREATE TABLE`. The table remembers it, and the first write uses it:
+
+```sql
+CREATE TABLE logs.notes (id BIGINT, body STRING) USING indextables
+OPTIONS ('spark.indextables.indexing.typemap.body' = 'text')
+LOCATION 's3://my-bucket/notes';
+
+INSERT INTO logs.notes VALUES (1, 'the quick fox');
+```
+
+For `CREATE TABLE … AS SELECT`, set the option on the session instead, before the statement:
 
 ```sql
 SET spark.indextables.indexing.typemap.message = text;
@@ -41,7 +51,7 @@ AS SELECT * FROM staging.events;
 RESET spark.indextables.indexing.typemap.message;
 ```
 
-If you create an empty table first, the setting must be on for the first `INSERT`, not only for the `CREATE`. It applies to every later write in the session, and a write fails if its data has no column of that name, so reset it afterwards.
+A session setting applies to every later write in the session, and a write fails if its data has no column of that name, so reset it afterwards.
 
 ## Column types
 
@@ -57,14 +67,16 @@ The field model maps source types to index fields.
 | Binary | Bytes |
 | Struct, array, map | JSON, searchable [by path](/guides/query/indexquery/#nested-columns) such as `metadata.city`. Strings inside are matched whole |
 | Variant (Spark 4.2) | JSON for search, plus the original value for exact read-back. See [Variant](/guides/tables/variant/) |
-| Decimal | The decimal text. Equality uses the index; ranges and aggregates do not |
+| Decimal | The decimal text. Equality uses the index; ranges and aggregates do not, except on partition columns |
 
 Null, interval and user-defined types are rejected with an error naming the column.
 
 Some values fail the write, with an error naming the column:
 
 - a whole-value string longer than 65,530 bytes. Index long text in `text` mode instead;
-- a date or timestamp outside the years 1677 to 2262, the range the index can hold;
+- a string longer than 65,530 bytes inside an array, struct, map or `json` column. Shorten it, or write it to a `text` column of its own;
+- a date before 1677-09-22 or after 2262-04-11, or a time outside 1677-09-21 00:12:43.145225 to 2262-04-11 23:47:16.854775 UTC, the range the index can hold;
+- a binary value, a timestamp without time zone or a Variant inside an array, struct or map; and map keys other than strings, integers and Booleans;
 - in `json` mode, text that is not a JSON object; in `ip` mode, text that is not an IP address.
 
 Partition columns are not indexed as fields. Their values are recorded in the transaction log and used to skip whole files. See [partitioning](/guides/tables/partitioning/).
@@ -94,20 +106,26 @@ A tokenizer breaks text into the words the index stores. The same tokenizer anal
 
 No tokenizer stems words: `connect` does not match `connection`. Use a wildcard (`connect*`) for that.
 
-Very long tokens are dropped from the index, not truncated, so a search for one finds nothing. The value itself is still stored. The limit is set per column with `indexing.tokenlength.<column>` or for the table with `indexing.text.maxTokenLength`.
+### Very long words
+
+The index leaves out words of 255 bytes or more. A search for such a word finds nothing. The value itself is stored whole, and `=` on the column still finds the row.
+
+You can set another limit, from 1 to 65,530 bytes, at the first write: for one column with `spark.indextables.indexing.tokenLength.<column>`, or for all with `spark.indextables.indexing.text.maxTokenLength`. A table keeps one limit for each column, and a later write that asks for another one is refused. To change it, write the rows to a new table; an overwrite keeps the limit.
+
+**Never edit the recorded limit** in the table's metadata (`indextables.indexing.tokenLength.<column>`). `column = 'value'` could then miss rows.
 
 ## Field options
 
 | Option | Effect |
 |---|---|
-| `indexing.fastfields` / `indexing.nonfastfields` | Which columns have fast data, used for range filters, sorting and aggregates |
-| `indexing.storeonlyfields` | Columns kept for retrieval but not searchable |
-| `indexing.indexonlyfields` | Columns kept out of the stored rows. You can filter and group by them, but a query that returns one fails. **Never list a `text` column here** |
+| `indexing.nonfastfields` | Columns without fast data. Every other column has it, for range filters, sorting and aggregates |
+| `indexing.fastfields` | Columns to keep as fast data, also a field of a struct. A column that is not in the list stays fast |
+| `indexing.storeonlyfields` | Columns kept for retrieval but not searchable by word. `=` still works |
 | `indexing.indexrecordoption.<column>` | What the index records per term: `basic`, `freq` or `position`. Phrase search needs `position` |
 
-`indexing.indexonlyfields` saves space at a price. The table no longer holds the original text of a `text` column listed there, only its words, so the text cannot be read back. IndexTables accepts the setting without a warning. A column that is neither stored nor fast is rejected.
+`indexing.indexonlyfields`, which 0.5.x jobs used to save space, has no effect: the values are kept, and the write logs a warning. `stored=false` is refused, because the values could not be read back. To avoid a second copy of the data, use a [companion](/guides/companions/overview/).
 
-`indexing.fastfields` also takes a path inside a struct or a JSON column, such as `user.age`. If a column has the name of an option or a mode, write `indexing.field.<column>.<option>`: for a column named `ip`, set `indexing.field.ip.mode`.
+If a column has the name of an option or a mode, write `indexing.field.<column>.<option>`: for a column named `ip`, set `indexing.field.ip.mode`.
 
 Defaults for all of these are in the [configuration reference](/reference/configuration/).
 
@@ -117,4 +135,4 @@ If two concurrent writes establish incompatible indexing settings for the same c
 
 The whole configuration is checked before any row is written. Every problem is reported in one error, including options that name a column that does not exist or a partition column.
 
-Column names that begin with `__ixt_`, a column named `_indexall`, and names that differ only in letter case are refused.
+Column names that are empty or begin with `-` or `__ixt_`, a column named `_indexall`, and names that differ only in letter case are refused.

@@ -10,7 +10,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-This page is for a program that writes or runs IndexTables code for someone, and for the person who sets one up. It stands alone: the recipes below are complete.
+This page is for a program that writes or runs IndexTables code for someone, and for the person who sets one up. It stands alone: the recipes below are complete, once Spark has the [two jars](/start/install/).
 
 ## Where to read
 
@@ -20,26 +20,30 @@ This page is for a program that writes or runs IndexTables code for someone, and
 | Any page with `.md` in place of the last `/` | One page as Markdown |
 | [`/llms-full.txt`](/llms-full.txt) | The whole documentation in one file |
 
-Each page's front matter gives its `status` and the version it `applies_to`. Do not rely on a page whose status is `planned` or `deferred`. Pages under `/0.5/` and `/blog/` describe an older version; its class names and settings are different.
+Each page's front matter gives its `status` and the version it `applies_to`. Do not rely on a page whose status is `planned` or `deferred`. Read [known limits](/reference/known-limits/) before you rely on a result. Pages under `/0.5/` and `/blog/` describe an older version; its class names and settings are different.
 
 ## Set up a session
 
-Both settings must be there when the session starts. Without the first, the SQL does not parse. Without the second, queries are refused.
+These settings must be there when the application starts. Without the first, the SQL does not parse. The second names a disk cache; without one, queries are refused, unless the executor has a writable `/local_disk0` or you set `spark.indextables.cache.disk.enabled=false`. The third returns every row instead of at most 250.
 
 ```python
 from pyspark.sql import SparkSession
 
 spark = (SparkSession.builder
   .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
+  .config("spark.jars", "indextables-spark-4.2_2.13-0.1.0-alpha.1.jar,arrow-c-data-19.0.0.jar")
   .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
+  .config("spark.indextables.read.mode", "exact")
   .getOrCreate())
 ```
 
-There is no Maven or PyPI package to install: the IndexTables jar is [built from source](/start/install/) today. Start Spark with `--jars` and two files, the IndexTables jar and `arrow-c-data` 12.0.1 for Spark 3.5 or 19.0.0 for Spark 4.2.
+If a session is already running, as in most notebooks, `getOrCreate()` cannot add the jars or the extension: set them in the cluster's configuration and restart.
+
+[Install](/start/install/) has the commands that download and check the two files. For Spark 3.5 they are `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar` and `arrow-c-data-12.0.1.jar`. There is no Maven or PyPI package.
 
 On Spark 4.2, tables used **by name** need one more setting: `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`. If the session uses [Delta's or Iceberg's catalog](/guides/catalogs/delta-and-iceberg/) there, keep that one.
 
-Pages often shorten a setting's name. In code, write it in full: `read.mode` is `spark.indextables.read.mode`. Without the prefix it is ignored, and nothing warns you.
+Pages often shorten a setting's name. In code, write it in full: `read.mode` is `spark.indextables.read.mode`. Without the prefix, a read or write option fails, and a session setting is only warned about.
 
 ## Recipes
 
@@ -106,8 +110,7 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 
 ## Check that it worked
 
-- Commands return a `status` column: `success`, `no_action`, `dry_run` and so on. Test it, not the message.
-- Read the result of a command with `collect()`, not `show()`, which [fails on some commands](/guides/operations/troubleshooting/#known-defects).
+- Commands return a `status`: `success`, `no_action`, `dry_run` and so on. `MERGE SPLITS` and `PURGE` return it as `metrics.status`. For a purge, [read `metrics.message` too](/guides/maintenance/purge/#what-a-purge-returns): `success` can also mean that nothing was deleted, or that the log had to be kept.
 - `EXPLAIN` shows what the index answers, under `pushed` in the IndexTables scan. A `Filter` above the scan is work Spark does itself.
 - After a change of settings, look in the driver's log for a warning about an unrecognized key. A misspelled key does not fail.
 - `DESCRIBE INDEXTABLES ENVIRONMENT` lists versions and the settings in effect.
@@ -116,14 +119,17 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 
 | Mistake | What happens | Instead |
 |---|---|---|
-| Searching a column that was not written as `text` | No rows and no error | Write it as `text`; use `TEXTSEARCH` to get an error when it is not |
-| Treating `collect()` as complete | Fast mode may stop at a limit, with a warning in the driver's log only | Use exact mode |
+| Searching a column that was not written as `text` | It finds only rows whose whole value is the word. A warning in the log names the setting | Write it as `text`; use `TEXTSEARCH` to get an error when it is not |
+| Treating `collect()` as complete | Fast mode, the default, stops at 250 rows, with a warning in the driver's log only | Use exact mode |
+| `count(DISTINCT x)`, `sum(a * 2)` | Refused, because the index cannot compute it | Set `spark.indextables.acceleration.policy.aggregation` to `fallback` |
+| Reading a companion right after its source changed | It shows the last sync | Run its `BUILD` command first |
+| `WHERE month < '5'` in a command, on a text partition | It also takes 10, 11 and 12 | [Name the partitions](/guides/maintenance/overview/#conditions-on-partitions) |
 | `df.cache()` and then `indexquery` | An error | Search first, then cache |
 | `indexquery` in `SELECT` or `CASE`, or on a Delta table | An error | Put it in `WHERE`, on an IndexTables table |
 | `spark.conf.set` for a cache setting | It is refused; the process has already started | Set it when the application starts |
-| Setting `indexing.typemap.*` on a read | It does nothing | Set it on the first write |
+| Setting `indexing.typemap.*` on a read | It does nothing | Set it on the first write, or in the `OPTIONS` of a `CREATE TABLE` without `AS SELECT` |
 | Overwriting a table without its `indexing.typemap.*` settings | The columns become whole values, and word searches find nothing | Give the settings with every full overwrite; appends can leave them out |
-| Asking Spark for an older version of a table | It cannot, and [may not say so](/guides/operations/troubleshooting/#known-defects) | Tell the person that Spark reads the latest version only |
+| Asking Spark for an older version of a table | Refused | Tell the person that Spark reads the latest version only |
 | `MERGE INTO`, `UPDATE`, `DELETE` on a standalone table | An error | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows). For a Delta or Iceberg table with a companion, see [dual writes](/guides/companions/dual-write/#change-or-delete-rows) |
 | Quoting a table name in a command: `MERGE SPLITS 'logs.events'` | An error: a quoted string is a location | `MERGE SPLITS logs.events` |
 | `PURGE INDEXTABLES` | A parse error | `PURGE INDEXTABLE`, singular |
@@ -132,13 +138,15 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 
 ## Never do this without asking the person
 
-- **Run `PURGE`, `TRUNCATE INDEXTABLES TIME TRAVEL` or `DROP INDEXTABLES PARTITIONS`** on a table you did not create. Run it with `DRY RUN` where there is one, and show the result.
+- **Run `PURGE`, `TRUNCATE INDEXTABLES TIME TRAVEL` or `DROP INDEXTABLES PARTITIONS`** on a table you did not create. Run it with `DRY RUN` where there is one, and show the result. `DROP` has none: show what its condition selects.
+- **Run `DROP DATABASE`.** It deletes the database's folder with [every index in it](/guides/catalogs/tables-by-name/#drop-a-table-or-a-database).
 - **Lower a retention, or set `purge.retentionCheckEnabled` to `false`.** Files that a running query or write needs can be deleted.
-- **Repeat an append after an error that says the outcome is unknown.** Rows can be added twice. [Check first](/concepts/concurrency/#when-the-outcome-is-not-known).
+- **Repeat a write after an error that says the outcome is unknown.** An append can add rows twice, and an overwrite can delete rows of others. [Look first](/concepts/concurrency/#when-the-outcome-is-not-known).
 - **Overwrite a table with rows read from the same table.** There are [rules that keep it from losing rows](/concepts/concurrency/#read-a-table-and-overwrite-it).
+- **Delete a table's folder and create the table again** while anything uses it. Overwrite the table instead.
 - **Delete or edit files under `_transaction_log/`**, or index files.
-- **Put credentials in code, in a table property or in a location.**
-- **Quote a speed-up or a default from memory.** This site publishes no speed figures; defaults are in the [configuration reference](/reference/configuration/).
+- **Put credentials in code, in SQL, in a table property or in a location, or set them with `spark.conf.set`.** Spark then [writes them into its event log](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log).
+- **Quote a speed-up or a default from memory.** This site publishes no speed figures for the current version; defaults are in the [configuration reference](/reference/configuration/).
 
 ## When something fails
 

@@ -18,7 +18,7 @@ A query skips work at three levels, from coarsest to finest:
 | Data skipping | Individual files that cannot match | Per-file min/max bounds for supported top-level columns |
 | Index lookup | Rows that do not match, inside the remaining files | The index |
 
-The first two happen while planning, without opening any index file.
+The first two need no index file: the transaction log has the values. For a very large table, Spark tasks do this work instead of the driver. A query whose filter keeps few of the files then starts tasks for those files only; one with a `LIMIT` still starts tasks for the whole table.
 
 ## Declare partitions when you write
 
@@ -57,8 +57,8 @@ This means:
 
 ## Data skipping
 
-A file's table-log entry can carry minimum and maximum values for supported top-level columns. When a file carries those bounds, a filter such as `ts >= '2026-11-01'` skips files whose maximum is earlier. Skipping works best when files hold narrow ranges, which appending in time order gives you naturally.
+A file's table-log entry can carry minimum and maximum values for supported top-level columns. When a file carries those bounds, a filter such as `ts >= TIMESTAMP '2026-11-01 00:00:00'` skips files whose maximum is earlier. Skipping works best when files hold narrow ranges, which appending in time order gives you naturally.
 
 ## In DataFusion
 
-The adapter prunes the same way: partition and file statistics are applied before DataFusion partitions are planned.
+The adapter prunes the same way. It does so while planning, or, in [unit listing mode](/guides/datafusion/adapter/#listing-modes), in each partition while the query runs.

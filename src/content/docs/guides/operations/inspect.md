@@ -22,7 +22,7 @@ DESCRIBE INDEXTABLES TRANSACTION LOG logs.events INCLUDE ALL;
 DESCRIBE INDEXTABLES STATE logs.events;
 
 -- What takes the space inside the index, by component and field
-DESCRIBE INDEXTABLES COMPONENT SIZES logs.events WHERE day = '2026-11-01';
+DESCRIBE INDEXTABLES COMPONENT SIZES logs.events WHERE day = DATE '2026-11-01';
 ```
 
 These are the columns people act on:
@@ -54,9 +54,7 @@ The driver confirms that each executor answered. An executor that did not answer
 
 ## Reading results from a program
 
-Read these results with `collect()`. In this version `show()` [fails on some commands](/guides/operations/troubleshooting/#known-defects).
-
-Most commands return a `status` with fixed lower-case values such as `ok`, `success`, `no_action`, `dry_run` and `unreachable`, and put any explanation in a separate `message`. `MERGE SPLITS` and `PURGE` return theirs inside the `metrics` column, as `metrics.status`. Credentials in the output are shown as `***REDACTED***`. Automation should test `status`, not parse `message`.
+Most commands return a `status` with fixed lower-case values such as `ok`, `success`, `no_action`, `dry_run` and `unreachable`, and put any explanation in a separate `message`. `MERGE SPLITS` and `PURGE` return theirs inside the `metrics` column, as `metrics.status`. Credentials in the output are shown as `***REDACTED***`. Automation should test `status`. For `PURGE` it should [read the message too](/guides/maintenance/purge/#what-a-purge-returns).
 
 ## Copies of a companion's source
 

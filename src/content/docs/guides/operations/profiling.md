@@ -46,9 +46,9 @@ DESCRIBE INDEXTABLES PROFILE FOR QUERY 12 BY EXECUTOR;
 EXPORT INDEXTABLES TRACE FOR QUERY 12 TO 's3://my-bucket/traces/q12.json';
 ```
 
-`SHOW INDEXTABLES TRACES` lists what is kept, newest first. A query ID is Spark's SQL execution ID, as in the SQL tab of the Spark UI: write the number (`12`) or the quoted form the list shows (`'sql:12'`, or `'job:<uuid>'` for a background job). A profile shows where the query's time went, by category, and its requests to storage; `BY EXECUTOR` splits it by executor. Read it [with `collect()`](/guides/operations/troubleshooting/#known-defects). Without `TO`, `EXPORT` writes under `observability.output.root` and returns the path. The driver keeps a limited number of traces for a limited time; the limits are the `observability.store.*` settings. You can see your own traces only.
+`SHOW INDEXTABLES TRACES` lists what is kept, newest first. A query ID is Spark's SQL execution ID, as in the SQL tab of the Spark UI: write the number (`12`) or the quoted form the list shows (`'sql:12'`, or `'job:<uuid>'` for a background job). A profile shows where the query's time went, by category, and its requests to storage; `BY EXECUTOR` splits it by executor. Without `TO`, `EXPORT` writes under `observability.output.root` and returns the path. The driver keeps a limited number of traces for a limited time; the limits are the `observability.store.*` settings. You can see your own traces only.
 
-A trace covers the driver and every executor in one file, in Chrome Trace Event format, which opens in Perfetto and similar viewers.
+A trace covers the driver and the executors that took part in the query, in one file, in Chrome Trace Event format, which opens in Perfetto and similar viewers.
 
 Query text and literal values are left out of traces unless the session sets `observability.collect.literals`.
 
@@ -65,7 +65,7 @@ Query text and literal values are left out of traces unless the session sets `ob
 | `store_full` | The driver had no room for another trace | Raise the `observability.store.*` limits, or trace fewer queries |
 | `evicted`, `unknown` | The trace is no longer kept, or is not yours | Run the query again |
 
-A row marked `partial` belongs to an operation that lost detail because a buffer was full. Its totals can still be complete. With the alternative transport, raise `observability.transport.flushTasks.executorBufferSize`.
+A row marked `partial` belongs to an operation that lost detail because a buffer was full. Its totals can still be complete. An executor that was lost before it handed over its records is reported as `lost`. With the alternative transport, raise `observability.transport.flushTasks.executorBufferSize`.
 
 ## CPU profiles
 
@@ -88,7 +88,7 @@ On a Spark Connect server or a managed platform that does not let you set `spark
 spark.indextables.observability.transport.flushTasks.enabled=true
 ```
 
-It collects the same traces with short extra Spark jobs after a query ends. They appear in the Spark UI. Each executor holds a query's records in memory until then, up to `observability.transport.flushTasks.executorBufferSize`; a busy query that exceeds it loses detail. Setting either key in a session has no effect.
+It collects the same traces with short extra Spark jobs after a query ends. They appear in the Spark UI. Each executor holds the records in memory until then. All collected queries of one executor share `observability.transport.flushTasks.executorBufferSize`, 64 MiB unless you set it; when it is full, detail is lost. The records must also fit into `spark.driver.maxResultSize`: if that is very small, no records arrive, and a warning names the settings to raise. Setting either key in a session has no effect.
 
 The plugin is preferred where it can be loaded, and is used when both are set. See [Spark Connect](/guides/operations/spark-connect/).
 
