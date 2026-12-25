@@ -51,7 +51,7 @@ For each split the log records its partition values, row count, size, and where 
 
 ## Snapshots
 
-A **snapshot** is the set of live splits at one version. A query takes one snapshot and uses it throughout, so it sees a consistent table even while writes land. Earlier versions stay in the log until they are truncated or purged. Spark reads the latest version, or a [recent one](/concepts/concurrency/#what-a-reader-sees) if you allow it; the DataFusion adapter can open an earlier one.
+A **snapshot** is the set of live splits at one version. A query takes one snapshot and uses it throughout, so it sees a consistent table even while writes land. Earlier versions stay in the log until they are truncated or purged. Spark reads the [latest version](/concepts/concurrency/#what-a-reader-sees) and cannot open an older one; the DataFusion adapter can open an earlier one.
 
 ## Checkpoints
 
@@ -64,9 +64,11 @@ Checkpoints are written automatically. They also allow old version files to be d
 | Action | Removes from the table | Deletes from storage |
 |---|---|---|
 | Overwrite, merge, drop partitions | Yes, in a commit | No |
-| `PURGE INDEXTABLE` | — | Unreferenced files and old log versions, each past its retention |
-| `TRUNCATE INDEXTABLES TIME TRAVEL` | — | Old log versions |
+| `PURGE INDEXTABLE` | — | Files the table no longer needs and old log versions, each past its retention |
+| `TRUNCATE INDEXTABLES TIME TRAVEL` | — | Old log versions, but not those replaced within the last hour |
+| `DROP TABLE` | Only the name goes; the table stays | No |
+| `DROP DATABASE` | — | **The whole folder of the database**, with every index in it. See [drop a table or a database](/guides/catalogs/tables-by-name/#drop-a-table-or-a-database) |
 
 ## Compatibility
 
-The on-disk format is that of IndexTables 0.5.5. Tables written by 0.5.5 can be read and extended, and the reverse holds within documented limits. See [Migrate from 0.5.x](/guides/migrate/from-0-5/).
+The on-disk format is that of IndexTables 0.5.5. Most tables written by 0.5.0 to 0.5.5 can be read and extended, and the reverse holds within documented limits. Companions of Iceberg tables must be built again. See [Migrate from 0.5.x](/guides/migrate/from-0-5/).

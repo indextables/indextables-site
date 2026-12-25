@@ -17,14 +17,14 @@ Tables are made of immutable files, so writing and deleting leave things behind:
 |---|---|---|
 | [`MERGE SPLITS`](/guides/maintenance/merge-splits/) | Combine small index files into larger ones | After loads, or daily |
 | [`PURGE INDEXTABLE`](/guides/maintenance/purge/) | Delete files no longer referenced, past a retention period | Daily |
-| [`TRUNCATE INDEXTABLES TIME TRAVEL`](/guides/maintenance/purge/#truncate-time-travel) | Discard old versions of the log | When history is not needed |
-| `DROP INDEXTABLES PARTITIONS` | Remove whole partitions | To expire old data |
+| [`TRUNCATE INDEXTABLES TIME TRAVEL`](/guides/maintenance/purge/#truncate-time-travel) | Discard old versions of the log, but for the last hour | When history is not needed |
+| [`DROP INDEXTABLES PARTITIONS`](#drop-partitions) | Remove whole partitions. No undo, no `DRY RUN` | To expire old data |
 | `CHECKPOINT INDEXTABLES` | Write a compact snapshot of the log | Rarely; it happens automatically |
-| `REPAIR INDEXFILES TRANSACTION LOG` | Rebuild a log that lists only files that exist | After files were lost |
+| [`REPAIR INDEXFILES TRANSACTION LOG`](#repair) | Write a new log for a copy of the table | When the log gives trouble |
 
-If an external procedure restores or rolls back the transaction log, stop readers while the log is being restored.
+Three of these take something away for good: `PURGE`, `TRUNCATE` and `DROP INDEXTABLES PARTITIONS`. Read [undo and recover](/guides/maintenance/undo/) before you need it.
 
-**Do not delete a table and create it again at the same location while a command or a write runs on it.** Nothing in storage locks the location, so work that began on the old table can reach the new one. Stop all writes and maintenance first, or use a [new location](/concepts/concurrency/#delete-a-table-and-create-it-again).
+**Do not delete a table and create it again at the same location while a command or a write runs on it.** A write can report success and lose its rows, and a command can delete files of the new table. [Overwrite the table](/concepts/concurrency/#delete-a-table-and-create-it-again) instead.
 
 ## Naming the table
 
@@ -37,21 +37,38 @@ MERGE SPLITS logs.events;                  -- a catalog name
 
 A quoted string is always a location and must be absolute. A name is always looked up in the catalog; it is never guessed to be a path.
 
-`WHERE` clauses take predicates on **partition columns only**. A predicate that names no column, such as `WHERE true`, is rejected, so a mistake cannot select the whole table.
+`WHERE` clauses take conditions on **partition columns only**. A condition that names no column, such as `WHERE true`, is refused, so a mistake cannot select the whole table.
+
+## Conditions on partitions
+
+`MERGE SPLITS`, `DROP INDEXTABLES PARTITIONS` and `BUILD INDEXTABLES COMPANION` take `=`, `<>`, `<`, `<=`, `>`, `>=`, `IN`, `BETWEEN`, `IS NULL` and `IS NOT NULL`, joined with `AND`, `OR` and `NOT`. Everything else is refused before anything changes, and the error says what to write.
+
+**Write a value of the column's own type, spelled as it is stored:** `day = DATE '2026-11-01'` on a date, `year = 2026` on a number, `month IN ('01', '02')` on a text column. In a companion of a Parquet directory every partition column is a text column.
+
+| You write | What happens | Write instead |
+|---|---|---|
+| `month < '5'` on a text column | It compares text, so `'10'`, `'11'` and `'12'` are **selected too** | The partitions by name: `month IN ('1', '2', '3', '4')` |
+| `month < 5` or `month <> 1` on a text column | Refused | The partitions by name |
+| `month = 1` on a text column | Takes the partition `1` and not `01`. A `SELECT` with the same condition finds both | `month IN ('1', '01')` |
+| `day = current_date()`, a cast or arithmetic | Refused | The value itself |
+| `f = 0.1` on a `FLOAT` column | Refused | `f = 0.1F` |
+
+To see what a condition selects, look first: `SELECT DISTINCT month FROM logs.events WHERE …`.
 
 ## Drop partitions
 
 ```sql
-DROP INDEXTABLES PARTITIONS FROM logs.events WHERE day < '2026-08-01';
+SELECT day, count(*) FROM logs.events WHERE day < DATE '2026-08-01' GROUP BY day;   -- look first
+DROP INDEXTABLES PARTITIONS FROM logs.events WHERE day < DATE '2026-08-01';
 ```
 
-`WHERE` is required. A partition is removed when the predicate is true for it, following SQL rules for `NULL`: `region <> 'eu'` does not remove partitions whose `region` is null.
+**There is no undo and no `DRY RUN`.** `WHERE` is required. A partition is removed when the predicate is true for it, following SQL rules for `NULL`: `region <> 'eu'` does not remove partitions whose `region` is null.
 
-The drop is one commit. The files stay on storage until `PURGE` removes them, which it does only once no retained version of the table lists them; until then, queries that started earlier can still read them.
+The drop is one commit. The files stay on storage until a [purge](/guides/maintenance/purge/#when-a-file-can-be-deleted) removes them; until then, queries that started earlier can still read them.
 
 It returns the number of partitions and index files removed and their total size, or `no_action` when nothing matched.
 
-On a companion, dropping partitions clears the sync watermark, so the next sync reconciles fully. See [keep a companion in sync](/guides/companions/sync/).
+**On a companion, the next sync brings the partitions back**, because the source still has the rows. Delete them in the source, or build the companion with a `WHERE`. See [keep a companion in sync](/guides/companions/sync/).
 
 ## Checkpoint
 
@@ -68,11 +85,15 @@ REPAIR INDEXFILES TRANSACTION LOG 's3://my-bucket/events/_transaction_log'
   AT LOCATION 's3://my-bucket/events-repaired/_transaction_log';
 ```
 
-If index files were deleted from storage outside IndexTables, reads fail on the missing files. `REPAIR` reads the table's latest state, checks which files still exist, and writes a new log at another location that lists only those. It reports how many files were found and how many are missing.
+`REPAIR` is for a table whose log still reads but gives trouble, such as a checkpoint that cannot be confirmed, or a log that names files that are gone. It writes one new log from the newest version of the old one, and does not change the old table. **It cannot bring rows back:** an index file that is gone is left out, and its rows with it.
 
-The new log refers to index files under its own root. So before you run the command, copy the index files that still exist to the new root, at the same relative paths. The command fails if one that exists at the source is not at the target, and then writes nothing.
+1. Stop every job that writes to the table, and every stream that reads it.
+2. Copy the table's folder, without `_transaction_log`, to a new place. The command fails if a file that exists at the source is missing at the target, or if the target already has a log.
+3. Run the command.
+4. Read the row it returns. **If `missing_splits` is not 0, rows are missing**, although `status` says `success`. Write the table again from its source instead.
+5. Compare the number of rows with the old table, and let your jobs use the new one. Start streams with a new checkpoint.
 
-The target's `_transaction_log` must be empty. If the command is interrupted, delete the target's `_transaction_log` and run it again. Afterwards read the table from the new root.
+If the command is interrupted, delete the target's `_transaction_log` and run it again.
 
 ## A routine
 

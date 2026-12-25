@@ -43,18 +43,18 @@ WHERE message indexquery 'timeout';
 <Tabs syncKey="lang">
 <TabItem label="Spark SQL">
 ```sql
--- Index message by words. Keep this set until the first rows are written.
-SET spark.indextables.indexing.typemap.message = text;
-
--- Empty table with a column list
+-- Empty table with a column list. OPTIONS says how columns are indexed.
 CREATE TABLE logs.events (
   ts TIMESTAMP, day DATE, service STRING, message STRING
 )
 USING indextables
+OPTIONS ('spark.indextables.indexing.typemap.message' = 'text')
 PARTITIONED BY (day)
 LOCATION 's3://my-bucket/events';
 
--- From a query
+-- From a query. Here the session says how columns are indexed.
+SET spark.indextables.indexing.typemap.message = text;
+
 CREATE TABLE logs.errors
 USING indextables
 LOCATION 's3://my-bucket/errors'
@@ -100,6 +100,8 @@ df.writeTo("logs.events").using("indextables")
 ```
 </TabItem>
 </Tabs>
+
+**An empty table remembers how its columns are to be indexed.** `CREATE TABLE` without `AS SELECT` keeps the `spark.indextables.indexing.` settings of its `OPTIONS` or `TBLPROPERTIES`, and the first write uses them. That write can leave them out, repeat them, or set what the statement left open. A write that gives one of them another value is refused, and the error names both values. Settings of the session are not stored. `CREATE TABLE … AS SELECT` takes them from the session only.
 
 A column not set to `text` is indexed as one whole value, and a word search in it finds nothing. An overwrite or a replace indexes the table again, so set the mode for it too. See [field types](/guides/tables/field-types/).
 
@@ -197,7 +199,7 @@ DROP TABLE logs.app_events;          -- removes the name; files are untouched
 DROP TABLE IF EXISTS logs.app_events;
 ```
 
-**`DROP TABLE` removes the name only.** The table's files and transaction log stay where they are, with or without `PURGE`. To delete data, use [PURGE and the maintenance commands](/guides/maintenance/purge/) or delete the location.
+**`DROP TABLE` removes the name only.** The table's files and transaction log stay where they are, with or without `PURGE`. To delete a table for good, drop the name and delete its folder in storage, when nothing uses it any more. `CREATE TABLE … LOCATION` with the same path registers it again.
 
 **To move a name to another catalog or metastore**, register the same location there and drop the old entry. No file is copied or changed:
 
@@ -214,12 +216,25 @@ Both names work in the meantime, and both see every commit. Comments and propert
 
 **`SET LOCATION` checks identity.** An entry pins the identity of the table it was created for. Pointing it at a location that holds a different table fails, naming both identities. Pointing it at a location with no table fails too.
 
+## Drop a table or a database
+
+`DROP TABLE` leaves the files. **`DROP DATABASE` does not:** it deletes the folder of the database with everything in it. That includes the files of a table that you dropped before, and of an index that was never registered or is registered in another database.
+
+With `CASCADE` the statement is refused while a registered IndexTables table **of this database** has its files in that folder. The error names those tables. It cannot see any other index there. So before you drop a database:
+
+1. Find its folder with `DESCRIBE DATABASE logs`, and look in it for every folder that holds a `_transaction_log`.
+2. Stop the jobs that write to an index you want to keep, and copy its folder to a place outside.
+3. Register the copy in another database, and read it once.
+4. Drop the old entries with `DROP TABLE`, then the database.
+
+It is simpler to keep tables outside the folders of databases from the start.
+
 ## Use names in IndexTables commands
 
 Maintenance and operations commands take an unquoted name wherever they take a quoted path.
 
 ```sql
-MERGE SPLITS logs.events WHERE day = '2026-11-01';
+MERGE SPLITS logs.events WHERE day = DATE '2026-11-01';
 DESCRIBE INDEXTABLES TRANSACTION LOG logs.events;
 PREWARM INDEXTABLES CACHE logs.events;
 ```
@@ -232,7 +247,7 @@ ALTER TABLE logs.events UNSET TBLPROPERTIES ('owner_team');
 COMMENT ON TABLE logs.events IS 'Application events';
 ```
 
-Your own properties are stored on the entry. Keys beginning with `indextables.` or `spark.indextables.` are refused: IndexTables settings are never read from a catalog entry. Set them on the session, on the operation, or in the table's own log.
+Your own properties are stored on the entry. Keys beginning with `indextables.` or `spark.indextables.` are refused here: IndexTables settings are never read from a catalog entry. The exception is the indexing settings of a [new, empty table](#create-a-new-table). Set them on the session, on the operation, or in the table's own log.
 
 ## What is refused
 
@@ -246,7 +261,7 @@ Each of these fails before anything is changed. The error usually names the tabl
 | `ANALYZE TABLE … COMPUTE STATISTICS` | Statistics are reported from the transaction log already | Nothing needed |
 | `DROP TABLE` on a **managed** entry | Dropping a managed entry would delete the table's files | `ALTER TABLE t SET TBLPROPERTIES ('EXTERNAL'='TRUE')`, then drop |
 | `ALTER TABLE … RENAME` on a managed entry | Renaming a managed entry moves the files | Convert to external first |
-| `DROP DATABASE … CASCADE` over a managed entry | As for `DROP TABLE` | Convert the listed entries to external first |
+| `DROP DATABASE … CASCADE` while files of one of its tables lie in the database's folder | The command deletes the folder with all that is in it | [Copy every index you want to keep](#drop-a-table-or-a-database), then drop the tables |
 | `writeTo(t).append()`, `overwrite(…)`, `overwritePartitions()` | Not available yet for existing entries | `INSERT INTO`, `INSERT OVERWRITE`, or `saveAsTable` in append mode |
 | `CREATE TABLE` without a location | Only external tables are supported | Add `LOCATION` |
 | `CREATE TABLE … LIKE` | Would copy a stored schema and could create a managed entry | `CREATE TABLE … USING indextables LOCATION` |
@@ -263,7 +278,9 @@ When the session also configures a named catalog, Spark can redirect a `DataFram
 
 Behavior is the same on Spark 3.5 and 4.2 under the built-in catalog, `DeltaCatalog` and Iceberg's `SparkSessionCatalog`, with one exception.
 
-**On Spark 4.2, do not write to a table from a temporary view of the same table that was made from a DataFrame.** An `INSERT INTO` or `INSERT OVERWRITE` that also reads such a view, for example in a subquery, fails before it starts with `requirement failed`. Name the table itself in the query, or define the view in SQL:
+**On Spark 4.2 with the built-in catalog, a statement can fail with `requirement failed` when it reads a table by name and also a temporary view made from a DataFrame of the same table.** It fails before anything is read or written. It happens when the table comes first (`FROM t JOIN v`), when the view or the target is named through `IDENTIFIER(…)`, when an earlier branch of the same multi-table `INSERT` writes the table, and inside a SQL script.
+
+Put the view first (`FROM v JOIN t`), name the table itself in place of the view, or define the view in SQL:
 
 ```sql
 CREATE OR REPLACE TEMPORARY VIEW known AS SELECT user_id FROM logs.events;

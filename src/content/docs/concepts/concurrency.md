@@ -17,7 +17,7 @@ Any number of jobs, on any number of clusters, can read and write one table. The
 
 - **One version for the whole query.** A query chooses a version of the table when it is planned and uses it to the end. Commits that land later do not change its result.
 - **Whole commits only.** A write in progress is invisible. So are the files of a write that failed.
-- **The latest version, or a recent one.** `transaction.cache.ttl.ms` sets how old a read's view of the latest version may be. Writes and maintenance always look for the newest. The default is in the [configuration reference](/reference/configuration/).
+- **The newest version when the table is loaded.** A new read looks for new commits first. If you set `transaction.cache.ttl.ms` above zero, a read may use what an earlier one found within that time. Writes and maintenance always look for the newest. There are [two cases](#delete-a-table-and-create-it-again) in which another program's change is noticed late.
 
 A DataFrame keeps the version it was given when it was loaded. To see newer data, load the table again, or use its name in a new SQL statement. The one exception is [a write to the table it reads](#read-a-table-and-overwrite-it).
 
@@ -61,13 +61,25 @@ A commit can succeed while its answer is lost, for example in a network failure.
 The commit outcome of version 42 of s3://my-bucket/events is unknown: version 42 may or may not have been committed, so the uploaded splits are kept
 ```
 
-Do not simply run an append again: if the commit landed, its rows would be in the table twice. Look first:
+**Do not repeat the statement yet, and never repeat an overwrite without looking.** If the rows are in the table, a repeated append writes them a second time. A repeated overwrite also deletes what other jobs wrote after the first one.
 
-```sql
-DESCRIBE INDEXTABLES TRANSACTION LOG 's3://my-bucket/events' INCLUDE ALL;
-```
+Look at the table as it is now:
 
-If the version named in the error exists and lists your files, the write succeeded. An overwrite whose input comes from somewhere else is safe to repeat.
+1. Run `CLEAR CACHE`, so that Spark does not show you rows it kept. If you cached only this table, `UNCACHE TABLE` or `unpersist()` on it is enough.
+2. Run `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR 's3://my-bucket/events'`.
+3. Load the table again with `spark.indextables.read.mode` set to `exact`, and look for rows that only this write has. Go by the rows. A version file with the number from the message proves nothing: another job may have written it.
+4. If the rows are missing, wait a few minutes and look again. A request that was still on its way can arrive late.
+
+Then compare with what other jobs did to the table since your write started.
+
+| What you find | What to do |
+|---|---|
+| The rows are there | The write is done. Do not repeat it |
+| The rows are missing, and no other job changed the table | The write has probably failed, but it can still arrive. Repeat it over its own partition with `replaceWhere`, so that a late arrival does no harm. If you can only append, look later whether the rows are there twice |
+| The rows are missing, and another job overwrote or removed rows since | The write may have worked. Repeat it only if the rows belong in the table after that other change |
+| You want to repeat an overwrite, and another job wrote since | The repeat deletes that job's rows. Write only what is missing, or run the other job again after it |
+
+If you cannot tell your rows from others, give each write a batch ID column from now on.
 
 ## Read a table and overwrite it
 
@@ -100,18 +112,54 @@ Such a write fails, and writes nothing, in these cases:
 
 ## Streams
 
-A [streaming read](/guides/tables/streaming-source/) receives each append once. Merges add nothing new to it. An overwrite or a partition drop stops it, unless you tell it to skip such commits.
+A [streaming read](/guides/tables/streaming-source/) follows the commits of a table. Merges add nothing new to it. An overwrite or a partition drop stops it, unless you tell it to skip such commits. Stop a stream before you delete its table, or put a repaired log in its place, and start it again with a new checkpoint.
 
 ## Purge and long-running jobs
 
-`PURGE INDEXTABLE` deletes files that no kept version lists. A query that started on an old version still needs that version's files, so choose a retention longer than your longest query. Files of a write in progress are protected by their age, so also choose a retention longer than your longest write.
+`PURGE INDEXTABLE` deletes files that the table no longer needs. A purge waits for the writes of its own Spark application to end. A write of another application leaves a marker, and while the marker holds no index file is deleted.
+
+A query or a stream that started on an old version still needs that version's files. So choose retentions longer than your longest query, and run a purge at a quiet time. **There is one case in which a purge deletes files that a kept old version still names**: when it cannot confirm the newest checkpoint. See [when a purge can break an old version](/guides/maintenance/purge/#when-a-purge-can-break-an-old-version).
+
+Do not run `TRUNCATE INDEXTABLES TIME TRAVEL` while a write runs that takes more than an hour. The write can then fail at its end and must be run again.
 
 Moving or renaming the directory of a table on local disk while it is written is not supported.
 
 ## Delete a table and create it again
 
-Stop every write and every maintenance command on a table before you delete its files, and create a new table at the same location only afterwards. The same holds for a companion.
+**Do not delete a table's folder and create a table at the same place while a write, a sync or a maintenance command runs on it.** Storage offers no lock on a location. A write that began on the old table can commit into the new one and report success, although its rows are lost. A purge that began on the old table can delete files of the new one. The same holds for a companion.
 
-Storage offers no lock on a location. IndexTables checks before each commit that the table is still the one it planned for, but it cannot exclude a table that is replaced in the middle of an operation. Work that began on the old table can then reach the new one. Other running applications can also return rows of the old table for up to an hour. `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE` makes an application look again.
+Do one of these instead:
 
-A new location avoids all of this. To replace what a table holds and keep it, [overwrite it](/guides/tables/write/#overwrite).
+- [Overwrite the table](/guides/tables/write/#overwrite). It replaces all rows in one commit and is safe beside other jobs.
+- Create the new table at another location.
+- Stop every write, sync and maintenance command on the table and wait until they have ended. Then delete it and create it again. A cancelled Spark job has ended when its tasks have ended too.
+
+### When another program replaces a table
+
+Nothing tells a running application that another program deleted a table and created a new one at its location. Its queries can go on reading the old table for up to an hour, fail because a file is gone, or in rare cases return a mix of the two tables.
+
+A similar thing happens after an application with IndexTables 0.5.5 commits and then shortens the history with `TRUNCATE INDEXTABLES TIME TRAVEL` or a `PURGE`: a running application can miss those commits for up to an hour. If a query fails again and again with `the base state … does not exist`, another application has shortened the history too.
+
+In both cases, run this in the application that still reads the old state:
+
+```sql
+INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR 's3://my-bucket/events';
+```
+
+It does not drop rows that Spark has cached. Call `unpersist()` or run `UNCACHE TABLE` too, and then load the table again.
+
+## Rows that Spark has cached
+
+`cache()`, `persist()` and `CACHE TABLE` keep rows in the Spark application. IndexTables lets another query use them only when it would read storage with the same verified access.
+
+A cached copy follows a write of the same application. It does not follow in these cases, and then returns old rows:
+
+| Case | Do this |
+|---|---|
+| Another application changed the table | `REFRESH TABLE` for a name, `unpersist()` for a DataFrame |
+| You loaded the DataFrame before a write and cached it afterwards | Load the table again, then cache it |
+| The cached query reads the table only in a subquery, such as `SELECT (SELECT count(*) FROM t)` | `unpersist()`, or `spark.catalog.clearCache()` |
+| You changed the session's keys and collect the same DataFrame again | Load the DataFrame again |
+| A write failed and its outcome is unknown | Remove the cached copy before you look for the rows |
+
+**Handing a DataFrame to someone else hands over its cached rows**, and they outlive a permission that is revoked later. Run users who must not see each other's data in separate Spark applications.

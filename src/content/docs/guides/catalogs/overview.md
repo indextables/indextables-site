@@ -21,10 +21,10 @@ A catalog lets you use a table by name instead of by storage path. IndexTables w
 | AWS Glue Data Catalog | The same, persisted in Glue; one table under several names and regions | [Hive Metastore and Glue](/guides/catalogs/hive-and-glue/) |
 | Delta's `DeltaCatalog` as the session catalog | IndexTables tables beside Delta tables in the same catalog | [Beside Delta and Iceberg](/guides/catalogs/delta-and-iceberg/) |
 | Iceberg's `SparkSessionCatalog` as the session catalog | IndexTables tables beside Iceberg tables in the same catalog | [Beside Delta and Iceberg](/guides/catalogs/delta-and-iceberg/) |
-| Unity Catalog | Credentials for reading and writing by path. Registering IndexTables tables is refused | [Unity Catalog](/guides/catalogs/unity-catalog/) |
-| Iceberg REST catalog | Source of Iceberg tables for companions, with catalog-issued credentials. [Dual writes](/guides/companions/dual-write/) | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
-| Glue or Hive Metastore holding Iceberg tables | Source of Iceberg tables for companions. Dual writes with Glue only | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
-| Any catalog holding the source table of a companion | Query the companion under the source table's name | [Companion lookup catalog](/guides/catalogs/companion-lookup/) |
+| Unity Catalog | Credentials for reading and writing by path on S3, Delta sources of companions by name, and links to companions. Registering IndexTables tables is refused | [Unity Catalog](/guides/catalogs/unity-catalog/) |
+| Iceberg REST catalog | Source of Iceberg tables for companions, with catalog-issued credentials. [Dual writes](/guides/companions/dual-write/), on Spark 3.5 | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
+| Glue or Hive Metastore holding Iceberg tables | Source of Iceberg tables for companions. Dual writes with Glue only, on Spark 3.5 | [Catalog sources for companions](/guides/catalogs/catalog-sources/) |
+| A catalog holding the Delta or Iceberg source table of a companion, if it stores table properties | Query the companion under the source table's name | [Companion lookup catalog](/guides/catalogs/companion-lookup/) |
 | DataFusion session | `CREATE EXTERNAL TABLE`, and a read-only catalog provider | [DataFusion](/guides/catalogs/datafusion/) |
 | A named Iceberg catalog (`SparkCatalog`), or another named V2 catalog | Registering IndexTables tables is refused | [What is not supported](/guides/catalogs/not-supported/) |
 
@@ -42,7 +42,7 @@ With [dual writes](/guides/companions/dual-write/) enabled, a linked Delta or Ic
 
 ## What a catalog entry is, and is not
 
-- An entry is a **name and a location**. Dropping an entry never deletes data.
+- An entry is a **name and a location**. `DROP TABLE` removes the name and leaves the files. `DROP DATABASE` is different: it [deletes the database's folder](/guides/catalogs/tables-by-name/#drop-a-table-or-a-database), with any index in it.
 - The **table's log is the authority** for schema, partitioning and table properties. An entry cannot disagree with it.
-- **Entry properties are not settings.** `spark.indextables.*` keys in an entry's properties are refused, so settings are never silently read from, or ignored in, a catalog.
+- **Entry properties are not settings.** `spark.indextables.*` keys in an entry's properties are refused, so settings are never silently read from, or ignored in, a catalog. Only a new, empty table keeps its indexing settings.
 - **Credentials are for the location.** Reading by name needs permission to look the name up, and storage credentials for the root, exactly as reading by path does.
