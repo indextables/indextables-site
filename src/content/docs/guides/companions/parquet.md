@@ -3,8 +3,8 @@ title: Parquet companions
 description: Build and refresh a companion over a directory of Parquet files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: 0eb7724e39f3
+  reviewed: aa00f0b
+  fingerprint: 8a6751be2f7e
   class: derived
   cites: [SPARK-SYNC-PQ, SPARK-SYNC-CMD, SPARK-SYNC-PART, CORE-SRD-PQ, CORE-SRCH-CMP, SPARK-SYNC-STRM]
 engine: [spark]

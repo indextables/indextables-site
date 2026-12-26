@@ -3,8 +3,8 @@ title: Undo and recover
 description: How to take back a write, a deletion or a setting, how to copy a table and put the copy back, and what cannot be taken back.
 sidebar: { order: 4 }
 lid:
-  reviewed: 532725d
-  fingerprint: 90a22e303471
+  reviewed: aa00f0b
+  fingerprint: 7cfa06419feb
   class: derived
   cites: [SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-CAT-DDL, SPARK-OPS-INV, CORE-LOG-SNAP, CORE-LOG-RET, SPARK-WR-MODE]
 engine: [spark]

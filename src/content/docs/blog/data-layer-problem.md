@@ -4,7 +4,7 @@ description: 'If you''ve spent any time in security leadership lately, you''ve p
 slug: blog/data-layer-problem
 date: '2026-04-04'
 legacy: true
-authors: [Scott Schenkein]
+authors: [IndexTables Project]
 tags: [security, architecture, data-infrastructure, ai]
 sidebar:
   label: The Data Layer Problem No One Is Talking About
@@ -13,7 +13,7 @@ lid:
   class: authored
 ---
 
-*Scott Schenkein · 2026-04-04*
+*2026-04-04*
 
 If you've spent any time in security leadership lately, you've probably heard some version of the same warning: AI-driven attacks are coming, and they'll move faster than humans can respond.
 

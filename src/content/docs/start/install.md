@@ -3,8 +3,8 @@ title: Install
 description: Download the release, check it, and start Spark with it. Supported versions, and how to build from source.
 sidebar: { order: 1 }
 lid:
-  reviewed: 532725d
-  fingerprint: 8879c772f17d
+  reviewed: aa00f0b
+  fingerprint: 76c06d724b2e
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, DF-AD-DEP, SPARK-OPS-GRAM, SPARK-RD-IQ, CORE-TF-PROT, SPARK-CFG-CORE-610, SPARK-CFG-SRC-016]
 engine: [spark, datafusion]
@@ -70,8 +70,7 @@ Give all jars of the folder to Spark, and enable the session extension before th
 ```bash
 pyspark --jars "$(ls *.jar | paste -sd, -)" \
   --conf spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions \
-  --conf spark.indextables.cache.disk.path="$PWD/cache" \
-  --conf spark.indextables.read.mode=exact
+  --conf spark.indextables.cache.disk.path="$PWD/cache"
 ```
 
 `spark-shell`, `spark-sql` and `spark-submit` take the same options. If you added Delta's jars, also set its extension and catalog:
@@ -80,13 +79,12 @@ pyspark --jars "$(ls *.jar | paste -sd, -)" \
 pyspark --jars "$(ls *.jar | paste -sd, -)" \
   --conf spark.sql.extensions=io.indextables.extensions.IndexTablesSparkExtensions,io.delta.sql.DeltaSparkSessionExtension \
   --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog \
-  --conf spark.indextables.cache.disk.path="$PWD/cache" \
-  --conf spark.indextables.read.mode=exact
+  --conf spark.indextables.cache.disk.path="$PWD/cache"
 ```
 
 - **The extension** adds the `indexquery` operator and the IndexTables SQL commands. It also keeps searches on the right column in joins.
 - **The cache folder** must be on a local disk that every machine can write to. Give each Spark application a folder of its own. Without one, queries are refused, unless you set `spark.indextables.cache.disk.enabled=false`. See [caches](/guides/operations/caches-and-prewarm/).
-- **`read.mode=exact`** returns every row. Without it, a query without a `LIMIT` shows at most 250. See [read modes](/guides/query/read-modes/).
+- **Spark returns every matching row by default.** Add a `LIMIT` for exploration. See [read modes](/guides/query/read-modes/) for the opt-in fast mode.
 - IndexTables unpacks its native library into Java's temporary folder. To use another folder, set `spark.indextables.native.extractionDir`.
 
 To use [tables by name](/guides/catalogs/tables-by-name/#set-up) on Spark 4.2 without Delta's or Iceberg's catalog, you need one more setting.

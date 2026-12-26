@@ -3,8 +3,8 @@ title: Dual writes
 description: Write a Delta or Iceberg table and its index in one step, create both together, and recover when the companion trails.
 sidebar: { order: 8 }
 lid:
-  reviewed: 532725d
-  fingerprint: df5f45cfb82f
+  reviewed: aa00f0b
+  fingerprint: c8756d82ff25
   class: derived
   cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-SRC, CORE-SCM-STATE, CORE-SCM-CKPT, CORE-SCM-PUT, CORE-SWR-ADM, CORE-DW-DIST, SPARK-SYNC-DW, SPARK-OPS-LINK, CORE-STO-OP, CORE-SCM-TXN-002, CORE-DW-PRE, CORE-DW-API, SPARK-DW-CRED, CORE-DW-CRT, CORE-DW-DML, CORE-DW-CMP, CORE-SCM-ICE, CORE-SCM-CRT]
   docs: [high-level-design.md#Key Design Decisions, spark/dual-write/dual-write-design.md#Context and Design Philosophy, spark/dual-write/dual-write-design.md#Entry Points and Enabling, spark/dual-write/dual-write-design.md#Creating a Table and Its Companion, spark/dual-write/dual-write-design.md#Row-Level Statements, spark/dual-write/dual-write-design.md#User Documentation, spark/dual-write/dual-write-design.md#Verification and Catalogs, core/dual-commit/dual-commit-design.md#Log stores]

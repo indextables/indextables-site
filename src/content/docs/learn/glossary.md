@@ -3,8 +3,8 @@ title: Glossary
 description: The terms used on this site, in one or two sentences each.
 sidebar: { order: 3 }
 lid:
-  reviewed: 532725d
-  fingerprint: 41505df74dea
+  reviewed: aa00f0b
+  fingerprint: 5b0f3ccfbf52
   class: derived
   cites: [CORE-SF-BUN, CORE-TF-LAYOUT, CORE-CF-MAN, SPARK-RD-MODE, SPARK-RD-IQ, SPARK-CAT-ENT, CORE-CACHE-L2, SPARK-SYNC-WM, SPARK-SYNC-CMD, SPARK-OPS-LINK, SPARK-OPS-PRE, SPARK-DW-ENT, CORE-DW-OUT, CORE-DW-TGT, SPARK-CFG-ACC, CORE-SRD-DEL, CORE-FM-MODE]
 ---
@@ -20,9 +20,9 @@ lid:
 | **Companion table** | An index over an existing Delta, Iceberg or Parquet table. Rows stay in the source files. |
 | **Deletion vector** | A Delta or Iceberg record of which rows of a data file are deleted, kept apart from the file. |
 | **Dual write** | One write that adds rows to a Delta or Iceberg table and indexes the same files in its companion. The source table commits first, so the companion can trail for a time. |
-| **Exact mode** | A read mode that always returns every matching row. |
+| **Exact mode** | The default Spark read mode. A plain query returns every matching row. |
 | **Fast field** | A column stored in a form the index can read quickly by row, used for filters, sorting and aggregates. |
-| **Fast mode** | The default Spark read mode. It returns at most 250 rows of a query without a `LIMIT`, and says so only in a warning. It never limits the input to a write, cache, join or aggregate. |
+| **Fast mode** | An opt-in Spark mode for exploration. A plain query without a `LIMIT` returns up to 250 rows by default. Spark refuses joins, subqueries and set operations in fast mode during planning. |
 | **Indexing mode** | How a column is indexed, for example as a whole value (`string`) or as words (`text`). |
 | **IndexQuery** | The search operator: `column indexquery 'query'`. The query uses a search syntax with terms, phrases and boolean operators. |
 | **L2 cache** | The disk cache: index data kept on the local disk of the machine that reads it. It persists across restarts. |

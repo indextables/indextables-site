@@ -23,9 +23,9 @@
     - { feature: Native source filter for companion reads, engine: [spark, datafusion], cites: [CORE-SFLT], link: /guides/query/filters/, note: Conditions on columns left out of the index only }
     - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'What the index cannot compute, such as COUNT(DISTINCT) or SUM of a decimal, is refused in Spark until you allow the fallback. DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
-    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], link: /guides/polars/read-tables/, note: 'Experimental. Built from source. Exactly Polars 2.2.0. Standalone tables, no writes' }
+    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], link: /guides/polars/read-tables/, note: 'Experimental. Built from source. Exactly Polars 2.2.0. Standalone reads and index aggregates with `ixt.aggregate()`. No writes' }
     - { feature: Spark Connect, engine: [spark], cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT], link: /guides/operations/spark-connect/, note: Settings fixed at start-up belong to the server }
-    - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/, note: 'Fast is the default: a query without a LIMIT returns at most 250 rows' }
+    - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/, note: 'Exact is the default and returns every matching row. Use LIMIT to explore. Opt-in fast mode caps plain reads and refuses joins, subqueries and set operations during planning' }
 - area: Companions
   rows:
     - { feature: Parquet directory companions, engine: [spark], cites: [SPARK-SYNC-PQ, CORE-SRD-PQ], link: /guides/companions/parquet/ }

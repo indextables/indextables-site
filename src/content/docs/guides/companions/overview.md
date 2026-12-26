@@ -3,8 +3,8 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 532725d
-  fingerprint: dd889922993c
+  reviewed: aa00f0b
+  fingerprint: e6e2fa6e6a14
   class: derived
   cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG, SPARK-OPS-ROOT, CORE-CSP-ROOT, SPARK-RD-EXEC]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]

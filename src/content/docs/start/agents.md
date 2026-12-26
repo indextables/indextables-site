@@ -3,8 +3,8 @@ title: For AI agents
 description: "What a coding agent or assistant needs to use IndexTables correctly: where to read, the shortest working recipes, the usual mistakes, and what never to do."
 sidebar: { order: 5 }
 lid:
-  reviewed: 532725d
-  fingerprint: 59ba0e46a8b9
+  reviewed: aa00f0b
+  fingerprint: f949e227ec37
   class: derived
   cites: [SPARK-RD-IQ, SPARK-RD-MODE, SPARK-WR-MODE, SPARK-CFG-CORE-610, SPARK-CFG-KEY, CORE-FM-MODE, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-CAT-DDL, SPARK-OPS-STATUS, SPARK-NB-ERR, DF-AD-IQ, DF-AD-FAC]
 engine: [spark, datafusion]
@@ -24,7 +24,7 @@ Each page's front matter gives its `status` and the version it `applies_to`. Do 
 
 ## Set up a session
 
-These settings must be there when the application starts. Without the first, the SQL does not parse. The second names a disk cache; without one, queries are refused, unless the executor has a writable `/local_disk0` or you set `spark.indextables.cache.disk.enabled=false`. The third returns every row instead of at most 250.
+These settings must be there when the application starts. Without the first, the SQL does not parse. The second names a disk cache; without one, queries are refused, unless the executor has a writable `/local_disk0` or you set `spark.indextables.cache.disk.enabled=false`.
 
 ```python
 from pyspark.sql import SparkSession
@@ -33,7 +33,6 @@ spark = (SparkSession.builder
   .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
   .config("spark.jars", "indextables-spark-4.2_2.13-0.1.0-alpha.1.jar,arrow-c-data-19.0.0.jar")
   .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
-  .config("spark.indextables.read.mode", "exact")
   .getOrCreate())
 ```
 
@@ -76,17 +75,19 @@ spark.sql("SELECT id FROM t WHERE message indexquery :q", args={"q": "timeout"})
 ### Search, filter and count
 
 ```sql
-SELECT id, message FROM t WHERE message indexquery 'timeout OR refused' AND level = 'ERROR';
+SELECT id, message FROM t WHERE message indexquery 'timeout OR refused' AND level = 'ERROR' LIMIT 20;
 
 SELECT level, count(*) FROM t WHERE message indexquery 'timeout' GROUP BY level;
 ```
 
-### Get every row
+### Bound an exploratory query
 
-```python
-rows = (spark.read.format("indextables")
-  .option("spark.indextables.read.mode", "exact")
-  .load(root).where("level = 'ERROR'").collect())
+Spark uses exact mode by default and returns every matching row. Add a `LIMIT` for exploration. If the client cannot add one, opt into [fast mode](/guides/query/read-modes/) for plain reads.
+
+```sql
+SET spark.indextables.read.mode=fast;
+SELECT id, message FROM t WHERE level = 'ERROR';
+RESET spark.indextables.read.mode;
 ```
 
 ### Index a table that already exists
@@ -120,7 +121,8 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 | Mistake | What happens | Instead |
 |---|---|---|
 | Searching a column that was not written as `text` | It finds only rows whose whole value is the word. A warning in the log names the setting | Write it as `text`; use `TEXTSEARCH` to get an error when it is not |
-| Treating `collect()` as complete | Fast mode, the default, stops at 250 rows, with a warning in the driver's log only | Use exact mode |
+| Collecting a large unbounded result for a preview | Exact mode returns every matching row by default | Add a `LIMIT` |
+| Using fast mode in a join, subquery or set operation | Spark refuses the query during planning | Use exact mode and add a `LIMIT` to explore |
 | `count(DISTINCT x)`, `sum(a * 2)` | Refused, because the index cannot compute it | Set `spark.indextables.acceleration.policy.aggregation` to `fallback` |
 | Reading a companion right after its source changed | It shows the last sync | Run its `BUILD` command first |
 | `WHERE month < '5'` in a command, on a text partition | It also takes 10, 11 and 12 | [Name the partitions](/guides/maintenance/overview/#conditions-on-partitions) |

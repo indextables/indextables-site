@@ -9,7 +9,8 @@ facts:
   - On Spark 4.2, tables used by name also need `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless Delta's or Iceberg's catalog is set there.
   - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
   - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Give the setting again with every full overwrite. Other string columns match whole values only.
-  - A Spark query without a `LIMIT` returns at most 250 rows, with only a warning in the driver's log, unless `spark.indextables.read.mode` is `exact`.
+  - Spark uses exact mode by default and returns every matching row. Add a `LIMIT` to explore. If the client cannot add one, set `spark.indextables.read.mode=fast` for plain reads, capped at 250 by default. Spark refuses joins, subqueries and set operations during planning when any read is in fast mode.
+  - Python support for Polars is experimental. Use `ixt.aggregate()` to compute supported aggregates from the index.
   - An aggregate that the index cannot compute, such as `count(DISTINCT …)`, is refused unless `spark.indextables.acceleration.policy.aggregation` is `warn` or `fallback`.
   - A companion shows its source as of the last sync. Sync it with the same BUILD command.
   - Never set a key, token or password with `spark.conf.set` or `SET` in a running session. Give it when the application starts.

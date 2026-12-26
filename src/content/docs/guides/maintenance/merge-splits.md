@@ -3,8 +3,8 @@ title: Merge small index files
 description: MERGE SPLITS combines small splits into larger ones so queries open fewer files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: c1bd7881a91f
+  reviewed: aa00f0b
+  fingerprint: ba127be4d1e5
   class: derived
   cites: [SPARK-MNT-MRG, SPARK-WR-MOW, CORE-BLD-MRG, SPARK-OPS-DMJ, CORE-BLD-MRG-014]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#MERGE SPLITS]

@@ -3,8 +3,8 @@ title: "Worked example: search application logs"
 description: One table from first write to daily operation, in Python and SQL, with text, IP and JSON columns, counts and maintenance.
 sidebar: { order: 1 }
 lid:
-  reviewed: 532725d
-  fingerprint: 4ad16f269280
+  reviewed: aa00f0b
+  fingerprint: cef54a3e638f
   class: derived
   cites: [SPARK-WR-MODE, SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-RD-BKT, SPARK-RD-MODE, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-OPS-DCS, CORE-FM-MODE, CORE-PE-LAYOUT]
 engine: [spark]
@@ -130,11 +130,10 @@ ORDER BY hour;
 spark.sql("SELECT trace_id FROM logs WHERE message indexquery :q", args={"q": "declined"}).show()
 ```
 
-**All the matching rows, not a sample.** `collect()` stops at 250 rows in [fast mode](/guides/query/read-modes/), the default. For an export, ask for exact mode:
+For a full export, the default exact mode returns every matching row. Use a `LIMIT` for exploration, or opt into [fast mode](/guides/query/read-modes/) for a client that cannot add one.
 
 ```python
 errors = (spark.read.format("indextables")
-  .option("spark.indextables.read.mode", "exact")
   .load(root)
   .where("level = 'ERROR'"))
 print(errors.count(), len(errors.collect()))   # 400 400

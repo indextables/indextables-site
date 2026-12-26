@@ -3,8 +3,8 @@ title: Security and data handling
 description: Where data and credentials go, which storage permissions each operation needs, what is kept out of logs, and how access is decided.
 sidebar: { order: 4 }
 lid:
-  reviewed: 532725d
-  fingerprint: 1d833703bf92
+  reviewed: aa00f0b
+  fingerprint: 96401f755366
   class: derived
   cites: [SPARK-CFG-RED, SPARK-CFG-CRED, SPARK-CFG-KEY-007, CORE-STO-CRED, CORE-STO-OP, CORE-OBS-SEC, CORE-OBS-OTL, CORE-CACHE-L2, SPARK-CAT-CRED, SPARK-RD-IQ, SPARK-SYNC-ICE]
 engine: [spark, datafusion]

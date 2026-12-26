@@ -3,8 +3,8 @@ title: Troubleshooting
 description: Error messages and surprising results, each with its cause and what to do. Also the exception classes, and what to include in a bug report.
 sidebar: { order: 0 }
 lid:
-  reviewed: 532725d
-  fingerprint: 31d1e7064db9
+  reviewed: aa00f0b
+  fingerprint: cde7ad43bc7b
   class: derived
   cites: [SPARK-NB-ERR, SPARK-NB-LOAD, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-KEY, SPARK-CFG-SRC, SPARK-RD-IQ, SPARK-RD-ACC, SPARK-RD-MODE, SPARK-WR-VAL, SPARK-WR-MODE, SPARK-MNT-GEN, SPARK-MNT-PRG, SPARK-OPS-RES, CORE-STO-ERR, CORE-STO-OP, SPARK-MEM-ERR, SPARK-CFG-CRED, CORE-SRCH-CMP, CORE-DW-TGT]
 engine: [spark]
@@ -47,7 +47,8 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 
 | Message or symptom | Cause | Do this |
 |---|---|---|
-| Exactly 250 rows, or a warning about a limit | [Fast mode](/guides/query/read-modes/), the default, limits a query without a `LIMIT` | Set `spark.indextables.read.mode` to `exact` |
+| Exactly 250 rows, or a warning about a limit | [Fast mode](/guides/query/read-modes/) was enabled for a query without a `LIMIT` | Check the reader option, table property and session setting. Use `exact` for every matching row |
+| A join, subquery or set operation is refused during planning | An IndexTables read in the query uses fast mode | Use `exact` and add a `LIMIT` for a preview |
 | An aggregate is refused | The index cannot compute it exactly, and the policy for aggregates is `refuse` | Read the reason in the message. Change the query, or set `spark.indextables.acceleration.policy.aggregation` to `warn`. See [aggregates](/guides/query/aggregates/#when-an-aggregate-cannot-be-pushed) |
 | A query is slow | It reads many files, or Spark filters rows the index could have found | [Find out what is slow](/guides/operations/memory-and-tuning/#a-query-is-slow) |
 | New rows do not appear, or old rows do | The DataFrame keeps the version it was loaded with; or Spark [cached the rows](/concepts/concurrency/#rows-that-spark-has-cached); or another program [replaced the table or shortened its history](/concepts/concurrency/#when-another-program-replaces-a-table) | Load the table again. Then `unpersist()` or `REFRESH TABLE`. Then `INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR '<table>'` |

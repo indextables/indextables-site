@@ -4,7 +4,7 @@ description: IndexTables 0.5.5 continues the shift toward a fully native executi
 slug: blog/release-0.5.5
 date: '2026-04-05'
 legacy: true
-authors: [Scott Schenkein]
+authors: [IndexTables Project]
 tags: [release, arrow-ffi, datasource, performance]
 sidebar:
   label: IndexTables 0.5.5
@@ -13,7 +13,7 @@ lid:
   class: authored
 ---
 
-*Scott Schenkein · 2026-04-05*
+*2026-04-05*
 
 IndexTables 0.5.5 continues the shift toward a fully native execution stack.
 

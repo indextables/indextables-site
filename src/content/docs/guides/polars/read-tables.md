@@ -3,8 +3,8 @@ title: Read tables with Polars
 description: Scan an IndexTables table from Python as a Polars LazyFrame, filter it, search its text and count matches. Experimental.
 sidebar: { order: 1 }
 lid:
-  reviewed: 532725d
-  fingerprint: 56110cdb7bbc
+  reviewed: aa00f0b
+  fingerprint: 8c969b97095b
   class: derived
   cites: [PY-HOST, PY-POLARS-READ]
 ---
@@ -115,6 +115,22 @@ ixt.count_rows("/data/events", query=ixt.indexquery("message", "reset"), session
 
 Without a query, the count comes from the table's log. With one, the matches are counted in the index. For the rows of a Polars filter, use `select(pl.len())`.
 
+## Aggregate from the index
+
+Use `ixt.aggregate()` for supported counts, sums, minima, maxima and means, with optional grouping. It computes the answer from the index and returns a Polars DataFrame.
+
+```python
+stats = ixt.aggregate(
+    "/data/events",
+    group_by="service",
+    aggs={"events": "count", "worst": "max(status)"},
+    session=session,
+)
+print(stats.sort("service"))
+```
+
+Omit `group_by` to aggregate over the whole table. Use `query=` for a text query or `filter=` for a predicate the index can answer exactly. If the index cannot answer the request exactly, the call raises `UnsupportedError`. Use a Polars scan with `group_by` to compute from rows in that case.
+
 ## Read as Arrow
 
 `open_reader()` takes the arguments of `scan_polars()` and needs no Polars. It returns Arrow record batches, and reads Map and Variant columns too.
@@ -153,6 +169,6 @@ ixt.register_host(native_ceiling=2 << 30, worker_cap=4)
 - Writing, deleting and table maintenance.
 - [Companion tables](/guides/companions/overview/). The scan raises `UnsupportedError`.
 - Map and Variant columns in Polars. Leave them out with `columns=`, or use `open_reader()`.
-- Aggregates and sorts in the index. Polars computes them over the scanned rows.
+- Index pushdown of Polars `group_by` and sorts on a lazy scan. Polars computes them over the scanned rows. Use [`ixt.aggregate()`](#aggregate-from-the-index) for supported index aggregates.
 - The index for regular expressions, for patterns that ignore case, and for a text search inside a Polars filter.
 - Free-threaded Python.

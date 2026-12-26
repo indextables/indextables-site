@@ -3,8 +3,8 @@ title: Compare with other ways to search
 description: How search servers, Delta Lake and Iceberg, warehouse search indexes and plain Parquet find rows, what each does better than IndexTables, and when to choose each of them.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: fc9059ed9d2e
+  reviewed: aa00f0b
+  fingerprint: 48ebfc24fc4a
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-SYNC-CMD, SPARK-SYNC-WM, SPARK-WR-MODE, SPARK-WR-CMT, SPARK-MNT-MRG, SPARK-MNT-PRG, CORE-SRCH-CMP, CORE-STO-OP, CORE-TF-CMT, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-QRY-PAT, DF-AD-PROV, DF-AD-PUSH]
 engine: [spark, datafusion]

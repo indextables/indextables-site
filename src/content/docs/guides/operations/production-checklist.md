@@ -3,8 +3,8 @@ title: Production checklist
 description: What to decide, configure, schedule and watch before a table serves real users.
 sidebar: { order: 6 }
 lid:
-  reviewed: 532725d
-  fingerprint: 048e468ef48c
+  reviewed: aa00f0b
+  fingerprint: 9b57c73a6a67
   class: derived
   cites: [SPARK-CFG-CORE, SPARK-RD-MODE, SPARK-RD-ACC, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-WR-HOOK, SPARK-WR-CMT, SPARK-OPS-DST, SPARK-OPS-DCS, SPARK-OPS-STATUS, CORE-STO-OP, SPARK-SYNC-STRM]
 engine: [spark]
@@ -38,7 +38,7 @@ On Spark 4.2, using tables by name also needs `spark.sql.catalog.spark_catalog=i
 
 ## Decide what queries may do
 
-- [ ] **Read mode.** Jobs that collect rows need `read.mode=exact`. Interactive search can stay in fast mode. See [read modes](/guides/query/read-modes/).
+- [ ] **Read mode.** Keep the default `read.mode=exact` for jobs that need every matching row. Add a `LIMIT` for interactive search. See [read modes](/guides/query/read-modes/).
 - [ ] **When the index cannot answer.** For aggregates the default is to refuse the query; allow Spark to compute them where that is acceptable. For other filters choose `warn` or `refuse` with `acceleration.policy`, so that a slow query does not go unnoticed. See [filters](/guides/query/filters/#when-the-index-cannot-answer).
 
 ## Schedule

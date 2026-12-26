@@ -3,8 +3,8 @@ title: Project status
 description: What Alpha means for IndexTables, what may change, what you can rely on, where to report a problem, and how versions and security fixes work.
 sidebar: { order: 3 }
 lid:
-  reviewed: 532725d
-  fingerprint: b8a0786f21c1
+  reviewed: aa00f0b
+  fingerprint: ed51cd7e2f69
   class: derived
   cites: [SPARK-NB-PKG, CORE-TF-PROT, CORE-TF-CMT, CORE-LOG-SNAP, SPARK-RD-ACC, SPARK-RD-AGG, CORE-TAIL, CORE-QRY-PAT]
   docs: [high-level-design.md#Wire compatibility at the latest format]

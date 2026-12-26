@@ -3,8 +3,8 @@ title: How an index answers a question
 description: What happens between your query and the answer, without the jargon.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: e2bbe62a0a25
+  reviewed: aa00f0b
+  fingerprint: 916b9ccf1acd
   class: derived
   cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-CACHE-PRE, SPARK-OPS-PRE, CORE-SRCH-CMP]
 ---

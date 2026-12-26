@@ -3,8 +3,8 @@ title: Get started with Spark
 description: Write a small table, search it, count matches, and index a Delta table, on your own machine.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: cff14cd36c9c
+  reviewed: aa00f0b
+  fingerprint: 07572cf3e965
   class: derived
   cites: [SPARK-WR-MODE, SPARK-RD-IQ, SPARK-RD-MODE, SPARK-RD-AGG, CORE-FM-MODE, SPARK-CAT-DDL, SPARK-CFG-CORE-610, SPARK-CFG-CORE-613, SPARK-CFG-SRC-016, SPARK-OPS-GRAM, CORE-QRY-IQ]
 engine: [spark]
@@ -32,7 +32,6 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
      .config("spark.sql.extensions",
              "io.indextables.extensions.IndexTablesSparkExtensions")
      .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
-     .config("spark.indextables.read.mode", "exact")     # every row, not only the first 250
      .getOrCreate())
    ```
    </TabItem>
@@ -46,14 +45,13 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
      .config("spark.sql.extensions",
        "io.indextables.extensions.IndexTablesSparkExtensions")
      .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
-     .config("spark.indextables.read.mode", "exact")     // every row, not only the first 250
      .getOrCreate()
    import spark.implicits._
    ```
    </TabItem>
    </Tabs>
 
-   These settings must be there before Spark starts; only `read.mode` can be changed later. The Scala program needs the two jars on its classpath. In `spark-shell`, enter examples of several lines with `:paste`.
+   Set the extension and disk cache before Spark starts. The Scala program needs the two jars on its classpath. In `spark-shell`, enter examples of several lines with `:paste`.
 
 2. **Write a table.**
 
@@ -122,7 +120,7 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
    CREATE TEMPORARY VIEW docs USING indextables
    OPTIONS (path '/data/indextables-quickstart');
 
-   SELECT id, title FROM docs WHERE title indexquery 'fox';
+   SELECT id, title FROM docs WHERE title indexquery 'fox' LIMIT 20;
    ```
    </TabItem>
    </Tabs>
@@ -190,7 +188,7 @@ The second run indexes only what changed, deleted rows included. The Delta table
 
 **Search with `TEXTSEARCH` while you learn.** `title TEXTSEARCH 'fox'` works like `indexquery`, but fails with a clear error if the column was not written as `text`. `indexquery` then finds a row only when the word is the whole value; if it finds nothing, a warning in the log names the setting. From SQL, choose `text` with [a `SET` before the first rows are written](/guides/tables/field-types/#the-one-decision-that-matters-most).
 
-**Choose a read mode.** The default is `fast`: a query without a `LIMIT` returns at most 250 rows, and only the driver's log says so. It never limits the rows that feed a write, a cache, a join or an aggregate. For all rows set `spark.indextables.read.mode` to `exact`, as above. See [read modes](/guides/query/read-modes/).
+**Add a `LIMIT` to explore.** Exact mode returns every matching row by default. If the client cannot add a limit, opt into [fast mode](/guides/query/read-modes/) for plain reads. Fast mode refuses joins, subqueries and set operations during planning.
 
 **Apply `indexquery` before caching.** The operator has to reach the IndexTables scan, so it cannot run over a DataFrame you have already cached.
 

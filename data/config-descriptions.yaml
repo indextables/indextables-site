@@ -219,7 +219,7 @@ read.aggregate.maxSplitsPerTask: Most index files in one aggregate task.
 read.aggregate.splitsPerTask: Index files in one aggregate task.
 read.batchQueueDepth: Result batches a scan prepares ahead of Spark.
 read.batchSize: Rows in one result batch.
-read.capComputedResults: Whether fast mode's row limit also applies to the results of sorts, joins and aggregates.
+read.capComputedResults: Whether fast mode can also cap eligible computed results, such as sorts and aggregates.
 read.companion.unsyncedTail: Whether a read of a companion of a Delta table also returns what changed in the source since the last sync. See [rows that are not synced yet](/guides/companions/unsynced-rows/).
 read.companion.unsyncedTail.allowApproximateSlop: Allows phrases with slop over rows that are not synced yet; the answer can then hold a few wrong new rows and miss a few right ones.
 read.companion.unsyncedTail.declineAggregatePushdown: Lets Spark compute an aggregate from the rows while there are changes that are not synced yet; this reads every matching row.
@@ -231,7 +231,7 @@ read.companion.unsyncedTail.maxStalenessMs: How old the source changes found by 
 read.defaultLimit: Most rows fast mode returns to a client.
 read.locality.preferredHosts: How many hosts, one or two, Spark is told to prefer when it reads an index file, so that the file is found in a cache.
 read.maxSplitsPerTask: Most index files in one scan task.
-read.mode: Whether a query may return a limited number of rows to a client (`fast`) or always returns all of them (`exact`).
+read.mode: Exact mode returns every matching row by default. Fast mode opts into the cap for plain reads and refuses joins, subqueries and set operations during planning.
 read.planning.driverListingMaxUnits: Most checkpoint manifests the driver lists itself; above this a Spark job lists them.
 read.planning.executorListingThreshold: Number of file entries above which a Spark job, not the driver, lists the table's files.
 read.planning.listingCache.maxBytes: Memory on the driver for file lists that later queries can reuse; the feature is not available yet.

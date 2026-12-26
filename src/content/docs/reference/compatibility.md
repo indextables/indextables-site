@@ -3,8 +3,8 @@ title: Versions and compatibility
 description: Supported Spark, Scala, Java and platform versions, storage backends, and compatibility with tables written by 0.5.x.
 sidebar: { order: 5 }
 lid:
-  reviewed: 532725d
-  fingerprint: fa0ad39cc92e
+  reviewed: aa00f0b
+  fingerprint: 4dbd7882a20c
   class: derived
   cites: [SPARK-NB-PKG, SPARK-NB-LOAD, CORE-TF-PROT, CORE-STO-LOC, DF-AD-DEP, SPARK-SYNC-DW-010, CORE-BLD-MRG-014, CORE-STO-OP, SPARK-SYNC-DLT, SPARK-SYNC-ICE, CORE-SRD-DLT, CORE-SRD-ICE, CORE-SRD-DEL, CORE-FM-JSON, SPARK-OPS-CPU-012, SPARK-MNT-PRG, CORE-CACHE-L2, CORE-CF-FB]
   docs: [high-level-design.md#Wire compatibility at the latest format]

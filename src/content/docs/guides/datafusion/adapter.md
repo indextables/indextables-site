@@ -3,8 +3,8 @@ title: The DataFusion adapter
 description: What is pushed down, how scans are partitioned, listing modes, memory and metrics, and what is not there yet.
 sidebar: { order: 1 }
 lid:
-  reviewed: 532725d
-  fingerprint: 7fa790fdb298
+  reviewed: aa00f0b
+  fingerprint: 3d82e5c326a2
   class: derived
   cites: [DF-AD-REG, DF-AD-FAC, DF-AD-PROV, DF-AD-PUSH, DF-AD-IQ, DF-AD-IR, DF-AD-AGG, DF-AD-PART, DF-AD-UNIT, DF-AD-MEM, DF-AD-MET, DF-AD-RT, DF-AD-CDC, DF-AD-LIM, DF-AD-ERR]
 engine: [datafusion]

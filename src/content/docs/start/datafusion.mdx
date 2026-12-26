@@ -3,8 +3,8 @@ title: Get started with DataFusion
 description: Register an IndexTables table in a DataFusion session and search it from Rust.
 sidebar: { order: 3 }
 lid:
-  reviewed: 532725d
-  fingerprint: 951dd30ba7c5
+  reviewed: aa00f0b
+  fingerprint: 634b3f4b7b7b
   class: derived
   cites: [DF-AD-REG, DF-AD-PROV, DF-AD-FAC, DF-AD-IQ, DF-AD-PUSH, DF-AD-AGG, DF-AD-RT, DF-AD-DEP, SPARK-RD-MODE, CORE-CACHE-L2]
 engine: [datafusion]
@@ -127,7 +127,7 @@ The third argument pins a table version; `None` reads the latest.
 | Search syntax | `title indexquery 'fox'` | `indexquery(title, 'fox')` |
 | All-columns search | `indexqueryall('fox')` | `indexqueryall('fox')` |
 | Writes | Yes | Not yet |
-| Rows returned | At most 250 without a `LIMIT`, until you choose exact mode | All |
+| Rows returned | All matching rows by default. Opt-in fast mode can cap plain reads | All matching rows unless the query supplies a limit |
 | Aggregate pushdown | Counts, sums, min, max, and bucket functions | `count`, `sum`, `min`, `max` |
 | Maintenance commands | Yes | Run them from Spark |
 

@@ -1,61 +1,52 @@
 ---
 title: Fast and exact read modes
-description: Fast mode, the default, returns at most 250 rows of a query without a LIMIT. Exact mode returns all of them. What each guarantees.
+description: Exact mode returns every matching row by default. Use LIMIT or opt into fast mode to explore.
 sidebar: { order: 4 }
 lid:
-  reviewed: 532725d
-  fingerprint: 4d52d2d98745
+  reviewed: aa00f0b
+  fingerprint: b4b81c7bcae2
   class: derived
   cites: [SPARK-RD-MODE, SPARK-RD-LIM, CORE-SRCH-MODE, DF-AD-PUSH, SPARK-CFG-RD]
   docs: [spark/read/read-design.md#Read Modes and the Fast-Mode Cap]
 engine: [spark]
 ---
 
-IndexTables is often used interactively: search, look at some rows, refine. For that, returning a bounded number of rows quickly is better than returning millions slowly. Spark reads therefore have two modes. **`fast` is the default.** A query without a `LIMIT` of its own then returns at most 250 rows (`read.defaultLimit`). Set `spark.indextables.read.mode=exact` whenever you need all of them.
+For interactive exploration, add an explicit `LIMIT`. The bound is visible in the query and Spark can stop early when it can safely push it down.
 
-| | Fast | Exact |
-|---|---|---|
-| Rows returned to you | At most `read.defaultLimit` | All of them |
-| Tells you when it stopped early | Only in the driver's log and the Spark UI | Not applicable |
-| Input to writes, caches, joins, aggregates | Complete | Complete |
-| Filters and aggregates | The same | The same |
-
-## What fast mode limits, and what it never limits
-
-The limit applies only to rows a query **returns to a client**: `collect()`, `toPandas()`, `toLocalIterator()`, a result fetched over Spark Connect, and similar. Calls that carry their own limit, such as `show()`, `take()` and `head()`, use that one instead.
-
-It never applies where another computation consumes the rows, because there a partial input would give a wrong answer:
-
-- aggregates, joins, `DISTINCT`, window functions and sorts;
-- `df.cache()`, `persist()` and `checkpoint()`;
-- writes: `df.write`, `CREATE TABLE … AS SELECT`, `INSERT … SELECT`;
-- subqueries;
-- `df.rdd`, `foreach` and `foreachPartition`.
-
-So `spark.table("events").where(…).count()` counts every matching row, and copying a table always copies every row, in either mode.
-
-Use `read.capComputedResults` to control whether the limit also applies to results of a sort, join or aggregate.
-
-The limit is per query, not per file or task. Which rows you get can differ from one run to the next. A query over a union of tables returns at most the limit in total.
-
-### How you are told
-
-When the limit cuts a result short, the driver logs a warning that names the table, the limit and the setting for exact mode. The scan's `fastModeTruncated` metric in the Spark UI records it too. The rows themselves carry no mark, so a program that needs every row should use exact mode rather than look for the warning. A result with exactly as many rows as the limit also warns.
-
-## Choosing a mode
-
-```python
-# One read
-df = spark.read.format("indextables").option("spark.indextables.read.mode", "exact").load(root)
-
-# The session
-spark.conf.set("spark.indextables.read.mode", "exact")
+```sql
+SELECT id, message FROM events WHERE message indexquery 'disk' LIMIT 20;
 ```
 
-Use exact mode for jobs whose output is the rows themselves, such as exports that collect to the driver. Use fast mode for interactive search.
+For a dashboard or another client that cannot add a `LIMIT`, opt into fast mode for plain reads. Reset the session setting when you finish exploring.
 
-A `LIMIT` in your query replaces the fast-mode limit, even when it is larger. It is honoured in both modes, and pushed to the index when the index answers every filter exactly.
+```sql
+SET spark.indextables.read.mode=fast;
+SELECT id, message FROM events WHERE message indexquery 'disk';
+RESET spark.indextables.read.mode;
+```
 
-## DataFusion
+## Read modes
 
-The DataFusion adapter has no fast mode. A query without a `LIMIT` returns every row.
+**`exact` is the Spark default.** A plain query returns every matching row from its snapshot. `complete` is an alias for `exact`. In `fast` mode, a plain query without an explicit bound returns up to `read.defaultLimit` rows, 250 by default.
+
+For one read, use `.option("spark.indextables.read.mode", "fast")` on the Spark reader. The read option takes precedence over the table's transaction-log property, which takes precedence over the session setting. Changing the resolved mode makes a fresh query bypass the existing cache.
+
+| Query or client | What it returns |
+|---|---|
+| SQL `LIMIT n` or DataFrame `.limit(n)` | Up to `n` matching rows in either mode, even if `n` exceeds the fast-mode cap. |
+| `show(n)`, `head(n)` and `take(n)` | The client's explicit preview bound. |
+| Aggregates, sorts, distinct and windows | Complete results under the aggregation acceleration policy. In fast mode, `spark.indextables.read.capComputedResults=true` can cap an eligible result after computation. |
+| Joins, subqueries and set operations | Supported in exact mode. Spark refuses them during planning if any participating IndexTables read uses fast mode. |
+| Caches, writes and streaming | Cache partitions and writes receive complete input. Fast mode can cap an eligible result from a cached fast-mode plan. Streaming reads the files admitted by its own options. |
+
+The fast-mode cap applies per query to eligible client results such as `collect()`, `toPandas()`, `toLocalIterator()` and Spark Connect fetches. When the result reaches the cap, the driver warns that it may be truncated and the Spark UI exposes the `fastModeTruncated` metric. Use exact mode for exports that need every matching row.
+
+## Joins, subqueries and set operations
+
+Spark refuses these batch queries during planning when any participating IndexTables read uses fast mode, including a read through a cached DataFrame. The restriction covers joins, subquery expressions such as `IN (SELECT …)` and `EXISTS`, and set operations such as `UNION`, `INTERSECT` and `EXCEPT`. An explicit `LIMIT` does not lift it. Keep exact mode for these queries and add a `LIMIT` for exploration.
+
+A derived table in `FROM`, a view and a `WITH` query read once are allowed. Writes and streaming still receive complete input, including writes whose input is a join.
+
+## DataFusion and Python
+
+DataFusion and the native Python readers return all matching rows by default. Use the engine's own limit or preview for exploration.

@@ -3,8 +3,8 @@ title: Known limits
 description: What can give wrong, missing, doubled or old rows without an error in 0.1.0-alpha.1, what can lose data, and what is refused, each with what to do.
 sidebar: { order: 2 }
 lid:
-  reviewed: 532725d
-  fingerprint: c57710484239
+  reviewed: aa00f0b
+  fingerprint: eaefdd55a548
   class: derived
   cites: [SPARK-RD-LIM, SPARK-RD-AGG, CORE-AGG-CAP, SPARK-SYNC-WM, SPARK-SYNC-CMT, SPARK-MNT-DROP, SPARK-MNT-PRG, CORE-TF-CMT, SPARK-DW-ENT, SPARK-STR-CHG, CORE-FM-TOK, SPARK-RD-IQ, SPARK-CAT-DDL]
 engine: [spark, datafusion]
@@ -18,7 +18,7 @@ IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create ag
 
 | What happens | When | What to do |
 |---|---|---|
-| At most 250 rows come back | A Spark query without a `LIMIT`, in the default read mode. Counts, joins and writes are complete | Set `spark.indextables.read.mode` to `exact`. See [read modes](/guides/query/read-modes/) |
+| Up to 250 rows come back | The Spark query uses opt-in fast mode and has no `LIMIT` | Use exact mode for every matching row. Add a [`LIMIT`](/guides/query/read-modes/) to explore |
 | A search finds nothing although the word is there | The column is indexed as whole values, the default for strings, or the word has 255 bytes or more | Index the column [as `text`](/guides/tables/field-types/) at the first write |
 | `word~1` finds only that text | There is no fuzzy search on one word | Search the spellings with `OR`, or a prefix `wor*` |
 | A search in a join loses rows | The session lacks the IndexTables extension, or a DataFusion program did not call `register_index_query_functions` last | [Set the extension](/start/install/#start-spark-with-the-jars), or make that call last |
@@ -64,6 +64,7 @@ IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create ag
 
 | What | Instead |
 |---|---|
+| A join, subquery or set operation is refused during planning when an IndexTables read uses fast mode | Keep the default exact mode and add a [`LIMIT`](/guides/query/read-modes/) for exploration |
 | `count(DISTINCT …)`, `sum(a * 2)`, `sum` of a decimal and other aggregates that the index cannot compute | Set `spark.indextables.acceleration.policy.aggregation` to `fallback`. Spark then computes it from the rows |
 | `UPDATE`, `DELETE` and `MERGE INTO` on a standalone table | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows), or keep the data in Delta or Iceberg with a companion |
 | Reading an older version of a table from Spark | [Copy the table](/guides/maintenance/undo/) before a change that you may want to take back |
