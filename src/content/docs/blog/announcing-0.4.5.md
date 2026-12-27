@@ -13,6 +13,8 @@ lid:
   class: authored
 ---
 
+The performance figures in this post apply to IndexTables 0.4.5 and were not measured again for the current release.
+
 *IndexTables Team · 2026-02-02*
 
 We're excited to announce the release of **IndexTables 0.4.5**, a milestone update that advances performance, stability, usability, and cloud-scale readiness for large-scale data workloads.

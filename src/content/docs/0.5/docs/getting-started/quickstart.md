@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The setup time on this page is from the IndexTables 0.5.x guide and was not measured again for the current release.
+
 Get up and running with IndexTables in 5 minutes.
 
 ## 1. Create Sample Data

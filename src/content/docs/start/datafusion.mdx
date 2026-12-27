@@ -15,7 +15,13 @@ import { Steps } from '@astrojs/starlight/components';
 
 The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion.
 
-The quickest start is the [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) of the release: copy the folder and run it with `cargo run --release -- /data/indextables-quickstart 'fox'`. It is also the way to begin a project of your own. The steps below show what is in such a program.
+Check out the full release and run its [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) from the `examples/datafusion` directory:
+
+```sh
+cargo run --release -- /data/indextables-quickstart 'fox'
+```
+
+The example uses the adapter from the same checkout. To start your own project outside the checkout, use the tagged Git dependency and both patch tables below.
 
 <Steps>
 

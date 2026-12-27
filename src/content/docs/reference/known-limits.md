@@ -10,7 +10,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create again, and expect settings and messages to change. This page names the limits that matter most, with what to do about each. The [full list](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/alpha.md#known-limits) is in the product repository.
+IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create again, and expect settings and messages to change. This page names the limits that matter most, with what to do about each. The [product's alpha notes](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/alpha.md#known-limits) have the full list.
 
 ## Wrong, missing or old rows without an error
 
@@ -19,7 +19,8 @@ IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create ag
 | What happens | When | What to do |
 |---|---|---|
 | Up to 250 rows come back | The Spark query uses opt-in fast mode and has no `LIMIT` | Use exact mode for every matching row. Add a [`LIMIT`](/guides/query/read-modes/) to explore |
-| A search finds nothing although the word is there | The column is indexed as whole values, the default for strings, or the word has 255 bytes or more | Index the column [as `text`](/guides/tables/field-types/) at the first write |
+| A word search finds nothing although the word is there | The column is indexed as whole values, the default for strings | Index the column [as `text`](/guides/tables/field-types/) |
+| A word search misses a long word in a `text` column | The word is at or above the token length limit, 255 bytes by default | Set a higher [token length limit](/guides/tables/field-types/#very-long-words) when you first write the column. For a column with a recorded limit, write to a new table |
 | `word~1` finds only that text | There is no fuzzy search on one word | Search the spellings with `OR`, or a prefix `wor*` |
 | A search in a join loses rows | The session lacks the IndexTables extension, or a DataFusion program did not call `register_index_query_functions` last | [Set the extension](/start/install/#start-spark-with-the-jars), or make that call last |
 | Old rows | Spark cached them, and another application changed the table | `REFRESH TABLE` or `unpersist()`. See [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
@@ -40,6 +41,8 @@ IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create ag
 | Other rows than on the source, for `CHAR`, `VARCHAR` or collated columns | The companion compares byte by byte | Run such filters, sorts and groups on the source |
 | Fewer rows than in the source for `IS NOT NULL` or `=` on a `text` or `json` column, or values of another field of a struct | A build from before this release made the companion | Build it again at a new location |
 | Times are shifted | An Iceberg column of time without a time zone is read as UTC | Set the session's time zone to UTC |
+
+The alpha notes report that a general wildcard `LIKE` filter took about 7–8% longer on a Delta companion than on plain Delta. The test used 30 million rows on MinIO, with 95% of the rows synced and reads of unsynced rows enabled. A more selective filter can reduce the rows the pattern has to check.
 
 ### In a stream
 

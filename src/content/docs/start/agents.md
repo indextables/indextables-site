@@ -148,7 +148,7 @@ The session needs [a few lines of Rust](/start/datafusion/) first.
 - **Delete a table's folder and create the table again** while anything uses it. Overwrite the table instead.
 - **Delete or edit files under `_transaction_log/`**, or index files.
 - **Put credentials in code, in SQL, in a table property or in a location, or set them with `spark.conf.set`.** Spark then [writes them into its event log](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log).
-- **Quote a speed-up or a default from memory.** This site publishes no speed figures for the current version; defaults are in the [configuration reference](/reference/configuration/).
+- **Quote a speed-up or a default from memory.** Look up defaults in the [configuration reference](/reference/configuration/).
 
 ## When something fails
 

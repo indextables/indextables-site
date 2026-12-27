@@ -13,6 +13,8 @@ lid:
   class: authored
 ---
 
+The performance figures in this post apply to IndexTables 0.5.4 and were not measured again for the current release.
+
 *2026-03-15*
 
 IndexTables 0.5.4 introduces **streaming companion synchronization**, **unified native memory management**, and **Arrow FFI across all data paths**. Together these changes simplify the architecture, reduce serialization overhead, and make IndexTables behave more like a native Spark component rather than an external indexing engine.

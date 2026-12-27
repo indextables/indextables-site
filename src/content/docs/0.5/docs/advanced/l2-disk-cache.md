@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The performance figures on this page apply to IndexTables 0.5.x and were not measured again for the current release.
+
 Persistent NVMe caching for 10-50x faster repeated queries.
 
 ## Auto-Detection

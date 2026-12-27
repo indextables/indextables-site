@@ -12,7 +12,6 @@ engine: [spark, datafusion]
 
 There are several ways to find a few rows in a large table. This page says how each one works, what you have to run for it, and which to choose for which task. Some of the answers are "not IndexTables".
 
-- **No speed figures.** This site publishes no measurements of the current version yet. Until then this page says what a mechanism implies, not which system is faster.
 - **Sources.** What is said about another product comes from its own documentation. The footnotes give each page and the date it was read. Products change, so follow the link before you decide.
 
 ## Choose by task

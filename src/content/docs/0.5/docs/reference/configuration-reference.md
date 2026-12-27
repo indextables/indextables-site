@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The performance figures on this page apply to IndexTables 0.5.x and were not measured again for the current release.
+
 Complete reference of all IndexTables configuration settings. Settings can be configured as:
 
 - **Write options**: `.option("spark.indextables.setting", "value")` on DataFrameWriter

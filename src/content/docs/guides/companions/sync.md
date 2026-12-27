@@ -23,22 +23,22 @@ Run the build command again to sync. The companion remembers the columns, the in
 | Used when | A Delta or Iceberg companion has a watermark | First build; Parquet sources; the watermark's version is gone; the gap is too large; you pass `FULL` |
 | Result | Identical | Identical |
 
-Both index new files and invalidate index files whose source files were removed. A change to delete information can require re-indexing an existing file.
+Both index new files and replace index files affected by removals or changes to deletes. That can mean re-indexing unchanged source files that were grouped together with a changed or removed file.
 
 ## The watermark
 
 The watermark is the Delta version or Iceberg snapshot fully covered within the sync scope. It is stored in the companion's own transaction log.
 
 - It advances only in a sync's **last** commit, after every earlier commit succeeded.
-- A sync that fails leaves it where it was.
+- If a sync fails before the last commit, the watermark stays where it was. If the error says the outcome of the last commit is unknown, the watermark may already have advanced.
 
 ## Interrupted syncs
 
-Run the same command again, without `FROM VERSION` or `FROM SNAPSHOT`. It goes on from the watermark, and does not index a second time what the interrupted run has already committed. If the error says that the outcome of a commit is unknown, the companion may already show the new version; running the sync again is right in that case too.
+Run the same command again, without `FROM VERSION` or `FROM SNAPSHOT`. It resumes from the recorded watermark and takes earlier commits into account.
 
 ## What readers see meanwhile
 
-A sync of a companion that is already synced normally publishes everything in one commit. A reader finds the last synced version or the new one. If such a sync fails, the companion is as it was.
+A sync of a companion that is already synced normally publishes everything in one commit. A reader finds the last synced version or the new one. If the commit outcome is unknown, the new version may already be visible even though the command reported an error.
 
 **In these cases a reader can find rows missing, or some rows twice, until the sync has ended:**
 

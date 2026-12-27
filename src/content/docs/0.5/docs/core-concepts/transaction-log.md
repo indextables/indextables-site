@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The performance figures on this page apply to this older release and were not measured again for the current release.
+
 IndexTables uses a Delta Lake-style transaction log for atomic operations and time travel.
 
 ## Overview

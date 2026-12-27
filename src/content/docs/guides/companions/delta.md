@@ -34,7 +34,7 @@ For Delta, `CATALOG` is only the first part of that name. `'logs.events' CATALOG
 
 ## Keeping it current
 
-Run the same command again. The companion remembers the Delta version it last covered, its *watermark*, and applies only the commits since then: files added are indexed, and index files whose source files were removed are invalidated.
+Run the same command again. The companion remembers the Delta version it last covered, its *watermark*, and uses the commits since then to find what changed. It can re-index unchanged source files if they were grouped in the same index file as a changed or removed file.
 
 It reconciles against the whole table instead when the gap is larger than `companion.sync.maxIncrementalCommits`, or when Delta's log cleanup has removed a commit it needs. To apply again the changes made after an earlier version:
 

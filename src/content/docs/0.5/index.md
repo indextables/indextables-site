@@ -8,7 +8,7 @@ lid:
   class: authored
 ---
 
-These pages are the documentation of IndexTables 0.5.x, kept unchanged for people still running that line. For the current version, start at [Get started](/start/spark/).
+These pages are the documentation of IndexTables 0.5.x, kept for people still running that line. For the current version, start at [Get started](/start/spark/).
 
 ## Getting started
 

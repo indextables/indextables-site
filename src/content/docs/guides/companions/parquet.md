@@ -41,6 +41,8 @@ BUILD INDEXTABLES COMPANION FOR PARQUET 's3://my-bucket/raw/events'
   WITH STREAMING POLL INTERVAL 5 MINUTES;
 ```
 
+Keep visible non-Parquet files such as `README` out of the source directory and its subdirectories. A sync stops and names such a file. If the directory has no data files, the sync also stops and the companion keeps its previous rows. Check the source path before retrying.
+
 ## Old files written by Spark
 
 Spark 2, and later versions in legacy mode, wrote old dates and times in another calendar. A companion recognizes such files by the marks that Spark left in them.

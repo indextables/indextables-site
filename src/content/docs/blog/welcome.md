@@ -24,13 +24,13 @@ Six years ago, the data lakehouse revolution changed everything. Data stopped be
 
 But one domain missed the revolution: **search**. Observability and security search stacks are still dominated by closed, expensive ecosystems.
 
-**IndexTables brings that same open revolution to search** — with performance that rivals the biggest proprietary platforms, built entirely on open tech.
+**IndexTables brings open search to the lakehouse**, built entirely on open tech.
 
 Learn more: [Why IndexTables](/why/why-indextables/)
 
 ## What is IndexTables?
 
-IndexTables brings high-performance full-text search to Apache Spark. Built on [Tantivy](https://github.com/quickwit-oss/tantivy) and [Quickwit](https://quickwit.io), it runs embedded in Spark executors - no external servers required.
+IndexTables brings full-text search to Apache Spark. Built on [Tantivy](https://github.com/quickwit-oss/tantivy) and [Quickwit](https://quickwit.io), it runs inside Spark executors.
 
 ```python
 # Write with full-text indexing
@@ -52,12 +52,12 @@ logs.filter("content indexquery 'error AND database'").show()
 - **Spark Native**: Full filter pushdown, aggregate pushdown, and partition pruning with Spark SQL
 - **Cloud Ready**: QuickwitSplit format optimized for S3 and Azure with L2 disk cache on NVMe
 - **Full-Text Search**: IndexQuery operators with Tantivy/Quickwit syntax - boolean queries, phrase search, fuzzy matching
-- **10-1000x Faster Analytics**: Aggregations run directly in the search engine, not Spark
+- **Index Aggregates**: The index can answer counts and other supported aggregates
 - **Time-Series Analytics**: Built-in date histograms and bucket aggregations for log analysis
 
 ## Getting Started
 
-Check out our [Quickstart Guide](/start/spark/) to get up and running in 5 minutes.
+Run your first search with the [Quickstart Guide](/start/spark/).
 
 ## Stay Connected
 

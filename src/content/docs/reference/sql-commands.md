@@ -70,8 +70,8 @@ REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
 | `TARGET SIZE` | 5G. At least 1M. A file that has 45% of it is left as it is |
 | `MAX DEST SPLITS` | `merge.maxGroupsPerRun` |
 | `MAX SOURCE SPLITS PER MERGE` | 1,000. At least 2 |
-| `OLDER THAN` | 7 days. Less than 12 hours is refused |
-| `TRANSACTION LOG RETENTION` | `logRetention.duration`, 30 days |
+| `OLDER THAN` | 7 days. With retention checks enabled, an age below the table's recorded minimum for orphan files is refused. That minimum defaults to 12 hours |
+| `TRANSACTION LOG RETENTION` | `logRetention.duration`, 30 days by default. With retention checks enabled, the minimum is 24 hours |
 
 See [maintenance](/guides/maintenance/overview/) and [what a purge returns](/guides/maintenance/purge/#what-a-purge-returns).
 

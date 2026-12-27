@@ -113,7 +113,7 @@ ixt.count_rows("/data/events", session=session)
 ixt.count_rows("/data/events", query=ixt.indexquery("message", "reset"), session=session)
 ```
 
-Without a query, the count comes from the table's log. With one, the matches are counted in the index. For the rows of a Polars filter, use `select(pl.len())`.
+Without a query, the count uses the table's log and opens each index file whose row count is missing from it. With a query, the matches are counted in the index. For the rows of a Polars filter, use `select(pl.len())`.
 
 ## Aggregate from the index
 

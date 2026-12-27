@@ -79,7 +79,7 @@ Adjacent words without an operator must all match. **Write `AND`, `OR` and `NOT`
 | `field:[a TO b]`, `field:{a TO b}` | A range, `[ ]` inclusive and `{ }` exclusive; `*` is an open bound | `status:[500 TO 599]` |
 | `field:>a`, `>=`, `<`, `<=` | An open-ended range | `latency_ms:>1000` |
 | `field:IN [a b c]` | Any of the listed values | `level:IN [ERROR FATAL]` |
-| `field:*` | Rows where the field has a value. Not available on a tokenized text column | `user_id:*` |
+| `field:*` | Rows where the field has a value. Needs fast data or a presence hash. For a tokenized column, the fast data must store the whole value | `user_id:*` |
 | `*` | Every row | `*` |
 | `field.path:word` | A path inside a struct, map, array, JSON or Variant column | `payload.user.city:Lisbon` |
 | `\` | Escapes the next character | `path:\/var\/log` |

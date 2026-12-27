@@ -9,6 +9,7 @@
 - [x] **SITE-CONT-LEGACY-001**: Where a page sets `legacy: true`, the page header shall state that it was written for IndexTables 0.5.x and link to the migration guide.
 - [x] **SITE-CONT-LEGACY-002**: The site shall publish each blog post of the 0.5.x site under `/blog/<slug>/` with `legacy: true`, and shall show its original date, authors and tags under its title.
 - [x] **SITE-CONT-LEGACY-003**: The site shall publish each documentation page of the 0.5.x site under `/0.5/docs/<path>/` with `legacy: true`, excluded from site search and from `llms-full.txt`, with an index of them at `/0.5/`.
+- [x] **SITE-CONT-LEGACY-004**: Where a legacy page includes performance figures, its opening text shall state that they apply to the older release and were not measured again for the current release.
 - [x] **SITE-CONT-FEED-001**: The site shall publish an RSS feed at `/blog/rss.xml` and an Atom feed at `/blog/atom.xml` listing every dated blog post, newest first, with each entry's identifier equal to the post's address on the 0.5.x site.
 - [x] **SITE-CONT-REDIR-001**: The site shall redirect each path listed in `data/redirects.yaml` to the address given for it.
 - [x] **SITE-CONT-REDIR-002**: If a path in `data/legacy-sitemap.txt` is neither a page nor a redirect, or a redirect points to no page, then the site check shall fail naming the path.

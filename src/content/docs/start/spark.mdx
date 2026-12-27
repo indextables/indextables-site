@@ -182,7 +182,7 @@ spark.sql(build).show(truncate=False)
 spark.read.format("indextables").load(companion).where("message indexquery 'disk'").show()   # ids 1, 2 and 3
 ```
 
-The second run indexes only what changed, deleted rows included. The Delta table itself is never changed. The rows still come from its files, so do not delete it.
+The second run picks up new rows and removes rows that were deleted from Delta. It can re-index unchanged files grouped with a changed file, or [compare all the source files](/guides/companions/sync/#incremental-and-full) if it cannot use the recent commits. Keep the Delta table: the companion still reads its files.
 
 ## Three things to know early
 

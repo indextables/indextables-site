@@ -45,8 +45,8 @@ What changes is how much is read, not which rows match. The [known limits](/refe
 | `=`, `IN` | Tokenized text column | Narrowed by the index, then re-checked |
 | `<`, `>`, `BETWEEN`, `IS NULL`, `IS NOT NULL` | Tokenized text column | Evaluated by the engine |
 | `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index. In a companion of a Delta table with [column mapping](/guides/companions/delta/#column-mapping), a renamed member is checked by the engine |
-| `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Whole-value string | Answered by the index. If any index file in the query was written by 0.5.x, the engine re-checks |
-| Other `LIKE` patterns, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine |
+| `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Indexed whole-value string | Answered by the index when its files record support for whole-value patterns and the pattern fits the regular expression compile limit. Otherwise the engine evaluates it |
+| Other `LIKE` patterns such as `'%a%b'`, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine, which can have to scan every row that passes the other filters |
 | `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |
 
 To search for words in a tokenized text column, use [`indexquery`](/guides/query/indexquery/). The index does not answer `LIKE` on such a column.

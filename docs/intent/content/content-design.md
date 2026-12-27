@@ -21,7 +21,7 @@ Pages are Markdown or MDX files under `src/content/docs/`. Their frontmatter is 
 Upstream is still changing some areas. The site handles them by rule, not by judgement page by page:
 
 - **Defaults** are listed on the generated configuration reference. Another page names the key and links to it. It states the value too only where a reader who does not know it gets an incomplete result, loses data or cannot act on a message: the row limit of a plain query, the times after which a purge may delete a file, the sizes beyond which a sync is published in parts. The defaults of SQL clauses, which that reference does not list, stand in the SQL reference. A re-pin that changes such a value changes the page.
-- **Performance**: no latency, request count, throughput or speed-up for the current version on any page. Speed is described by mechanism (an index lookup instead of a scan). Figures from 0.5.x appear only on legacy pages and in the talk, labelled as such.
+- **Performance**: describe speed by mechanism, such as an index lookup replacing a scan. The known limits page gives the measured general-wildcard `LIKE` comparison from the alpha notes with the amount of data, storage and sync state. Legacy performance figures are labelled with the release they describe.
 - **Areas still changing** (clustering, profiling output and span names, the credential access-check model) get a page with `status: changing` that states what is settled and nothing else.
 
 ## Sources of a statement
@@ -46,9 +46,11 @@ A page that names a setting sends the reader to the configuration reference, so 
 
 ## Legacy content
 
-The six blog posts of the 0.5.x site are kept under `/blog/` with `legacy: true`, which shows a notice that the post predates the rebuild and links to the migration guide. Their text is not edited to match the current version. Each keeps its date, authors and tags, shown under the title. The posts had no images.
+The six blog posts of the 0.5.x site are kept under `/blog/` with `legacy: true`, which shows a notice that the post predates the rebuild and links to the migration guide. Each keeps its date, authors and tags, shown under the title. The posts had no images. Keep release-specific claims in their historical context, remove unsupported claims in the welcome post, and correct misleading access guidance.
 
 The documentation of the 0.5.x site is archived under `/0.5/docs/`, at the same paths it had under `/docs/`, with the same notice. Archive pages are left out of site search and of `llms-full.txt`, so a reader or an agent looking for current behavior does not land on them; `llms.txt` lists them under a heading that says what they are.
+
+A legacy page with performance figures opens with a line stating that they apply to the older release and were not measured again for the current release.
 
 ## Feeds
 
@@ -93,4 +95,4 @@ A statement about another product rests on that product's current official docum
 | Still-changing areas | A short page marked `changing` | Omitting the page hides that the feature exists; writing it fully means rewriting it |
 | Sources of outside facts | Footnotes with a link and a date, checked | A plain list of links at the end: a reader cannot tell which statement rests on which page |
 | Comparison without measurements | Describe what each mechanism implies | Waiting for benchmarks leaves a newcomer without the most common answer; quoting other parties' figures compares different set-ups |
-| Old blog text | Kept verbatim with a notice | Rewriting history; dropping posts breaks inbound links |
+| Old blog text | Preserve the releases and their context, with corrections for access guidance and unsupported welcome claims | Rewriting the posts for the current release loses their original context; dropping posts breaks inbound links |

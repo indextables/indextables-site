@@ -83,7 +83,7 @@ pyspark --jars "$(ls *.jar | paste -sd, -)" \
 ```
 
 - **The extension** adds the `indexquery` operator and the IndexTables SQL commands. It also keeps searches on the right column in joins.
-- **The cache folder** must be on a local disk that every machine can write to. Give each Spark application a folder of its own. Without one, queries are refused, unless you set `spark.indextables.cache.disk.enabled=false`. See [caches](/guides/operations/caches-and-prewarm/).
+- **The cache folder** must be on writable local disk. IndexTables discovers a writable `/local_disk0` automatically. If only executors have it, set `spark.indextables.cache.disk.path=/local_disk0` at startup so the driver can plan queries. You can also give the application a local directory of its own as in the example above. Without a usable cache, queries are refused unless you set `spark.indextables.cache.disk.enabled=false`. See [caches](/guides/operations/caches-and-prewarm/).
 - **Spark returns every matching row by default.** Add a `LIMIT` for exploration. See [read modes](/guides/query/read-modes/) for the opt-in fast mode.
 - IndexTables unpacks its native library into Java's temporary folder. To use another folder, set `spark.indextables.native.extractionDir`.
 

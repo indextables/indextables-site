@@ -49,6 +49,8 @@ The catalog can issue credentials for the table's metadata. Data files are read 
 
 Run the same command again. The companion remembers the snapshot it last covered and applies only the changes since. It reconciles against the whole table instead when that snapshot has expired, or when either of the two snapshots has more manifests that the other lacks than `companion.sync.iceberg.maxIncrementalManifests` allows.
 
+Run an explicit sync after a supported schema change such as adding a top-level column. It can record the change even when the snapshot stays the same, so the companion is ready for the next dual write.
+
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   CATALOG 'prod' TYPE 'rest'
@@ -74,10 +76,18 @@ A partition spec that evolved is supported as long as the live files' specs shar
 
 Older data files can still hold a field of a struct under its former name.
 
+Check the [name mapping](#files-without-iceberg-field-ids) before rewriting imported files.
+
 | What happened to the field | What you see | Do this |
 |---|---|---|
 | Renamed, or dropped and added again | `BUILD INDEXTABLES COMPANION` fails and names the column and the field. Excluding the column does not help | Rewrite the files with Iceberg's `rewrite_data_files` and `rewrite-all`, then build the companion again |
 | Added | The build succeeds, but queries of the struct are refused | The same |
+
+## Files without Iceberg field IDs
+
+Files imported through `add_files`, `migrate` or `snapshot` may lack Iceberg field IDs. Check the table's `schema.name-mapping.default` before rewriting those files. Without a valid mapping, Iceberg can read the wrong column or return `NULL` for struct members. Rewriting at that point can permanently store the wrong values. Restore a mapping that matches the files and verify the source values before rewriting. Then build the companion again if the sync still refuses it.
+
+If a column or struct member took a name that used to belong to another field and the sync reports a mapping conflict, build a new companion at a new location. If that build also fails, verify the mapping and source values before rewriting.
 
 ## Limits
 
@@ -86,7 +96,7 @@ Older data files can still hold a field of a struct under its former name.
 - **No time travel.** A companion of an older snapshot is not offered.
 - **Parquet data files only.** A live data file in another format fails the sync, naming the file.
 - **Parquet delete files only.** An applicable Avro or ORC delete file fails the sync, naming the file.
-- Tables that contain files without Iceberg's field IDs, which came in through `add_files`, `migrate` or `snapshot`, can be refused. The error names a file. Rewrite the files as above.
+- A sync can refuse files without Iceberg field IDs, for example when equality deletes apply to them. Check the [name mapping and source values](#files-without-iceberg-field-ids) before rewriting.
 - A table of format version 3 that still has a snapshot from the time of version 1 cannot be synced; the error names `TableMetadataEnum`. Remove old snapshots with `expire_snapshots`.
 - A `variant` data column must be excluded with `EXCLUDE COLUMNS`; a `variant` partition column fails.
 - Very large table metadata is bounded by `iceberg.maxMetadataBytes`.

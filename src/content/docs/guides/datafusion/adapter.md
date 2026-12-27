@@ -20,14 +20,14 @@ For a first query, see [Get started with DataFusion](/start/datafusion/).
 |---|---|
 | Projection | Yes: only requested columns are read |
 | Filters: `=`, `IN`, ranges, null tests, `AND`/`OR`/`NOT` | Yes, each reported to DataFusion as exact or inexact |
-| `LIKE 'abc%'`, `'%abc'`, `'%abc%'`; `starts_with`, `ends_with`, `contains` | Yes, on whole-value string columns |
+| `LIKE 'abc%'`, `'%abc'`, `'%abc%'`; `starts_with`, `ends_with`, `contains` | Exact on indexed whole-value strings when the index files support the pattern and it fits the regular expression compile limit |
 | `indexquery(col, 'q')`, `indexqueryall('q')` | Yes |
-| `LIMIT` | Yes |
+| `LIMIT` | Reaches the scan only when all filters it receives are exact |
 | `count`, `sum`, `min`, `max`, with `GROUP BY` columns | Yes, through a physical optimizer rule |
 | `avg`, `count(DISTINCT …)`, bucket functions, aggregates over expressions | No: DataFusion computes them |
 | Sort and top-N | No |
 
-Filters the index cannot answer exactly stay in DataFusion's plan. One difference to know: a filter on a float or double column that the index answers alone takes `-0.0` and `0.0` as equal, and DataFusion itself does not.
+Filters the index cannot answer exactly stay in DataFusion's plan. General wildcard patterns such as `LIKE '%a%b'`, `ILIKE` and `RLIKE` can require scanning the surviving rows. Even a small `LIMIT` can require reading many rows to find enough matches. A filter on a float or double column that the index answers alone takes `-0.0` and `0.0` as equal, and DataFusion itself does not.
 
 Column names are matched exactly, with their case. DataFusion lowercases unquoted names in SQL, so write `"userId"` in double quotes for a column named `userId`.
 

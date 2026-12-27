@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The performance figures on this page apply to IndexTables 0.5.x and were not measured again for the current release.
+
 Pre-warm index caches across all executors to make queries instant and dramatically reduce object storage calls.
 
 ## Why Prewarm?

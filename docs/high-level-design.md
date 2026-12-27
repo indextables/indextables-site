@@ -38,7 +38,7 @@ The site is a static site whose content is downstream of the product's arrow of 
 
 ## Non-goals
 
-- Maintaining documentation for IndexTables 0.5.x. Its blog posts and documentation are archived unchanged and labelled (the documentation under `/0.5/`); a migration guide covers the move.
+- Maintaining documentation for IndexTables 0.5.x. Its blog posts and documentation are archived and labelled (the documentation under `/0.5/`); a migration guide covers the move. Historical pages keep their original performance figures and may correct data access guidance or remove unsupported claims from the welcome post.
 - Publishing performance numbers before upstream has measured them.
 - Versioned documentation, until the product has a second release.
 - Choosing the agent that redrafts derived pages. The sync produces a report any agent or person can act on.

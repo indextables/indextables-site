@@ -21,7 +21,7 @@ IndexTables is a library. It runs inside your Spark or DataFusion processes, wit
 | Local disk of each executor | The [disk cache](/guides/operations/caches-and-prewarm/), and working files during writes and merges | Whoever can read that directory |
 | Memory of each process | Caches and results | The process |
 
-**An index contains data.** A companion does not copy your rows, but the words and values of the indexed columns are in its files. Protect the companion's location as you protect the source. Leave a sensitive column out of the index with `EXCLUDE COLUMNS`.
+**An index contains data.** A companion stores words and values from its source. Searches, counts and other aggregates can answer from the companion's files alone. `EXCLUDE COLUMNS` leaves a column out of the index. Queries can still retrieve that column when they have access to the source files.
 
 **Files are not encrypted by IndexTables.** Use the encryption of your storage service and of your local disks. The disk cache stays after a restart; empty it with `FLUSH INDEXTABLES DISK CACHE`, or remove the directory while no process uses it.
 
@@ -32,7 +32,7 @@ IndexTables opens connections only to what you configure: storage, a catalog, a 
 IndexTables has no users, roles, or row and column rules of its own. Access to a table is access to its storage.
 
 - Permission to look up a name in a catalog does not give permission to read the table.
-- Access rules that a catalog places on a source table, such as row filters or column masks, are not copied to a companion. Give the companion's location only to people who may see everything in it.
+- A companion does not enforce the source table's catalog row filters or column masks, even when it reads from the source files. Give access to the companion's location only to people who may see every row and column of the source. Apply the same rule to a table written as a copy of protected data.
 - How a shared cache checks a session's permission is described under [the access model](/guides/storage/access-model/).
 
 ## Permissions on storage

@@ -60,10 +60,10 @@ The compatibility baseline is the released IndexTables 0.5.5.
 
 | | |
 |---|---|
-| Standalone tables written by 0.5.0 to 0.5.5 | Read and extended in place. [Some need one overwrite](/guides/migrate/from-0-5/#which-tables-carry-over) before an append |
-| Companions of Delta tables and Parquet directories | Read after one sync. Those of a Parquet directory with more than one partition column must be built again |
+| Standalone tables written by 0.5.0 to 0.5.5 | Usually read and extended in place. [Check the exceptions](/guides/migrate/from-0-5/#which-tables-carry-over) for legacy JSON checkpoints after `TRUNCATE`, maps keyed by dates or timestamps, structs with a binary member, and tables that need an overwrite before appending |
+| Companions of Delta tables and Parquet directories | Usually readable before the recommended [first sync](/guides/migrate/from-0-5/#companions). Delta deletion vectors or column mapping require that sync before reading. Parquet companions with more than one partition column must be built again |
 | Companions of Iceberg tables | Refused, for reads and for syncs. [Build them again](/guides/migrate/from-0-5/#companions) at a new location |
-| 0.5.4 writers at the same time | Not supported: a commit can be lost |
+| 0.5.0–0.5.4 readers and writers | Stop them before the first write with this release. A 0.5.3 or 0.5.4 append can commit and still report failure, so a retry can duplicate rows |
 | Tables whose `partitionBy` changed | Refused. [Copy them with 0.5.5](/guides/migrate/from-0-5/#tables-written-with-two-partitionings) |
 | Tables written here, read by 0.5.5 | Subject to the limits below, including recorded row-level deletes, Variant columns and `text_and_string` companions |
 

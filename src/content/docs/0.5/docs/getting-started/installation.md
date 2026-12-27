@@ -8,6 +8,8 @@ lid:
   class: authored
 ---
 
+The setup time on this page is from the IndexTables 0.5.x guide and was not measured again for the current release.
+
 Add IndexTables to your project.
 
 ## Maven
