@@ -10,9 +10,9 @@ lid:
 engine: [spark, datafusion]
 ---
 
-The release is `0.1.0-alpha.1`. It is an alpha: use it with data that you can create again, and read the [known limits](/reference/known-limits/) before you rely on a result. The [project status](/why/project-status/) says what may change.
+The release is `0.7.0-alpha.1`. It is an alpha: use it with data that you can create again, and read the [known limits](/reference/known-limits/) before you rely on a result. The [project status](/why/project-status/) says what may change.
 
-It is published [on GitHub](https://github.com/indextables/indextables/releases/tag/v0.1.0-alpha.1) only. There is no Maven, PyPI or crates.io package.
+It is published [on GitHub](https://github.com/indextables/indextables/releases/tag/v0.7.0-alpha.1) only. There is no Maven, PyPI or crates.io package.
 
 ## What you need
 
@@ -23,7 +23,7 @@ It is published [on GitHub](https://github.com/indextables/indextables/releases/
 
 | | Spark 4.2 | Spark 3.5 |
 |---|---|---|
-| IndexTables, from the release | `indextables-spark-4.2_2.13-0.1.0-alpha.1.jar` | `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar` |
+| IndexTables, from the release | `indextables-spark-4.2_2.13-0.7.0-alpha.1.jar` | `indextables-spark-3.5_2.12-0.7.0-alpha.1.jar` |
 | Arrow C Data, from Maven Central | `arrow-c-data-19.0.0.jar` | `arrow-c-data-12.0.1.jar` |
 
 These IndexTables jars work on all four kinds of machines. A jar with a platform in its name, such as `linux-x86_64`, is smaller and works on that one only.
@@ -35,8 +35,8 @@ In an empty folder, for Spark 4.2:
 ```bash
 python3 -m venv venv && source venv/bin/activate
 pip install pyspark==4.2.0
-release=https://github.com/indextables/indextables/releases/download/v0.1.0-alpha.1
-curl -fLO $release/indextables-spark-4.2_2.13-0.1.0-alpha.1.jar
+release=https://github.com/indextables/indextables/releases/download/v0.7.0-alpha.1
+curl -fLO $release/indextables-spark-4.2_2.13-0.7.0-alpha.1.jar
 curl -fLO $release/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
 curl -fO https://repo1.maven.org/maven2/org/apache/arrow/arrow-c-data/19.0.0/arrow-c-data-19.0.0.jar
@@ -47,8 +47,8 @@ For Spark 3.5:
 ```bash
 python3 -m venv venv && source venv/bin/activate
 pip install pyspark==3.5.9
-release=https://github.com/indextables/indextables/releases/download/v0.1.0-alpha.1
-curl -fLO $release/indextables-spark-3.5_2.12-0.1.0-alpha.1.jar
+release=https://github.com/indextables/indextables/releases/download/v0.7.0-alpha.1
+curl -fLO $release/indextables-spark-3.5_2.12-0.7.0-alpha.1.jar
 curl -fLO $release/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS   # on macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
 curl -fO https://repo1.maven.org/maven2/org/apache/arrow/arrow-c-data/12.0.1/arrow-c-data-12.0.1.jar
@@ -108,7 +108,7 @@ If it fails, find the message under [troubleshooting](/guides/operations/trouble
 
 ## DataFusion and Polars
 
-Both are built from source. The DataFusion adapter is the Rust crate `indextables-datafusion`; start from the [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) and see [Get started with DataFusion](/start/datafusion/). The Python package for [Polars and Arrow](/guides/polars/read-tables/) is experimental.
+Both are built from source. The DataFusion adapter is the Rust crate `indextables-datafusion`; start from the [example program](https://github.com/indextables/indextables/tree/v0.7.0-alpha.1/examples/datafusion) and see [Get started with DataFusion](/start/datafusion/). The Python package for [Polars and Arrow](/guides/polars/read-tables/) is experimental.
 
 ## Build from source
 
@@ -124,12 +124,12 @@ sudo apt-get install git openjdk-17-jdk-headless maven python3 \
 Install Rust with [rustup](https://rustup.rs). Then build in a Git clone, not in an unpacked archive:
 
 ```bash
-git clone --branch v0.1.0-alpha.1 https://github.com/indextables/indextables
+git clone --branch v0.7.0-alpha.1 https://github.com/indextables/indextables
 cd indextables
 mvn -B -Pspark-3.5 install -Dmaven.test.skip=true    # or -Pspark-4.x for Spark 4.2
 ```
 
-Maven puts the IndexTables jar and the Arrow C Data jar into the local repository, `~/.m2/repository`. On Linux ARM64, the Spark 3.5 build needs one more file; Maven stops and names it. [Building](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/building.md) has the details.
+Maven puts the IndexTables jar and the Arrow C Data jar into the local repository, `~/.m2/repository`. On Linux ARM64, the Spark 3.5 build needs one more file; Maven stops and names it. [Building](https://github.com/indextables/indextables/blob/v0.7.0-alpha.1/docs/building.md) has the details.
 
 ## Coming from 0.5.x
 

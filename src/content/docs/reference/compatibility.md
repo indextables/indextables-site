@@ -11,14 +11,14 @@ lid:
 engine: [spark, datafusion]
 ---
 
-This page is about IndexTables `0.1.0-alpha.1`, under the Apache License 2.0. The versions below are those it is built and tested with.
+This page is about IndexTables `0.7.0-alpha.1`, under the Apache License 2.0. The versions below are those it is built and tested with.
 
 ## Engines
 
 | Engine | Version | How to get it |
 |---|---|---|
-| Apache Spark | 3.5.9, Scala 2.12 | [Release file](/start/install/) `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar`, with Arrow C Data 12.0.1 |
-| Apache Spark | 4.2.0, Scala 2.13 | [Release file](/start/install/) `indextables-spark-4.2_2.13-0.1.0-alpha.1.jar`, with Arrow C Data 19.0.0 |
+| Apache Spark | 3.5.9, Scala 2.12 | [Release file](/start/install/) `indextables-spark-3.5_2.12-0.7.0-alpha.1.jar`, with Arrow C Data 12.0.1 |
+| Apache Spark | 4.2.0, Scala 2.13 | [Release file](/start/install/) `indextables-spark-4.2_2.13-0.7.0-alpha.1.jar`, with Arrow C Data 19.0.0 |
 | Apache DataFusion | 55.2.0 with Arrow 59.3.1, and Rust 1.99.0 or later | [From source](/start/datafusion/), the crate `indextables-datafusion` |
 | Polars, experimental | 2.2.0 and no other, with CPython 3.11 to 3.14 | [From source](/guides/polars/read-tables/#install), the Python package `indextables` |
 

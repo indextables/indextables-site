@@ -152,4 +152,4 @@ See [Multi-Region Table Roots](/concepts/standalone-and-companion/) for the full
 ```
 
 For full installation options, see the [Installation guide](/start/install/).
-For the complete list of changes, see the [release notes on GitHub](https://github.com/indextables/indextables_spark/releases/tag/v0.5.4).
+For the complete list of changes, see the [release notes on GitHub](https://github.com/indextables/indextables/releases/tag/v0.5.4).

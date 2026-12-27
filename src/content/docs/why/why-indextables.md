@@ -60,7 +60,7 @@ The first column describes Delta, Iceberg and Parquet in general terms. Each has
 - **Relevance-ranked search as a product feature**, with scoring and tuning. IndexTables is built for filtering and retrieval inside a query engine.
 - **Low-latency serving to many concurrent end users.** Queries run as Spark or DataFusion queries, with the start-up and scheduling costs of those engines.
 - **Writes to Azure or GCS.** This release only reads there. See [availability](/reference/availability/).
-- **Data you cannot create again.** The first release, `0.1.0-alpha.1`, is an alpha. Read the [project status](/why/project-status/) and the [known limits](/reference/known-limits/) before you depend on it.
+- **Data you cannot create again.** The current release, `0.7.0-alpha.1`, is an alpha, and the first release of a new implementation. Read the [project status](/why/project-status/) and the [known limits](/reference/known-limits/) before you depend on it.
 
 ## About speed
 

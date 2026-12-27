@@ -31,14 +31,14 @@ from pyspark.sql import SparkSession
 
 spark = (SparkSession.builder
   .config("spark.sql.extensions", "io.indextables.extensions.IndexTablesSparkExtensions")
-  .config("spark.jars", "indextables-spark-4.2_2.13-0.1.0-alpha.1.jar,arrow-c-data-19.0.0.jar")
+  .config("spark.jars", "indextables-spark-4.2_2.13-0.7.0-alpha.1.jar,arrow-c-data-19.0.0.jar")
   .config("spark.indextables.cache.disk.path", "/data/indextables-cache")
   .getOrCreate())
 ```
 
 If a session is already running, as in most notebooks, `getOrCreate()` cannot add the jars or the extension: set them in the cluster's configuration and restart.
 
-[Install](/start/install/) has the commands that download and check the two files. For Spark 3.5 they are `indextables-spark-3.5_2.12-0.1.0-alpha.1.jar` and `arrow-c-data-12.0.1.jar`. There is no Maven or PyPI package.
+[Install](/start/install/) has the commands that download and check the two files. For Spark 3.5 they are `indextables-spark-3.5_2.12-0.7.0-alpha.1.jar` and `arrow-c-data-12.0.1.jar`. There is no Maven or PyPI package.
 
 On Spark 4.2, tables used **by name** need one more setting: `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`. If the session uses [Delta's or Iceberg's catalog](/guides/catalogs/delta-and-iceberg/) there, keep that one.
 

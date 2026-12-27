@@ -15,7 +15,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 The adapter is a `TableProvider` for DataFusion. Filters, `indexquery` and simple aggregates are pushed into the index; everything else is ordinary DataFusion.
 
-Check out the full release and run its [example program](https://github.com/indextables/indextables/tree/v0.1.0-alpha.1/examples/datafusion) from the `examples/datafusion` directory:
+Check out the full release and run its [example program](https://github.com/indextables/indextables/tree/v0.7.0-alpha.1/examples/datafusion) from the `examples/datafusion` directory:
 
 ```sh
 cargo run --release -- /data/indextables-quickstart 'fox'
@@ -34,7 +34,7 @@ The example uses the adapter from the same checkout. To start your own project o
    rust-version = "1.99.0"
 
    [dependencies]
-   indextables-datafusion = { git = "https://github.com/indextables/indextables", tag = "v0.1.0-alpha.1" }
+   indextables-datafusion = { git = "https://github.com/indextables/indextables", tag = "v0.7.0-alpha.1" }
    datafusion = { version = "=55.2.0", default-features = false, features = ["sql"] }
    tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
    ```

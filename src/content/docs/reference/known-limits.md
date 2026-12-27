@@ -1,6 +1,6 @@
 ---
 title: Known limits
-description: What can give wrong, missing, doubled or old rows without an error in 0.1.0-alpha.1, what can lose data, and what is refused, each with what to do.
+description: What can give wrong, missing, doubled or old rows without an error in 0.7.0-alpha.1, what can lose data, and what is refused, each with what to do.
 sidebar: { order: 2 }
 lid:
   reviewed: aa00f0b
@@ -10,7 +10,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-IndexTables `0.1.0-alpha.1` is an alpha. Use it with data that you can create again, and expect settings and messages to change. This page names the limits that matter most, with what to do about each. The [product's alpha notes](https://github.com/indextables/indextables/blob/v0.1.0-alpha.1/docs/alpha.md#known-limits) have the full list.
+IndexTables `0.7.0-alpha.1` is an alpha. Use it with data that you can create again, and expect settings and messages to change. This page names the limits that matter most, with what to do about each. The [product's alpha notes](https://github.com/indextables/indextables/blob/v0.7.0-alpha.1/docs/alpha.md#known-limits) have the full list.
 
 ## Wrong, missing or old rows without an error
 

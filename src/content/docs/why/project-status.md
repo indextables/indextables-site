@@ -11,7 +11,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-The current release is **`0.1.0-alpha.1`**, the first public release of the rebuilt engine. Get it from the [release page on GitHub](https://github.com/indextables/indextables/releases/tag/v0.1.0-alpha.1); [Install](/start/install/) has the steps. There is no Maven, PyPI or crates.io package.
+The current release is **`0.7.0-alpha.1`**. It is the first release of a new implementation, and it follows IndexTables 0.5.x. Get it from the [release page on GitHub](https://github.com/indextables/indextables/releases/tag/v0.7.0-alpha.1); [Install](/start/install/) has the steps. There is no Maven, PyPI or crates.io package.
 
 ## What Alpha means here
 
@@ -47,7 +47,9 @@ The current release is **`0.1.0-alpha.1`**, the first public release of the rebu
 
 Versions with a suffix such as `-alpha.1` are pre-releases. During that time this site is at `preview.indextables.io`. It moves to `www.indextables.io` with the first release without such a suffix. The site describes one release and names, at the foot of each page, the commit it was checked at.
 
-There is one line of development, the `main` branch. When you report something, give the release, or the commit you built.
+Version numbers go on from those of the earlier implementation, IndexTables 0.5.x. Both are in the same repository: its former name was `indextables_spark`. The code of 0.5.x is on the branch [`0.5.x`](https://github.com/indextables/indextables/tree/0.5.x), and the old releases and tags stay where they were.
+
+Development goes on in the `main` branch. When you report something, give the release, or the commit you built.
 
 ## Get help and report problems
 

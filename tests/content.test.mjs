@@ -46,7 +46,8 @@ test('the known limits are linked from where a reader starts', () => {
 test('pages name one release of the current product', () => {
   const { version } = YAML.parse(readFileSync(new URL('../data/agent-facts.yaml', import.meta.url), 'utf8'));
   for (const p of pages().filter((x) => !x.data.legacy))
-    for (const [v] of p.text.matchAll(/\b0\.1\.0-[A-Za-z]+(?:\.\d+)?/g)) assert.equal(v, version, p.rel);
+    for (const [v] of p.text.matchAll(/\b0\.\d+\.\d+(?:-(?:alpha|beta|rc|SNAPSHOT)(?:\.?\d+)?|(?:a|b|rc)\d+)\b/g))
+      assert.equal(v, v.includes('-') ? version : version.replace('-alpha.', 'a').replace('-beta.', 'b').replace('-rc.', 'rc'), p.rel);
 });
 
 // @spec SITE-CONT-KEY-001

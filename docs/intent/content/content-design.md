@@ -34,7 +34,7 @@ A page rests on the pinned commit of the product: its designs and requirements, 
 
 ## The release
 
-The site describes one release. `data/agent-facts.yaml` names it, and every page that names a version of the current product names the same one. Links to the files of the release and to its example programs use the release tag. Links to requirements use the pinned commit of `upstream/lock.yaml`. So a new release changes the version in one file, the pages the check then lists, and the pin.
+The site describes one release. `data/agent-facts.yaml` names it, and every page that names a pre-release of the current product names the same one, in the form of the release tag or, for a Python wheel, in Python's form (`0.7.0a1` for `0.7.0-alpha.1`). Links to the files of the release and to its example programs use the release tag. Links to requirements use the pinned commit of `upstream/lock.yaml`. So a new release changes the version in one file, the pages the check then lists, and the pin.
 
 ## Prepared pages
 

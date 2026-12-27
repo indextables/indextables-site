@@ -11,7 +11,9 @@ lid:
 engine: [spark]
 ---
 
-IndexTables has been rebuilt from the ground up: one repository, an engine-neutral core in Rust, a Spark binding and a DataFusion adapter. It replaces `indextables_spark` and `tantivy4java`.
+IndexTables has been rebuilt from the ground up: one repository, an engine-neutral core in Rust, a Spark binding and a DataFusion adapter. It replaces the earlier implementation and `tantivy4java`. The first release is `0.7.0-alpha.1`.
+
+The repository `indextables_spark` is now called [`indextables`](https://github.com/indextables/indextables). The code of 0.5.x is on its branch [`0.5.x`](https://github.com/indextables/indextables/tree/0.5.x). The releases, tags and issues of 0.5.x are still there.
 
 The short version: **your tables stay where they are, and there is no conversion. The jar, a few settings and some answers change. Two kinds of companions must be built again.**
 

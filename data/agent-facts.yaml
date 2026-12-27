@@ -1,6 +1,6 @@
 # Facts printed at the top of /llms.txt, and the version named in every page's Markdown.
-version: 0.1.0-alpha.1
-install: "Download the jar for Spark 3.5 (Scala 2.12) or Spark 4.2 (Scala 2.13) from https://github.com/indextables/indextables/releases/tag/v0.1.0-alpha.1 and give it to `--jars` together with `arrow-c-data` 12.0.1 (Spark 3.5) or 19.0.0 (Spark 4.2) from Maven Central. There is no Maven, PyPI or crates.io package of IndexTables. This is an alpha: use data that can be created again."
+version: 0.7.0-alpha.1
+install: "Download the jar for Spark 3.5 (Scala 2.12) or Spark 4.2 (Scala 2.13) from https://github.com/indextables/indextables/releases/tag/v0.7.0-alpha.1 and give it to `--jars` together with `arrow-c-data` 12.0.1 (Spark 3.5) or 19.0.0 (Spark 4.2) from Maven Central. There is no Maven, PyPI or crates.io package of IndexTables. This is an alpha: use data that can be created again."
 facts:
   - The page "Known limits" (`/reference/known-limits.md`) lists what can give wrong, missing or old rows without an error. Read it before you rely on a result.
   - Every Spark session needs the extension `io.indextables.extensions.IndexTablesSparkExtensions`, set before the session starts.

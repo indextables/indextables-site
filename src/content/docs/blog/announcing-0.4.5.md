@@ -114,7 +114,7 @@ spark-shell --packages io.indextables:indextables_spark:0.4.5_spark_3.5.3:linux-
 
 For Databricks, see the [Databricks deployment guide](/guides/catalogs/unity-catalog/).
 
-For full installation options and requirements, see the [Installation guide](/start/install/). For the complete list of changes, check out the [release notes on GitHub](https://github.com/indextables/indextables_spark/releases/tag/v0.4.5).
+For full installation options and requirements, see the [Installation guide](/start/install/). For the complete list of changes, check out the [release notes on GitHub](https://github.com/indextables/indextables/releases/tag/v0.4.5).
 
 If you haven't tried IndexTables yet, **0.4.5 is a great time to kick the tires**. Start with the [Quickstart guide](/start/spark/) to create your first index in 5 minutes.
 

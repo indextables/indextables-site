@@ -18,13 +18,13 @@ The Python package `indextables` reads IndexTables tables into Polars and Arrow.
 You need CPython 3.11 to 3.14, a Rust toolchain, `protoc` and [maturin](https://www.maturin.rs). No wheel is published, neither on PyPI nor with the release. Build one from the source of the release:
 
 ```bash
-git clone --branch v0.1.0-alpha.1 https://github.com/indextables/indextables
+git clone --branch v0.7.0-alpha.1 https://github.com/indextables/indextables
 cd indextables/python
 maturin build --release --out dist
 pip install "$(ls dist/indextables-*.whl)[polars,arrow]"
 ```
 
-The `polars` extra installs the Polars version the scan needs. The `arrow` extra installs PyArrow, which only the [Arrow reader](#read-as-arrow) uses. On Linux, build on the oldest system you will install the wheel on: it needs a C library at least as new as the one there.
+The wheel's file name has the version in Python's form, `0.7.0a1`. The `polars` extra installs the Polars version the scan needs. The `arrow` extra installs PyArrow, which only the [Arrow reader](#read-as-arrow) uses. On Linux, build on the oldest system you will install the wheel on: it needs a C library at least as new as the one there.
 
 ## Scan a table
 

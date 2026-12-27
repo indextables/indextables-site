@@ -61,9 +61,9 @@ Run your first search with the [Quickstart Guide](/start/spark/).
 
 ## Stay Connected
 
-- Star us on [GitHub](https://github.com/indextables/indextables_spark)
-- Join the discussion in [GitHub Discussions](https://github.com/indextables/indextables_spark/discussions)
-- Report issues on [GitHub Issues](https://github.com/indextables/indextables_spark/issues)
+- Star us on [GitHub](https://github.com/indextables/indextables)
+- Join the discussion in [GitHub Discussions](https://github.com/indextables/indextables/discussions)
+- Report issues on [GitHub Issues](https://github.com/indextables/indextables/issues)
 
 ---
 

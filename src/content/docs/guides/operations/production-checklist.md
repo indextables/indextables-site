@@ -10,7 +10,7 @@ lid:
 engine: [spark]
 ---
 
-**This release, `0.1.0-alpha.1`, is an alpha. Use it with data that you can create again.** Work through this list once for each table, to try IndexTables under real conditions. Read the [known limits](/reference/known-limits/) first, and check [availability](/reference/availability/) for each feature you depend on.
+**This release, `0.7.0-alpha.1`, is an alpha. Use it with data that you can create again.** Work through this list once for each table, to try IndexTables under real conditions. Read the [known limits](/reference/known-limits/) first, and check [availability](/reference/availability/) for each feature you depend on.
 
 ## Before the first write
 

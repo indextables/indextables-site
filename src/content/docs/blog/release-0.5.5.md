@@ -137,4 +137,4 @@ See [IP Address Fields](/guides/tables/field-types/) for the full reference.
 ```
 
 For installation details, see the [Installation guide](/start/install/).  
-For the full change list, see the [GitHub release notes](https://github.com/indextables/indextables_spark/releases/tag/v0.5.5).
+For the full change list, see the [GitHub release notes](https://github.com/indextables/indextables/releases/tag/v0.5.5).
