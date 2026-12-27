@@ -109,6 +109,7 @@ Rules that differ from other formats:
 
 - **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. The exception is a table whose `CREATE TABLE` holds the option. `replaceWhere` keeps the table's choices.
 - **`replaceWhere` takes partition columns only.** A predicate on any other column is rejected before the job starts, because replacing part of an index file would mean rewriting it.
+- **Give `replaceWhere` to `save(path)` only.** `DataFrameWriter.insertInto` drops the option, and `CREATE TABLE AS SELECT` or `REPLACE TABLE AS SELECT` with `OPTIONS ('replaceWhere' …)` only stores it: **the whole table is replaced**. In SQL, use `INSERT OVERWRITE … PARTITION`.
 - **Dynamic partition overwrite is not supported.** With `partitionOverwriteMode` set to `dynamic`, a full overwrite of a partitioned table fails before any task runs and points you to `replaceWhere`. It does not silently replace the whole table.
 - **Changing the schema needs `overwriteSchema=true`.** Without it, a full overwrite whose columns or partition columns differ from the table's is rejected. Appends never change the schema.
 - **A new table needs an empty directory.** Creating a table in a directory that already holds other files fails, so a later purge cannot mistake them for its own.

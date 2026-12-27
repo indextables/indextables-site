@@ -29,6 +29,7 @@ IndexTables `0.7.0-alpha.1` is an alpha. Use it with data that you can create ag
 | A search for a range of numbers finds others, or misses `-0.0` | The numbers are inside JSON, a struct or a map, and a bound is 0 or beyond the range of `BIGINT` | [Use a SQL filter](/guides/query/indexquery/#things-that-surprise-people) |
 | A user sees rows or columns that the source hides | Row filters and column masks of the source do not carry over to a companion or a copy | [Restrict access to its folder](/guides/storage/security/) |
 | `try_sum` of a `BIGINT` column gives a wrong number instead of `NULL` | The sum is too large for `BIGINT` | [Let Spark compute it](/guides/query/aggregates/#where-a-result-can-differ) |
+| `avg` of a `BIGINT` column is far off | The sum is too large for `BIGINT`, in a companion with more than 100,000 index files, after a column took the name another one had | Run [`INVALIDATE …`](/concepts/concurrency/#when-another-program-replaces-a-table) for the companion |
 | `count(DISTINCT <constant>)` is not 1 | Always | Write `if(count(*) > 0, 1, 0)` |
 | `=` misses a very long value, and `GROUP BY` puts two of them together | Values of more than about 65,500 bytes, in `BINARY` columns and some other places | [Compare a hash](/guides/query/aggregates/#where-a-result-can-differ) |
 
@@ -60,6 +61,8 @@ The alpha notes report that a general wildcard `LIKE` filter took about 7–8% l
 | What happens | When | What to do |
 |---|---|---|
 | A write reports success and its rows are gone, or files of the new table are deleted | A table's folder was deleted and created again while something ran on it | [Overwrite the table instead](/concepts/concurrency/#delete-a-table-and-create-it-again) |
+| An overwrite removes rows outside `replaceWhere` | `DataFrameWriter.insertInto` drops the option; in `CREATE TABLE AS SELECT` and `REPLACE TABLE AS SELECT` it is only a stored property | [Use `save(path)`, or `INSERT OVERWRITE … PARTITION`](/guides/tables/write/#overwrite) |
+| A table of another format is gone although `saveAsTable` failed | On Spark 4.2, Spark can drop the old table before it calls IndexTables | Write to a new table name, then replace the old one |
 | `DROP DATABASE` deletes an index | Its files lie in the database's folder, also when you dropped the table before | [Look into the folder first](/guides/catalogs/tables-by-name/#drop-a-table-or-a-database) |
 | Rows of other jobs disappear | You repeated an overwrite after an error that said the outcome is unknown, or overwrote a table from rows cached earlier | [Look before you repeat](/concepts/concurrency/#when-the-outcome-is-not-known). Call `unpersist()` before the write |
 | A purge deletes files that an old version still names | It cannot confirm the newest checkpoint. The table itself stays complete | Read `metrics.message`, and [copy the table](/guides/maintenance/undo/#copy-a-table) if you may need an old version |
