@@ -22,6 +22,8 @@ Unity Catalog does two separate jobs: it holds table names, and it issues short-
 | Registering an IndexTables table in Unity Catalog | No |
 | Unity Catalog credentials for Azure or GCS | Not yet |
 
+Running IndexTables on a Databricks cluster [has not been tested](/reference/compatibility/#other-spark-versions).
+
 ## Why registration is refused
 
 Unity Catalog accepts a fixed list of table formats, and IndexTables is not one of them. A `CREATE TABLE … USING indextables` whose target is a Unity Catalog catalog fails before anything is written. The error says that Unity Catalog cannot register an IndexTables table, and that the table is reached by its location with Unity Catalog path credentials.

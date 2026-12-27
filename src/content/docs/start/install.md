@@ -18,7 +18,7 @@ It is published [on GitHub](https://github.com/indextables/indextables/releases/
 
 - Linux (x86-64 or ARM64, glibc 2.28 or later) or macOS 11 or later (Intel or Apple Silicon).
 - Java 17.
-- Spark 3.5.9 or 4.2.0. For PySpark, Python 3.8 to 3.11 with Spark 3.5, or 3.10 or later with Spark 4.2.
+- Spark 3.5.9 or 4.2.0, the two versions that are fully tested. A quick check also passed on 3.5.3, 3.5.8, 3.5.10, 4.2.1 and 4.3.0. **Spark 3.5.0 to 3.5.2, 4.0 and 4.1 do not work yet**, and Databricks has not been tested. See [Spark versions](/reference/compatibility/#other-spark-versions). For PySpark, Python 3.8 to 3.11 with Spark 3.5, or 3.10 or later with Spark 4.2.
 - Two jars, on the driver and on every executor:
 
 | | Spark 4.2 | Spark 3.5 |

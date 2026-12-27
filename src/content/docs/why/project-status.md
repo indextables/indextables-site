@@ -26,6 +26,7 @@ The current release is **`0.7.0-alpha.1`**. It is the first release of a new imp
 - **Writing to Azure or Google Cloud.** Tables there can be read. Writing is held back until it has been tested against the real services.
 - **Changing single rows** of a standalone table. Keep such data in Delta or Iceberg, with a companion.
 - **Reading an older version** of a table from Spark. [Copy the table](/guides/maintenance/undo/) if you may need it.
+- **Spark 3.5.0 to 3.5.2, 4.0 and 4.1.** They do not work yet. Databricks has not been tested. See [Spark versions](/reference/compatibility/#other-spark-versions).
 - **Statements that name an Iceberg table on Spark 4.2.** They wait for Iceberg to publish a runtime for that version. Use Spark 3.5 for them.
 - **General patterns through the index.** The engine itself evaluates most `LIKE` patterns and regular expressions in ordinary filters.
 - **A finished Python package.** [Polars support](/guides/polars/read-tables/) is experimental and built from source.

@@ -11,7 +11,7 @@ lid:
 engine: [spark, datafusion]
 ---
 
-This page is about IndexTables `0.7.0-alpha.1`, under the Apache License 2.0. The versions below are those it is built and tested with.
+This page is about IndexTables `0.7.0-alpha.1`, under the Apache License 2.0. The versions in the first table are those it is built and fully tested with.
 
 ## Engines
 
@@ -22,7 +22,21 @@ This page is about IndexTables `0.7.0-alpha.1`, under the Apache License 2.0. Th
 | Apache DataFusion | 55.2.0 with Arrow 59.3.1, and Rust 1.99.0 or later | [From source](/start/datafusion/), the crate `indextables-datafusion` |
 | Polars, experimental | 2.2.0 and no other, with CPython 3.11 to 3.14 | [From source](/guides/polars/read-tables/#install), the Python package `indextables` |
 
-[Spark Connect](/guides/operations/spark-connect/) is supported on both Spark versions. Spark 4.2 is needed for [Variant columns](/guides/tables/variant/).
+### Other Spark versions
+
+| Apache Spark | State | Jar |
+|---|---|---|
+| 3.5.9 and 4.2.0 | Fully tested | As above |
+| 3.5.3, 3.5.8 and 3.5.10 | A quick check passed: writing, searching, counting, companions of Delta and Parquet, tables by name | The jar for Spark 3.5 |
+| 4.2.1 and 4.3.0 | The same quick check passed | The jar for Spark 4.2 |
+| 3.5.0 to 3.5.2 | Does not work yet | |
+| 4.0 and 4.1 | Does not work yet | |
+
+A version that is not in this table has not been tried. **Databricks has not been tested**: its runtimes contain their own build of Spark, so the table says nothing about them.
+
+With Delta tables, use the Delta version that is made for your Spark version.
+
+[Spark Connect](/guides/operations/spark-connect/) is supported on Spark 3.5.9 and 4.2.0. Spark 4.2 is needed for [Variant columns](/guides/tables/variant/).
 
 ## Runtime
 

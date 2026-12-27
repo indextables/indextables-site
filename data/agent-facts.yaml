@@ -7,6 +7,7 @@ facts:
   - Queries need a disk cache on each executor. Set `spark.indextables.cache.disk.path` to a local folder, or have a writable `/local_disk0`, or set `spark.indextables.cache.disk.enabled` to `false`. Do it when the application starts.
   - Pages often shorten setting names. In code, always write the prefix `spark.indextables.`; without it a read or write option fails, and a session setting is only warned about.
   - On Spark 4.2, tables used by name also need `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless Delta's or Iceberg's catalog is set there.
+  - Fully tested with Spark 3.5.9 and 4.2.0. A quick check passed on 3.5.3, 3.5.8, 3.5.10, 4.2.1 and 4.3.0. Spark 3.5.0 to 3.5.2, 4.0 and 4.1 do not work yet. Databricks has not been tested.
   - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
   - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Give the setting again with every full overwrite. Other string columns match whole values only.
   - Spark uses exact mode by default and returns every matching row. Add a `LIMIT` to explore. If the client cannot add one, set `spark.indextables.read.mode=fast` for plain reads, capped at 250 by default. Spark refuses joins, subqueries and set operations during planning when any read is in fast mode.

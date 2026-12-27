@@ -39,7 +39,7 @@ This release reads and extends tables written by 0.5.0 to 0.5.5, except for thes
 - **Keep a way back.** [Copy the whole folder](/guides/maintenance/undo/#copy-a-table) of a table that matters while nothing writes to it.
 - **Write down a few answers** of 0.5.5, to [compare them](#compare-the-answers) afterwards.
 - **Do not purge with 0.5.5** a folder that holds companions of other tables. It can delete their index files.
-- Clusters need Spark 3.5 or 4.2 and Java 17. See [versions](/reference/compatibility/).
+- **Check the Spark version.** Clusters need Java 17 and Spark 3.5.9 or 4.2.0; a quick check also passed on 3.5.3, 3.5.8, 3.5.10, 4.2.1 and 4.3.0. Spark 3.5.0 to 3.5.2, 4.0 and 4.1 do not work yet, so a cluster with one of them stays on 0.5.5 or gets a newer Spark first. Databricks has not been tested. See [versions](/reference/compatibility/#other-spark-versions).
 
 ## Steps
 
@@ -132,7 +132,7 @@ After that, append to the table with this release only. 0.5.5 appends without an
 | Jar | `indextables_spark` | `indextables-spark-3.5_2.12` or `indextables-spark-4.2_2.13`, and [Arrow C Data](/start/install/) beside it |
 | Data source given as a class name | `io.indextables.provider.IndexTablesProvider` or `io.indextables.spark.core.IndexTables4SparkTableProvider` | `format("indextables")`. The old names are deprecated aliases |
 | Session extension | `io.indextables.spark.extensions.IndexTables4SparkExtensions`, if you use this name | `io.indextables.extensions.IndexTablesSparkExtensions`, which 0.5.5 also has |
-| Spark versions | 3.5; 4.0 and 4.1 builds | 3.5.9 and 4.2.0 |
+| Spark versions | 3.5; 4.0 and 4.1 builds | 3.5.9 and 4.2.0, and [some others](/reference/compatibility/#other-spark-versions). Not 3.5.0 to 3.5.2, 4.0 or 4.1 |
 | Java API (`tantivy4java`) | `SplitSearcher`, `SplitCacheManager` and others | No replacement. Use Spark or the DataFusion adapter |
 
 ## Conditions on partitions
