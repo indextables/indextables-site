@@ -35,6 +35,8 @@ LOCATION 's3://my-bucket/events';
 
 Partition columns are fixed by the first write. Changing them needs a full overwrite with `overwriteSchema=true`.
 
+A partition column can be a string, a number, a Boolean, a date, a timestamp or a decimal. Others, such as binary or a timestamp without time zone, are refused, and so is a string with a collation such as `UTF8_LCASE` on Spark 4.2.
+
 ## Sorting a partitioned write
 
 In sorted mode Spark orders each task's rows by the partition columns. The writer can close a partition as soon as its rows end. With optimized write disabled, that ordering needs no shuffle. Enabling `spark.indextables.write.fanout.enabled` lets a task write several partitions without requiring that order. See [configuration](/reference/configuration/).

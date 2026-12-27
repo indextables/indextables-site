@@ -81,7 +81,7 @@ Adjacent words without an operator must all match. **Write `AND`, `OR` and `NOT`
 | `field:[a TO b]`, `field:{a TO b}` | A range, `[ ]` inclusive and `{ }` exclusive; `*` is an open bound | `status:[500 TO 599]` |
 | `field:>a`, `>=`, `<`, `<=` | An open-ended range | `latency_ms:>1000` |
 | `field:IN [a b c]` | Any of the listed values | `level:IN [ERROR FATAL]` |
-| `field:*` | Rows where the field has a value. Needs fast data or a presence hash. For a tokenized column, the fast data must store the whole value | `user_id:*` |
+| `field:*` | Rows where the field has a value. Refused on a `text` column with the default settings: write `message IS NOT NULL` there | `user_id:*` |
 | `*` | Every row | `*` |
 | `field.path:word` | A path inside a struct, map, array, JSON or Variant column | `payload.user.city:Lisbon` |
 | `\` | Escapes the next character | `path:\/var\/log` |
@@ -143,6 +143,8 @@ Parsing is strict. A query the grammar rejects is an error, never a partial or e
 - **A regular expression can be too large.** Patterns such as `.*\w+.*` are refused. Use plain ranges such as `[a-z]`.
 - **Wildcards and regular expressions match whole terms**, not substrings of a term. `*out` matches the term `timeout`; `/out/` does not.
 - **Values in `IN [ … ]` and regular expressions are used verbatim**, without lowercasing.
+- **One word can be several.** `error\-fo` is `error` followed by `fo`, and finds only rows with the two next to each other. A column indexed with `freq` or `basic` has no positions: there such a search finds rows with both words anywhere, and phrases are refused.
+- **Ranges inside JSON, structs and maps** go wrong at the edges of number types. With a lower bound above 9223372036854775807, or an upper one below -9223372036854775808, they can find ordinary numbers far outside the range. `[0 TO 0]` misses `-0.0`. Use a SQL filter there, and leave a side open with `*` instead of naming a very large number.
 - **Field names are case-sensitive.**
 - **A datetime term matches the whole second** it falls in.
 
@@ -166,6 +168,7 @@ JOIN services s ON e.service = s.name;
 `indexquery` is a filter on an IndexTables table. It must reach the table's scan:
 
 - **Apply it before caching.** It cannot run over a DataFrame that is already cached.
+- **In an outer join, filter first.** It is refused in the `ON` clause for a table whose rows are all kept, such as the left one of a `LEFT JOIN`, and in one `OR` with a search on another table. Search the table in a subquery, then join.
 - **`AND` works with any other predicate.** Spark or DataFusion evaluates what the index cannot answer.
 - **Under `OR` or `NOT`, the other predicates must be ones the index [answers exactly](/guides/query/filters/#what-happens-to-each-filter).** `message indexquery 'timeout' OR status = 404` works. `message indexquery 'timeout' OR upper(service) = 'DB'` fails, because neither side could evaluate the whole condition. Split such a query into two that share no row, and combine them with `UNION ALL`:
 

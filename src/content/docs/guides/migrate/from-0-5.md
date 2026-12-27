@@ -31,6 +31,7 @@ This release reads and extends tables written by 0.5.0 to 0.5.5, except for thes
 | A table with a `SMALLINT`, `TINYINT` or timestamp-without-time-zone column | Read it as it is. [Overwrite it once](#tables-that-need-one-overwrite) before the first append |
 | A table with struct, array, map or JSON columns, written by 0.5.0 to 0.5.3, or by 0.5.4 with `write.arrowFfi.enabled=false` | The same. `MERGE SPLITS` of old files with newer ones is refused before that |
 | A table that was appended to or overwritten with another `partitionBy` than before | Refused for reads, appends and maintenance. [Copy it with 0.5.5](#tables-written-with-two-partitionings), or overwrite all of it from another source |
+| A table with a text partition value that holds a control character, ends in `/`, or holds `//`, `/./` or `/../` | The partition cannot be opened. Read it with 0.5.5, save the rows, for example as Parquet, and write them to a new table with this release |
 | A table on Azure or Google Cloud | Read it with this release. Leave its writers on 0.5.5 |
 
 ## Before you start
@@ -89,9 +90,22 @@ Repeat the `CATALOG`, `WHERE`, `INDEXING MODES` and other clauses of the old one
 3. Run the `BUILD` command and wait for `success` or `no_action`. Use `WHERE ALL` to bring every partition up to date. This changes the scope of later syncs too. If only some partitions should be indexed, give the intended `WHERE`.
 4. Check a query, then restart readers and syncs with this release.
 
+For a Parquet directory, the command of step 3 is:
+
+```sql
+BUILD INDEXTABLES COMPANION FOR PARQUET 's3://my-bucket/raw/events'
+  WHERE ALL
+  AT LOCATION 's3://my-bucket/indexes/events';
+```
+
+The first sync also brings two things of a Parquet directory up to date:
+
+- **Files that 0.5.x left out.** It took only names that end in `.parquet` or `.parq`. This release takes the files Spark reads, such as `000000_0` from Hive, so counts can grow. `DRY RUN` shows what would come. A file that is not Parquet stops the sync; move it out of the directory.
+- **Column types.** Until the sync, `c IS NULL` finds nothing in a column that the old companion calls required, although a file without the column has such rows. For `CHAR`, `VARCHAR` and collated columns, [compare once afterwards](/guides/companions/parquet/#after-an-update-from-an-older-version).
+
 If readers cannot stop for the sync, build the companion at a new location and move them there when it is ready.
 
-If the sync says that the companion must be rebuilt, build it at a new location. Avoid querying a legacy companion of a partitioned Delta table with a `NULL` partition value until the sync or rebuild succeeds. Its partition columns can read as `NULL` even where the source has values.
+If the sync says that the companion must be rebuilt, build it at a new location. This can happen with a Delta table that has two or more partition columns: 0.5.5 did not keep their order. Avoid querying a legacy companion of a partitioned Delta table with a `NULL` partition value until the sync or rebuild succeeds. Its partition columns can read as `NULL` even where the source has values.
 
 To keep 0.5.5 readers of a Delta companion for a while, set `spark.indextables.companion.deletes.readTime=false` before the first sync. It helps only as long as the source has no deleted rows in deletion vectors.
 
@@ -169,7 +183,7 @@ These are deliberate. Most turn a silent wrong or slow answer into a correct ans
 | **Words of 40 bytes or more** | Not indexed | Indexed up to 254 bytes, or up to [your own limit](/guides/tables/field-types/#very-long-words) |
 | **`PURGE` without a trusted storage clock** | Compared file times with the local clock | On local file systems, and on S3-compatible endpoints until you [state a clock bound](/guides/maintenance/purge/#when-a-purge-deletes-nothing), succeeds and deletes nothing |
 | **`MERGE SPLITS … PRECOMMIT`** | Accepted, and did nothing | Refused; remove the clause |
-| **Values the index cannot hold** | Dates and timestamps before September 1677 or after 11 April 2262 were stored wrongly, without an error | The write fails and names the column. Values already stored wrongly stay wrong; write them again from their source |
+| **Values the index cannot hold** | Dates and timestamps before September 1677 or after 11 April 2262 were stored wrongly, without an error | The write fails and names the column. Values already stored wrongly show as other dates, centuries off; write them again from their source. Partition columns are right |
 | **Credentials and endpoints as table properties** | Accepted on some paths | Every operation on the table fails until the property is removed |
 | **Table names in commands** | A quoted string could be guessed to be a name | A quoted string is always a location; a name is always unquoted |
 | **Entry properties as settings** | Read as settings on some paths | Never read; refused at `CREATE` and `ALTER` |
@@ -216,7 +230,7 @@ The [configuration reference](/reference/configuration/) lists every key, its al
 
 - Give each version its own disk-cache folder. 0.5.5's `FLUSH INDEXTABLES DISK CACHE` deletes both caches in a shared one.
 - If 0.5.5 still reads a table with a `BINARY` column that both versions append to, put that column in `spark.indextables.indexing.nonfastfields` for every append with this release. Otherwise 0.5.5 can give wrong answers to `IS NULL` and `IS NOT NULL` without an error. To repair a table already affected, merge with this release until no partition holds files from both versions, or overwrite it once.
-- Use the same indexing options in both versions. For a table that this release created empty, make the first write with this release too.
+- Use the same indexing options in both versions. For a table that this release created empty, make the first write with this release too. 0.5.5 does not see a `text` column that a `CREATE TABLE` of this release chose, and stores whole values there, so give the option in every write of 0.5.5.
 - After 0.5.5 has committed and shortened a table's history, a running application of this release can miss those commits for up to an hour. Run [`INVALIDATE INDEXTABLES TRANSACTION LOG CACHE`](/concepts/concurrency/#when-another-program-replaces-a-table) there.
 - Keep `stats.truncation.maxLength` at its default while 0.5.5 reads a table. Never set it below 20 in a 0.5.x write or repair job: it can change recorded ranges for numbers and times, giving wrong answers in both versions. If this happened, overwrite from the table's unfiltered rows with this release.
 - Once 0.5.x no longer writes to a partitioned table, run `CHECKPOINT INDEXTABLES` with this release after its first write to the table.

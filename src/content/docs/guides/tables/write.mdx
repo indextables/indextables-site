@@ -55,7 +55,7 @@ The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, t
 
 `append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends keep those choices and can leave the options out. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
 
-- **Always give a mode.** Spark's default save mode is refused with a message that names `ErrorIfExists`.
+- **Always give a mode.** `save(path)` takes `append` and `overwrite` only. Spark's default mode is refused with a message that names `ErrorIfExists`, also for a new path, and so is `ignore`. `saveAsTable` with a new name and a new path takes every mode.
 - **An append needs the table's columns.** An extra column is refused. A missing one is filled with nulls on Spark 4.2 and refused on Spark 3.5.
 
 ## Overwrite
@@ -107,7 +107,7 @@ An overwrite is one commit that removes the replaced splits from the table and a
 
 Rules that differ from other formats:
 
-- **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. `replaceWhere` keeps the table's choices.
+- **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. The exception is a table whose `CREATE TABLE` holds the option. `replaceWhere` keeps the table's choices.
 - **`replaceWhere` takes partition columns only.** A predicate on any other column is rejected before the job starts, because replacing part of an index file would mean rewriting it.
 - **Dynamic partition overwrite is not supported.** With `partitionOverwriteMode` set to `dynamic`, a full overwrite of a partitioned table fails before any task runs and points you to `replaceWhere`. It does not silently replace the whole table.
 - **Changing the schema needs `overwriteSchema=true`.** Without it, a full overwrite whose columns or partition columns differ from the table's is rejected. Appends never change the schema.

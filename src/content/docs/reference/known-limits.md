@@ -26,6 +26,8 @@ IndexTables `0.7.0-alpha.1` is an alpha. Use it with data that you can create ag
 | An empty answer from cached rows, on Spark 3.5 | Another thread wrote to the table or refreshed it at that moment | Do not write while other threads read the [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
 | Old rows | Spark cached them, and another application changed the table | `REFRESH TABLE` or `unpersist()`. See [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
 | Rows of the old table for up to an hour, or a mix | Another program deleted the table and created it again at the same place | Overwrite instead, or run [`INVALIDATE …`](/concepts/concurrency/#when-another-program-replaces-a-table) |
+| A search for a range of numbers finds others, or misses `-0.0` | The numbers are inside JSON, a struct or a map, and a bound is 0 or beyond the range of `BIGINT` | [Use a SQL filter](/guides/query/indexquery/#things-that-surprise-people) |
+| A user sees rows or columns that the source hides | Row filters and column masks of the source do not carry over to a companion or a copy | [Restrict access to its folder](/guides/storage/security/) |
 | `try_sum` of a `BIGINT` column gives a wrong number instead of `NULL` | The sum is too large for `BIGINT` | [Let Spark compute it](/guides/query/aggregates/#where-a-result-can-differ) |
 | `count(DISTINCT <constant>)` is not 1 | Always | Write `if(count(*) > 0, 1, 0)` |
 | `=` misses a very long value, and `GROUP BY` puts two of them together | Values of more than about 65,500 bytes, in `BINARY` columns and some other places | [Compare a hash](/guides/query/aggregates/#where-a-result-can-differ) |

@@ -79,7 +79,8 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `the table's existing splits index the column as text` | 0.5.x wrote the table | [Overwrite it once](/guides/migrate/from-0-5/#tables-that-need-one-overwrite) |
 | A write that ran for more than an hour fails at its end and says that a version `has no version file` | `TRUNCATE INDEXTABLES TIME TRAVEL` ran meanwhile | Run the write again. Nothing of it is in the table |
 | `No space left on device` | The disk for working files is full | Set `indexWriter.tempDirectoryPath` for writes and builds, `merge.tempDirectoryPath` for merges |
-| `Unsupported type for column` | The type cannot be stored: null, interval or user-defined | Cast the column, or drop it |
+| `Unsupported type for column` | The type cannot be stored: interval, user-defined, or `void`, which is the type of `SELECT NULL AS c` | Cast the column, for example `CAST(NULL AS STRING)`, or drop it |
+| `its doc mapping disagrees with the field catalog`, on a filter | Files of the table index the column in two ways | Overwrite the table once with its own rows and one set of `indexing.*` options. No row is lost |
 
 ## Companions
 
