@@ -118,6 +118,10 @@ Behind the crate feature `distributed`, an `IndexTablesCodec` for `datafusion-pr
 
 Behind the feature `comet-contrib`, the crate provides the native half of a Comet contributed scan, built against a pinned Comet version. The JVM half is not available yet, so Spark does not plan IndexTables scans through Comet today.
 
+## Division in a filter
+
+`b <> 0 AND a / b > 1` can fail with a division by zero when the index does not answer `b <> 0`: DataFusion then computes both conditions for the same rows, as it can on any table. Write `a / NULLIF(b, 0) > 1`. A `CASE` around the division does not help.
+
 ## Not there yet
 
 - Writes and maintenance. Use Spark.

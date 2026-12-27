@@ -46,7 +46,7 @@ Clauses must appear in this order. `PRECOMMIT`, which 0.5.x accepted, is refused
 - Splits are merged **within a partition**, never across partitions.
 - Each merge replaces its source splits with the merged one in a commit. Readers see either the old set or the new set, never a mixture. One run can make several commits.
 - A merge changes no rows, and nothing is re-delivered to streaming readers.
-- The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them.
+- The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them. So do files that a merge left when it was interrupted. On a local folder a purge deletes nothing.
 - A merge that conflicts with a concurrent change to the same splits fails its conflict check and can be run again.
 
 Merging works on standalone tables and on companions. If 0.5.5 clusters still use the table, see [running both versions](/guides/migrate/from-0-5/#running-both-versions-against-the-same-tables).

@@ -82,6 +82,7 @@ TBLPROPERTIES (
 - **Where the index goes.** With a `LOCATION`, the companion is created in `_indextables` under it. To choose another place, set the table property `indextables.companion.indexroot`. One of the two is required, and the companion's root must be empty.
 - **How it is indexed.** The `dualWrite.create.*` settings take the place of the clauses of `BUILD INDEXTABLES COMPANION`. Give them as table properties, options or session settings. They are not stored in the Iceberg table.
 - **`IF NOT EXISTS`** leaves an existing table as it is.
+- **A warehouse on a local path** needs its scheme, `file:///…`, unless the statement names a `LOCATION`. Otherwise `AS SELECT` fails with `Invalid created pair receipt` and leaves an empty table and an empty companion. Drop the table and delete the companion's folder before you try again.
 
 If the statement fails after the table was created, the table stays. The error says what exists and gives the `BUILD INDEXTABLES COMPANION` statement that completes the pair. For a REST catalog that statement can contain `EXPECT CATALOG IDENTITY`, which stops the repair if the session is configured for another catalog. Run it as printed; do not repeat the `CREATE TABLE`.
 
@@ -106,7 +107,7 @@ USING (SELECT id FROM idx.prod.logs.events WHERE message indexquery 'healthcheck
 ON t.id = s.id WHEN MATCHED THEN DELETE;
 ```
 
-**Spark 3.5 with Iceberg 1.10.1.** Leave `org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions` out of `spark.sql.extensions`, and keep the Iceberg jar and catalog settings. With that extension and dual writes off, an `UPDATE` under a lookup catalog stops with a `MatchError` instead of a clear refusal.
+**Spark 3.5 with Iceberg 1.10.1.** Leave `org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions` out of `spark.sql.extensions`, and keep the Iceberg jar and catalog settings. With that extension and dual writes off, an `UPDATE` under a lookup catalog stops with a `MatchError` instead of a clear refusal. The way out is to turn dual writes on.
 
 ## What to do after a write
 
@@ -151,7 +152,7 @@ Remove `partitionBy` or correct it, then run the append again.
 - **Catalog.** REST and AWS Glue. A table in a Hive Metastore, Unity Catalog, S3 Tables, or a Hadoop or SQL catalog is refused; build a companion and sync it where the [source catalog is supported](/guides/companions/iceberg/#catalogs). Writes through a REST catalog are tested end to end. Writes through Glue are tested against an emulated Glue service, not yet against AWS.
 - **Table format** version 1 or 2, with Parquet data files, and metadata and data under the table's location.
 - **The main branch.** A write to a branch or tag, or one staged for write-audit-publish, is refused.
-- **Changed tables.** After a top-level `ADD COLUMN`, run [an explicit sync](/guides/companions/iceberg/#keeping-it-current) before the next dual write. The sync can record the new column at the current snapshot. After a partitioning change or a renamed struct field, [check the source files](/guides/companions/iceberg/#fields-inside-a-struct) before rewriting them and building a new companion.
+- **Changed tables.** After a top-level `ADD COLUMN`, run [an explicit sync](/guides/companions/iceberg/#keeping-it-current) before the next dual write. The sync can record the new column at the current snapshot. Without it, the first dual write fails with `a batch of … columns was given for a table of … columns` and writes nothing; run it again. For a new member of an indexed struct, build a new companion. After a partitioning change or a renamed struct field, [check the source files](/guides/companions/iceberg/#fields-inside-a-struct) before rewriting them and building a new companion.
 - **Other refusals:** column defaults, a location provider or a data folder of the table's own, Iceberg's object-storage file layout, and its write-audit-publish mode.
 - **Orphan-file cleanup.** Iceberg's `remove_orphan_files` must not delete files younger than `dualWrite.iceberg.orphanFileGrace`. If yours uses a shorter age, lower the setting to match. A value that leaves a commit too little time is refused.
 - **Catalog-issued credentials** must cover the whole table location. Otherwise configure the [source's own credentials](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).

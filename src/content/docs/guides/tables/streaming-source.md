@@ -59,7 +59,7 @@ The `ignoreChanges` and `ignoreDeletes` options of other formats are rejected; u
 | The stream reached a change commit | Set `skipChangeCommits`, or start from a new checkpoint |
 | The stream reached a schema change | Start from a new checkpoint |
 | The transaction log was replaced | The location now holds another table. Start from a new checkpoint. The stream does not always notice: stop it before you delete the table or put a repaired log in its place |
-| A `startingVersion` or a version it still needs has expired | A purge or `TRUNCATE INDEXTABLES TIME TRAVEL` removed it. Use a version at or above the one in the message, with a new checkpoint |
+| A `startingVersion` or a version it still needs has expired | A purge or `TRUNCATE INDEXTABLES TIME TRAVEL` removed it. Use a version at or above the one in the message, with a new checkpoint. Or start without `startingVersion`, with a new checkpoint **and a new, empty target**: the stream then delivers all rows again. `latest` skips the rows from before |
 
 ## Limits
 

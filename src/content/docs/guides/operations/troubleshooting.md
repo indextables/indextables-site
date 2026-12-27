@@ -22,7 +22,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `The native library extraction directory …`, with `belongs to user id`, `others may write to it` or `is not a directory` | The folder into which IndexTables unpacks its library is not safe to use | Remove it, or set `native.extractionDir` to a folder that only you can write to, before the application starts |
 | `NoClassDefFoundError: org/apache/arrow/c/…` | The Arrow C Data jar is missing | Add [both jars](/start/install/#start-spark-with-the-jars) |
 | Another `NoClassDefFoundError`, for example for `TableWritePrivilege`, or a `NoSuchMethodError`; also under `could not be instantiated` | The jar was built for another Spark or Scala version, or this Spark version does not work yet, such as 3.5.0 to 3.5.2, 4.0 and 4.1 | Use the [jar for your Spark version](/reference/compatibility/#other-spark-versions), and a version that works |
-| `the L2 disk cache is not configured` | Queries need a local disk cache, or your explicit choice to go without | Set `spark.indextables.cache.disk.path` to a writable local directory, or `spark.indextables.cache.disk.enabled=false`, when the application starts. See [caches](/guides/operations/caches-and-prewarm/) |
+| `the L2 disk cache is not configured`, or `/local_disk0 is not a writable directory` | Queries need a local disk cache, or your explicit choice to go without | Set `spark.indextables.cache.disk.path` to a writable local directory, or `spark.indextables.cache.disk.enabled=false`, when the application starts. In a running session it has no effect. See [caches](/guides/operations/caches-and-prewarm/) |
 | `every slot (…) is held by another live process`, or `the L2 root … cannot be used: lock failed` | Another application or another user has this cache folder | Give this application its own `cache.disk.path` |
 | `requires identifier-bearing session-catalog resolution`, or a query on a table name asks for `IndexTablesSessionCatalog` | Spark 4.2 needs the IndexTables session catalog for tables used by name | Set `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog` when the session starts. See [tables by name](/guides/catalogs/tables-by-name/) |
 | `is process-scoped`, `cannot change while the JVM runs`, or `… is in effect in this JVM` | The setting is fixed when the process starts | Set it in the application's Spark configuration and restart. The [configuration reference](/reference/configuration/) marks these settings *process-scoped* |
@@ -69,7 +69,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | `the configured field signature … equals none of the table's established signatures` | The write sets another index type for a column than the first write did | Leave the indexing options out of later appends |
 | `this commit was computed from the table as it was before` | The write reads the table it writes, and another job changed the table meanwhile | Run the statement again. See [read a table and overwrite it](/concepts/concurrency/#read-a-table-and-overwrite-it) |
 | `changed after the write's query read it` | The table has another schema or version than the DataFrame you write from | Load the table again, then write |
-| `requirement failed` from an `INSERT`, on Spark 4.2 | The statement also reads a temporary view made from a DataFrame of the same table | Name the table itself, or define the view in SQL. See [Spark versions](/guides/catalogs/tables-by-name/#spark-versions) |
+| `requirement failed` from an `INSERT`, on Spark 4.2 | The statement also reads a temporary view made from a DataFrame of the same table | Name the view before the table, name the table itself, or define the view in SQL. See [Spark versions](/guides/catalogs/tables-by-name/#spark-versions) |
 | Dynamic partition overwrite is refused | It is not supported | Use `replaceWhere` with the partitions you replace |
 | `replaceWhere` rejects a column | Only partition columns can choose what to replace | Partition by that column, or overwrite the whole table |
 | `the root holds files that are not this table's` | A new table needs an empty directory | Choose another location |
@@ -90,6 +90,9 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | A build fails and names a field of a struct in an Iceberg table | The field was renamed, or dropped and added again, and old files still hold it | [Rewrite the files](/guides/companions/iceberg/#fields-inside-a-struct), then build again |
 | An `indexquery` or an aggregate on a field of a struct in a Delta table is refused | The table uses column mapping, and the field has another physical name | [Use an ordinary filter](/guides/companions/delta/#column-mapping) |
 | `Companion tables do not index Variant columns` | | Use the `EXCLUDE COLUMNS` clause that the message names, for a new companion |
+| A build or sync over Iceberg names files with `no field ids`, or says that a name `belonged to field id` | Files imported from another table lack Iceberg's field IDs | [Check the name mapping first](/guides/companions/iceberg/#files-without-iceberg-field-ids). Do not rewrite the files before that |
+| `different identity partition columns` | The partitioning of the Iceberg table changed, and old files remain | [Rewrite the older files](/guides/companions/iceberg/#partitioning) |
+| `the source file … is not a parquet file`, or `holds no data file` | Another file lies in the Parquet folder, or the folder is empty. The companion keeps its rows | Move the file out, or check the path |
 | `differs from the companion's stored value` | The command gives another choice than the first build | Leave the clause out, or build a new companion |
 | `it would add splits uploaded so long ago` | One commit of the sync took longer than about 11 hours | Run the sync again; it goes on where it stopped. Use a smaller `TARGET INPUT SIZE` or more executors |
 | The statement of a dual write says that the companion `ended trailing` | The rows are in the source table, and not yet in the companion | Do not write them again. [Sync](/guides/companions/sync/) |
@@ -111,6 +114,7 @@ Find the message or the symptom, then the remedy. Errors name the table, column 
 | Message or symptom | Cause | Do this |
 |---|---|---|
 | `the memory reservation of category … was denied` | A task asked for more memory than Spark could give it. A result that is open and not read also holds memory | [Give tasks more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
+| `the executor-level budget of … bytes is exhausted` | You set `native.memory.executorBudget`, and the caches filled it | Run `FLUSH INDEXTABLES SEARCHER CACHE`, then [leave the setting out or raise it](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory) |
 | The cluster manager kills an executor or driver for using too much memory | Memory outside the Java heap needs room in the container | Raise `spark.executor.memoryOverhead` or `spark.driver.memoryOverhead` |
 
 ## Maintenance

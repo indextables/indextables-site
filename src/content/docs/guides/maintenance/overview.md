@@ -91,7 +91,7 @@ REPAIR INDEXFILES TRANSACTION LOG 's3://my-bucket/events/_transaction_log'
 2. Copy the table's folder, without `_transaction_log`, to a new place. The command fails if a file that exists at the source is missing at the target, or if the target already has a log.
 3. Run the command.
 4. Read the row it returns. **If `missing_splits` is not 0, rows are missing**, although `status` says `success`. Write the table again from its source instead.
-5. Compare the number of rows with the old table, and let your jobs use the new one. Start streams with a new checkpoint.
+5. Compare the number of rows with the old table, and let your jobs use the new one. Start streams with a new checkpoint **and a new, empty target**: they deliver all rows again.
 
 If the command is interrupted, delete the target's `_transaction_log` and run it again.
 

@@ -42,7 +42,7 @@ A sync of a companion that is already synced normally publishes everything in on
 
 **In these cases a reader can find rows missing, or some rows twice, until the sync has ended:**
 
-- **The first build** publishes as it goes. Do not query the companion before the command has ended.
+- **The first build** publishes as it goes. Do not query the companion before the command has ended. If the build fails on its way, a query returns the part that was indexed, without a warning.
 - **A very large change** is published in parts: when more than 20,000 index files are added and removed together, when the change fills about 256 MiB of log, when it takes most of the time that a purge leaves unpublished files, or when the driver has no memory to hold it. The command says so in its result and in the log.
 
 If such a run fails, what it had committed stays visible. Sync again before you query the companion.
@@ -145,3 +145,5 @@ Defaults are in the [configuration reference](/reference/configuration/).
 ## After restoring or copying the source
 
 If the source table was restored from a file backup, or copied to another bucket, run the sync once, without `FROM VERSION`. It compares all files and indexes only those that differ. Until then, reads of rows that are not synced yet and dual writes can fail, or miss the change for up to an hour. Delta's own `RESTORE` and `REPLACE TABLE` need nothing special.
+
+If the sync says that the companion `must be rebuilt`, for example because the restored table is older than the last sync, build a new one at a new location. Stop the syncs before you put files of a source back, and run the next one with `FULL`.

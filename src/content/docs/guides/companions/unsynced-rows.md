@@ -20,7 +20,7 @@ docs.createOrReplaceTempView("docs")
 
 Set it in the session or as an option of one read. It is off unless you turn it on, and a read then returns the rows of the last sync.
 
-**Load a new DataFrame to see later Delta commits.** A DataFrame keeps the source changes its first query found. If you set `spark.indextables.read.companion.unsyncedTail.maxStalenessMs` above zero, a fresh read can reuse the changes an earlier read found within that many milliseconds. See the [configuration reference](/reference/configuration/). Reload before temporary storage keys expire, too, because a DataFrame keeps the keys it was loaded with.
+**Load a new DataFrame to see later Delta commits.** A DataFrame keeps the source changes its first query found. If you set `spark.indextables.read.companion.unsyncedTail.maxStalenessMs` above zero, a fresh read can reuse the changes an earlier read found within that many milliseconds. See the [configuration reference](/reference/configuration/). Reload before temporary storage keys expire, too, because a DataFrame keeps the keys it was loaded with. After that its first action fails with `The unsynced tail of table … cannot be read`, and a sync does not help.
 
 A query never leaves the newer rows out silently. When it cannot include them it fails, and the error names the reason and the two ways out: sync the companion, or turn the setting off and read the rows of the last sync.
 
@@ -32,11 +32,11 @@ If maintenance, such as a merge or `CHECKPOINT INDEXTABLES`, writes a checkpoint
 
 ## Only Delta sources
 
-A read of an **Iceberg** companion with the setting on fails. On a companion of a **Parquet** directory the setting does nothing: the read returns the rows of the last sync, without a message. Sync those companions.
+A read of an **Iceberg** companion with the setting on fails, also right after a sync. On a companion of a **Parquet** directory the setting does nothing: the read returns the rows of the last sync, without a message. Leave the setting off and sync those companions.
 
 ## Counts and other aggregates
 
-New rows are not in the index, so the index cannot add them up. While there are changes that are not synced yet, only counts of whole partitions are answered, from metadata:
+New rows are not in the index, so the index cannot add them up. While there are changes that are not synced yet, only counts of whole partitions are normally answered, from metadata:
 
 ```sql
 SELECT count(*) FROM docs;                                -- answered

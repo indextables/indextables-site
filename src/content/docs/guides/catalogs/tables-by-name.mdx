@@ -255,13 +255,15 @@ Each of these fails before anything is changed. The error usually names the tabl
 
 | Statement | Why | Use instead |
 |---|---|---|
-| `TRUNCATE TABLE` | Spark's truncate deletes every file under the location, including the transaction log | `DROP INDEXTABLES PARTITIONS`, or an overwrite |
+| `TRUNCATE TABLE` | Spark's truncate deletes every file under the location, including the transaction log | `DROP INDEXTABLES PARTITIONS`, or `INSERT OVERWRITE t SELECT * FROM t WHERE false` with the [indexing options](/guides/tables/write/#overwrite) |
 | `ALTER TABLE … ADD`/`DROP`/`RENAME PARTITION`, `RECOVER PARTITIONS`, `MSCK REPAIR TABLE` | Partitions belong to the transaction log | `DROP INDEXTABLES PARTITIONS` |
 | `ALTER TABLE … ADD`/`DROP`/`RENAME`/`ALTER COLUMN`, `REPLACE COLUMNS` | The schema belongs to the transaction log | An overwrite with `overwriteSchema=true` |
+| `SHOW PARTITIONS` | The same | `SELECT DISTINCT <partition column> FROM t` |
+| `ALTER TABLE … SET SERDE` | IndexTables reads and writes its own files | Nothing needed |
 | `ANALYZE TABLE … COMPUTE STATISTICS` | Statistics are reported from the transaction log already | Nothing needed |
 | `DROP TABLE` on a **managed** entry | Dropping a managed entry would delete the table's files | `ALTER TABLE t SET TBLPROPERTIES ('EXTERNAL'='TRUE')`, then drop |
 | `ALTER TABLE … RENAME` on a managed entry | Renaming a managed entry moves the files | Convert to external first |
-| `DROP DATABASE … CASCADE` while files of one of its tables lie in the database's folder | The command deletes the folder with all that is in it | [Copy every index you want to keep](#drop-a-table-or-a-database), then drop the tables |
+| `DROP DATABASE … CASCADE` while files of one of its tables lie in the database's folder, or while one of its tables is a managed entry | The command deletes the folder with all that is in it | [Copy every index you want to keep](#drop-a-table-or-a-database), then drop the tables. Make a managed entry external first |
 | `writeTo(t).append()`, `overwrite(…)`, `overwritePartitions()` | Not available yet for existing entries | `INSERT INTO`, `INSERT OVERWRITE`, or `saveAsTable` in append mode |
 | `CREATE TABLE` without a location | Only external tables are supported | Add `LOCATION` |
 | `CREATE TABLE … LIKE` | Would copy a stored schema and could create a managed entry | `CREATE TABLE … USING indextables LOCATION` |
@@ -271,6 +273,8 @@ Each of these fails before anything is changed. The error usually names the tabl
 ### `insertInto` when another catalog is configured
 
 When the session also configures a named catalog, Spark can redirect a `DataFrameWriter.insertInto` to a different table than the one named. IndexTables always refuses a write that Spark redirected to an existing entry. An ordinary `insertInto` to a table in the session catalog runs. In the rare case where IndexTables cannot tell which table you named, it refuses the write unless you set `spark.indextables.catalog.allowDataFrameWriterInserts` to `true`. SQL `INSERT INTO` is not affected.
+
+`spark.catalog.listColumns` gives an empty list for an IndexTables table. Use `DESCRIBE TABLE`, or `spark.table(t).schema`.
 
 `ANALYZE TABLES` over a whole database skips IndexTables entries with a warning and analyses the rest.
 

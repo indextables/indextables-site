@@ -70,7 +70,7 @@ A sync applies position deletes, equality deletes and Iceberg v3 deletion vector
 
 Only identity partition fields become partition columns of the companion. A table partitioned only by transforms, such as `days(ts)`, is indexed as unpartitioned; queries still work, and time filters are answered by the index and file statistics.
 
-A partition spec that evolved is supported as long as the live files' specs share the same identity columns.
+A partition spec that evolved is supported as long as the live files' specs share the same identity columns. Otherwise the build or sync is refused with `different identity partition columns`, for example when unpartitioned files lie beside files partitioned by a column. Rewrite the older files with `rewrite_data_files`, then run the command again.
 
 ## Fields inside a struct
 
@@ -85,9 +85,17 @@ Check the [name mapping](#files-without-iceberg-field-ids) before rewriting impo
 
 ## Files without Iceberg field IDs
 
-Files imported through `add_files`, `migrate` or `snapshot` may lack Iceberg field IDs. Check the table's `schema.name-mapping.default` before rewriting those files. Without a valid mapping, Iceberg can read the wrong column or return `NULL` for struct members. Rewriting at that point can permanently store the wrong values. Restore a mapping that matches the files and verify the source values before rewriting. Then build the companion again if the sync still refuses it.
+Files imported through `add_files`, `migrate` or `snapshot` may lack Iceberg field IDs. Iceberg then finds a column by its name, through the table property `schema.name-mapping.default`. Without that property it goes by position: it can read another column than the name says, and shows every member of a struct as `NULL`.
 
-If a column or struct member took a name that used to belong to another field and the sync reports a mapping conflict, build a new companion at a new location. If that build also fails, verify the mapping and source values before rewriting.
+**Look at the property and at the values in the source before you rewrite such files.** Rewriting stores what Iceberg reads at that moment, wrong values and `NULL`s included, for good.
+
+| What you see | When | Do this |
+|---|---|---|
+| The build or sync is refused: a file `holds no field ids`, and Iceberg reads a column as another one, or as none | The table lacks the property, or a member of a struct was renamed, or a name was used again | If the names in the files are right and the property is missing, set it first, and check that Iceberg shows the values. If it is there, rewrite the files with `rewrite_data_files` and `rewrite-all`. Then build again |
+| The sync is refused: a name `belonged to field id` … and now belongs to another one | After the build, a column or member took a name that another one had before | Build a new companion at a new location. If that is refused too, see the row above |
+| The build or sync is refused and names a file with equality deletes | Equality deletes apply to a file without field IDs | Rewrite the files, then build or sync again |
+| A column shows the values of another one, without an error | The property gives one old name to two columns | Correct the property, then build a new companion at a new location |
+| The column added last is `NULL`, and filters on it miss rows, without an error | There is no property, and a file has more columns than the table had when the file was imported | Rewrite the files before you add a column. If it happened, rewrite them and build a new companion at a new location |
 
 ## Limits
 

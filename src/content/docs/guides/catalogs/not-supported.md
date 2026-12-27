@@ -27,7 +27,8 @@ IndexTables refuses what it cannot do correctly, before changing anything, with 
 
 The full table, with reasons, is in [Use tables by name](/guides/catalogs/tables-by-name/#what-is-refused). In short:
 
-- `TRUNCATE TABLE`, `ANALYZE TABLE`, `MSCK REPAIR TABLE`
+- `TRUNCATE TABLE`, `ANALYZE TABLE`, `MSCK REPAIR TABLE`, `ALTER TABLE … SET SERDE`
+- `SHOW PARTITIONS`. List them with `SELECT DISTINCT <partition column> FROM t`
 - `ALTER TABLE` column and partition forms
 - `CREATE TABLE` without a location, `CREATE TABLE … LIKE`, bucketing, sort order, partition transforms, column defaults and constraints
 - `REPLACE TABLE` with a column list and no `AS SELECT`
