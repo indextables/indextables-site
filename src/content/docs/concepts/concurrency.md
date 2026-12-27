@@ -152,14 +152,23 @@ It does not drop rows that Spark has cached. Call `unpersist()` or run `UNCACHE 
 
 `cache()`, `persist()` and `CACHE TABLE` keep rows in the Spark application. IndexTables lets another query use them only when it would read storage with the same verified access.
 
-A cached copy follows a write of the same application. It does not follow in these cases, and then returns old rows:
+A cached copy follows a write of the same application, also when you loaded the DataFrame before the write and cached it afterwards: from the next new read of the table on, it has the written rows.
+
+**When a write adds a column**, a new query shows it, but the cached copy keeps the columns it was loaded with and cannot serve that query, which reads storage. `REFRESH TABLE` does not change that. Run `CACHE TABLE` again, or load the table again and cache it.
+
+A cached copy does not follow in these cases, and then returns old rows:
 
 | Case | Do this |
 |---|---|
 | Another application changed the table | `REFRESH TABLE` for a name, `unpersist()` for a DataFrame |
-| You loaded the DataFrame before a write and cached it afterwards | Load the table again, then cache it |
+| You loaded one DataFrame before a write and one after it, cached the older one, and run the newer one as it is | Load it again, or run a query on it, such as `df.select("*")` |
+| The copy includes [rows that are not synced yet](/guides/companions/unsynced-rows/), and Delta or another companion's write changed the source | `REFRESH TABLE` or `unpersist()` |
+| On Spark 4.2, you cached a table by its [`ixt.` name](/guides/companions/dual-write/), and the source was linked to another companion or made again | `REFRESH TABLE` on the `ixt.` name |
+| The session runs without the [IndexTables extension](/start/install/) | Set the extension, and load the table again |
 | The cached query reads the table only in a subquery, such as `SELECT (SELECT count(*) FROM t)` | `unpersist()`, or `spark.catalog.clearCache()` |
 | You changed the session's keys and collect the same DataFrame again | Load the DataFrame again |
-| A write failed and its outcome is unknown | Remove the cached copy before you look for the rows |
+| A [dual write](/guides/companions/dual-write/) failed and does not say what it committed | Remove the cached copy before you look for the rows |
+
+**On Spark 3.5, a query can come back empty** when another thread replaces or removes the cached copy it uses at that moment, by a write, `REFRESH TABLE` or `unpersist()`. This is Spark's own behavior, for tables of every kind. Do not write to a table while other threads read its cached rows, or set `spark.sql.adaptive.enabled` to `false`, which avoids the empty answer.
 
 **Handing a DataFrame to someone else hands over its cached rows**, and they outlive a permission that is revoked later. Run users who must not see each other's data in separate Spark applications.

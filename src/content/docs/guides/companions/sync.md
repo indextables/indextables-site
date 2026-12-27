@@ -97,6 +97,10 @@ This is about a table whose files stay where they are.
 - **Iceberg**: if the namespace and table name are the same in the new catalog, name that catalog in the `CATALOG`, `TYPE` and `WAREHOUSE` clauses of the next sync. A different table under the name is refused.
 - **Delta, built from a name**: the catalog is part of the recorded name, and the statement above refuses a name in another catalog. Build a new companion from the new name.
 
+## After an update of IndexTables
+
+Sync each companion of a **Parquet folder** once after you move to a newer version. The sync corrects column types that an older version recorded, without indexing the rows again. Until then, a filter on a `CHAR` column or an `IS NULL` can miss rows. See [Parquet companions](/guides/companions/parquet/#after-an-update-from-an-older-version).
+
 ## When a rebuild is needed
 
 A sync follows new and removed files, and accepts a column whose type became wider, such as `int` to `bigint`. It fails before committing anything, and the error says so, when:

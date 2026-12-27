@@ -154,12 +154,12 @@ A companion's index points at specific source files. Those files must stay byte-
 
 - Normal Delta and Iceberg writes are fine: they add and remove files, and the next sync follows.
 - **Do not rewrite or delete referenced files outside the table format**, and do not vacuum files that a not-yet-synced companion still references. Sync first, then clean up.
-- A file replaced in place by another of the same size can go undetected. That needs a rebuild.
+- A file replaced in place by another of the same size can go undetected, always over a Delta or Iceberg table. Build a new companion at a new location then.
 
 ## Limits
 
 - **Variant columns must be excluded** with `EXCLUDE COLUMNS` on the first build. For one that is added to the source later, build a new companion at a new location. Reading a Variant that Spark 4.2 wrote in its default, shredded form also fails through the companion.
-- **`CHAR`, `VARCHAR` and collated string columns** are compared byte by byte, so filters, sorting and grouping on them can give other rows than on the source. Run such queries on the source, or leave the column out of the index.
+- **`CHAR`, `VARCHAR` and collated columns over a Parquet folder** follow the type that the files state, and have [rules of their own](/guides/companions/parquet/#columns-with-char-varchar-or-a-collation). Sync a companion that an older version built once after the update.
 - **An Iceberg column of time without a time zone** is read as UTC. Set the session's time zone to UTC to see the source's own values.
 - **A field inside a struct that was renamed**, or dropped and added again, needs care: see [Iceberg](/guides/companions/iceberg/#fields-inside-a-struct) and [Delta](/guides/companions/delta/#column-mapping).
 - **Old dates and times** in Parquet files that Spark 2 wrote have [rules of their own](/guides/companions/parquet/#old-files-written-by-spark).

@@ -23,6 +23,7 @@ IndexTables `0.7.0-alpha.1` is an alpha. Use it with data that you can create ag
 | A word search misses a long word in a `text` column | The word is at or above the token length limit, 255 bytes by default | Set a higher [token length limit](/guides/tables/field-types/#very-long-words) when you first write the column. For a column with a recorded limit, write to a new table |
 | `word~1` finds only that text | There is no fuzzy search on one word | Search the spellings with `OR`, or a prefix `wor*` |
 | A search in a join loses rows | The session lacks the IndexTables extension, or a DataFusion program did not call `register_index_query_functions` last | [Set the extension](/start/install/#start-spark-with-the-jars), or make that call last |
+| An empty answer from cached rows, on Spark 3.5 | Another thread wrote to the table or refreshed it at that moment | Do not write while other threads read the [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
 | Old rows | Spark cached them, and another application changed the table | `REFRESH TABLE` or `unpersist()`. See [cached rows](/concepts/concurrency/#rows-that-spark-has-cached) |
 | Rows of the old table for up to an hour, or a mix | Another program deleted the table and created it again at the same place | Overwrite instead, or run [`INVALIDATE …`](/concepts/concurrency/#when-another-program-replaces-a-table) |
 | `try_sum` of a `BIGINT` column gives a wrong number instead of `NULL` | The sum is too large for `BIGINT` | [Let Spark compute it](/guides/query/aggregates/#where-a-result-can-differ) |
@@ -37,8 +38,9 @@ IndexTables `0.7.0-alpha.1` is an alpha. Use it with data that you can create ag
 | Rows are missing, or some come twice | While the first build runs, and while a very large sync runs or after it failed | Do not query the companion until the command has ended. [What readers see meanwhile](/guides/companions/sync/#what-readers-see-meanwhile) |
 | Old rows, or none, for some partitions | It was built or synced with a `WHERE`, and the query reaches other partitions | Put the same condition into the query, or sync once with `WHERE ALL` |
 | Partitions that you dropped are back | The next sync indexes them again, because the source has them | Delete the rows in the source |
-| Wrong rows | A Parquet file of the source was replaced by one of the same name and size | Never change source files in place. Build the companion again |
-| Other rows than on the source, for `CHAR`, `VARCHAR` or collated columns | The companion compares byte by byte | Run such filters, sorts and groups on the source |
+| Wrong rows | A Parquet file of the source was replaced by one of the same name and size | Never change source files in place. Build a new companion at a new location |
+| Other rows than in the folder, for a `CHAR`, `VARCHAR` or collated column, or none for `IS NULL` | An older version built the companion over a Parquet folder | Sync it once, then [compare](/guides/companions/parquet/#after-an-update-from-an-older-version) |
+| Other rows than before, for such a column | The files of the folder state different types, and the first one was deleted | Keep one type for a column in all files, or [declare it](/guides/companions/parquet/#columns-with-char-varchar-or-a-collation) |
 | Fewer rows than in the source for `IS NOT NULL` or `=` on a `text` or `json` column, or values of another field of a struct | A build from before this release made the companion | Build it again at a new location |
 | Times are shifted | An Iceberg column of time without a time zone is read as UTC | Set the session's time zone to UTC |
 

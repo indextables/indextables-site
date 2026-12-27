@@ -24,7 +24,7 @@ LOCATION 's3://my-bucket/events';
 SELECT count(*) FROM events WHERE indexquery(message, 'timeout');
 ```
 
-- No column list is needed; the schema comes from the table. If you give one, or `PARTITIONED BY`, it must match the table.
+- No column list is needed; the schema comes from the table. If you give one, or `PARTITIONED BY`, it must match the table, `NOT NULL` included. Every column of a companion of a Parquet folder admits `NULL`, so leave `NOT NULL` out there. A companion that an older version built can still have `NOT NULL` columns until its next [sync](/guides/companions/sync/#after-an-update-of-indextables).
 - The statement registers an existing table. It writes nothing and cannot create a table.
 - Exactly one location is required. Clauses the factory cannot honour are refused before any storage access, `OPTIONS` among them.
 - The registration remembers the identity of the table it found. If the location is later replaced by a different table, queries fail instead of silently reading the other table.
