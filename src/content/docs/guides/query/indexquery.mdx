@@ -43,6 +43,8 @@ WHERE indexquery(message, 'connection AND (timeout OR refused)')
 </TabItem>
 </Tabs>
 
+A search returns every matching row. Add `LIMIT 20` for a look at some of them: the search can then stop early. A client that cannot add a `LIMIT` can use [fast mode](/guides/query/read-modes/), which refuses joins, subqueries and set operations.
+
 ## Forms
 
 | Spark | DataFusion | Searches |

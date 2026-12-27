@@ -188,7 +188,19 @@ The second run picks up new rows and removes rows that were deleted from Delta. 
 
 **Search with `TEXTSEARCH` while you learn.** `title TEXTSEARCH 'fox'` works like `indexquery`, but fails with a clear error if the column was not written as `text`. `indexquery` then finds a row only when the word is the whole value; if it finds nothing, a warning in the log names the setting. From SQL, choose `text` with [a `SET` before the first rows are written](/guides/tables/field-types/#the-one-decision-that-matters-most).
 
-**Add a `LIMIT` to explore.** Exact mode returns every matching row by default. If the client cannot add a limit, opt into [fast mode](/guides/query/read-modes/) for plain reads. Fast mode refuses joins, subqueries and set operations during planning.
+**Add a `LIMIT` to explore.** A query returns every matching row by default. With a `LIMIT` it can stop reading early:
+
+```sql
+SELECT id, title FROM docs WHERE title indexquery 'fox' LIMIT 20;
+```
+
+If the client cannot add a limit, turn on [fast mode](/guides/query/read-modes/), which returns at most 250 rows of a plain read. It refuses joins, subqueries and set operations while the query is planned, so turn it off again afterwards:
+
+```sql
+SET spark.indextables.read.mode=fast;
+SELECT id, title FROM docs WHERE title indexquery 'fox';
+RESET spark.indextables.read.mode;
+```
 
 **Apply `indexquery` before caching.** The operator has to reach the IndexTables scan, so it cannot run over a DataFrame you have already cached.
 

@@ -13,6 +13,8 @@ The Python package `indextables` reads IndexTables tables into Polars and Arrow.
 
 **Polars support is experimental.** Its interface may change, and it works with **Polars 2.2.0 and no other version**, because the scan depends on an interface that Polars changes between releases.
 
+**The package reads tables; it cannot write them.** Writing from Polars is not in this Alpha. Create, change and maintain tables with [IndexTables for Spark](/start/spark/).
+
 ## Install
 
 You need CPython 3.11 to 3.14, a Rust toolchain, `protoc` and [maturin](https://www.maturin.rs). No wheel is published, neither on PyPI nor with the release. Build one from the source of the release:
@@ -129,7 +131,28 @@ stats = ixt.aggregate(
 print(stats.sort("service"))
 ```
 
-Omit `group_by` to aggregate over the whole table. Use `query=` for a text query or `filter=` for a predicate the index can answer exactly. If the index cannot answer the request exactly, the call raises `UnsupportedError`. Use a Polars scan with `group_by` to compute from rows in that case.
+Omit `group_by` to aggregate over the whole table. `query=` takes a text search, and `filter=` a Polars expression such as `pl.col("day") == "2026-11-01"`:
+
+```python
+resets = ixt.aggregate(
+    "/data/events",
+    aggs={"events": "count"},
+    query=ixt.indexquery("message", "reset"),
+    filter=pl.col("day") == "2026-11-01",
+    session=session,
+)
+```
+
+**Why a separate call?** Polars does not tell a scan that it will aggregate, so `events.group_by(…)` reads the columns of every row. How Polars could pass an aggregate to a scan is discussed in [Polars issue 31778](https://github.com/pola-rs/polars/issues/31778).
+
+The answer is exact, or the call raises `UnsupportedError`. It is refused for:
+
+- grouping by, or the minimum or maximum of, a `text` column, a struct, list or map, or a decimal that is not a partition column;
+- `sum` and `mean` of anything but integer and floating-point columns;
+- a column that some files of the table lack, for example after it was added, or that was written without [fast data](/guides/tables/field-types/);
+- a filter that the index cannot answer alone.
+
+Use `group_by` on a scan there. The values are those of Spark SQL: the `sum` of no values is null and not 0, and `max` of a column with a NaN is NaN.
 
 ## Read as Arrow
 
@@ -166,9 +189,9 @@ ixt.register_host(native_ceiling=2 << 30, worker_cap=4)
 
 ## Not supported
 
-- Writing, deleting and table maintenance.
+- Writing, deleting and table maintenance. Use Spark for them.
 - [Companion tables](/guides/companions/overview/). The scan raises `UnsupportedError`.
 - Map and Variant columns in Polars. Leave them out with `columns=`, or use `open_reader()`.
-- Index pushdown of Polars `group_by` and sorts on a lazy scan. Polars computes them over the scanned rows. Use [`ixt.aggregate()`](#aggregate-from-the-index) for supported index aggregates.
+- Index pushdown of Polars `group_by` and sorts on a lazy scan. Polars computes them over the scanned rows. Use [`ixt.aggregate()`](#aggregate-from-the-index) instead.
 - The index for regular expressions, for patterns that ignore case, and for a text search inside a Polars filter.
 - Free-threaded Python.

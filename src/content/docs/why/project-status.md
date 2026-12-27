@@ -29,7 +29,7 @@ The current release is **`0.7.0-alpha.1`**. It is the first release of a new imp
 - **Spark 3.5.0 to 3.5.2, 4.0 and 4.1.** They do not work yet. Databricks has not been tested. See [Spark versions](/reference/compatibility/#other-spark-versions).
 - **Statements that name an Iceberg table on Spark 4.2.** They wait for Iceberg to publish a runtime for that version. Use Spark 3.5 for them.
 - **General patterns through the index.** The engine itself evaluates most `LIKE` patterns and regular expressions in ordinary filters.
-- **A finished Python package.** [Polars support](/guides/polars/read-tables/) is experimental and built from source.
+- **A finished Python package.** [Polars support](/guides/polars/read-tables/) is experimental and built from source. It reads tables and computes aggregates; writing from Polars is not in this Alpha.
 
 ## What may change
 

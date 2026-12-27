@@ -108,7 +108,7 @@ If it fails, find the message under [troubleshooting](/guides/operations/trouble
 
 ## DataFusion and Polars
 
-Both are built from source. The DataFusion adapter is the Rust crate `indextables-datafusion`; start from the [example program](https://github.com/indextables/indextables/tree/v0.7.0-alpha.1/examples/datafusion) and see [Get started with DataFusion](/start/datafusion/). The Python package for [Polars and Arrow](/guides/polars/read-tables/) is experimental.
+Both are built from source. The DataFusion adapter is the Rust crate `indextables-datafusion`; start from the [example program](https://github.com/indextables/indextables/tree/v0.7.0-alpha.1/examples/datafusion) and see [Get started with DataFusion](/start/datafusion/). The Python package for [Polars and Arrow](/guides/polars/read-tables/) is experimental, and it reads tables only: write them with Spark.
 
 ## Build from source
 

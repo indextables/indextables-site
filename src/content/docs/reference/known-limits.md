@@ -72,6 +72,7 @@ The alpha notes report that a general wildcard `LIKE` filter took about 7–8% l
 | `UPDATE`, `DELETE` and `MERGE INTO` on a standalone table | [Replace whole partitions](/guides/tables/write/#change-or-delete-rows), or keep the data in Delta or Iceberg with a companion |
 | Reading an older version of a table from Spark | [Copy the table](/guides/maintenance/undo/) before a change that you may want to take back |
 | Writes to Azure, Google Cloud and HDFS | Write to S3 or to a local folder |
+| Writing from Polars or Python without Spark | Write with Spark. The [Polars package](/guides/polars/read-tables/) reads tables and computes aggregates |
 | A purge on a local folder deletes nothing | [Why, and what other stores need](/guides/maintenance/purge/#when-a-purge-deletes-nothing) |
 | Companions of Iceberg tables that 0.5.x built | [Build them again](/guides/migrate/from-0-5/#companions) |
 | Spark 3.5.0 to 3.5.2, 4.0 and 4.1. The error is often a missing class or method | Use [a version that works](/reference/compatibility/#other-spark-versions). Databricks has not been tested |

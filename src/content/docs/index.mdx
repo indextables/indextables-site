@@ -73,6 +73,24 @@ WHERE indexquery(message, 'connection AND (timeout OR refused)')
 </TabItem>
 </Tabs>
 
+## Every matching row, unless you ask for fewer
+
+A query returns every row that matches. To explore, add a `LIMIT`. It shows in the query that the result is a part, and the search can stop reading early:
+
+```sql
+SELECT ts, message FROM events WHERE message indexquery 'timeout' LIMIT 20;
+```
+
+Where nobody can add a `LIMIT`, as in some dashboards, Spark has an optional fast mode that returns at most 250 rows of a plain read:
+
+```sql
+SET spark.indextables.read.mode=fast;
+SELECT ts, message FROM events WHERE message indexquery 'timeout';
+RESET spark.indextables.read.mode;
+```
+
+Fast mode refuses joins, subqueries and set operations such as `UNION` while the query is planned, because rows cut from one table would make their result wrong. See [read modes](/guides/query/read-modes/).
+
 ## What the index answers
 
 <div class="grid c4">

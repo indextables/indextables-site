@@ -40,6 +40,7 @@ Find your task and follow the link.
 | keep that index up to date | [Keep a companion in sync](/guides/companions/sync/) |
 | see rows that are not indexed yet | [Rows that are not synced yet](/guides/companions/unsynced-rows/), for Delta |
 | write a Delta or Iceberg table and its index in one step | [Dual writes](/guides/companions/dual-write/) |
+| write from Python | [PySpark](/guides/tables/write/). [Polars](/guides/polars/read-tables/) can only read in this Alpha |
 | write from a stream | [`foreachBatch`](/guides/tables/streaming-source/#limits) |
 | change the schema | [Overwrite with `overwriteSchema`](/guides/tables/write/#overwrite) |
 | store JSON or Variant values | [Field types](/guides/tables/field-types/) and [Variant columns](/guides/tables/variant/) |
@@ -51,7 +52,7 @@ Find your task and follow the link.
 | search for words, phrases or patterns | [IndexQuery](/guides/query/indexquery/) |
 | look up an ID, or a range of times or numbers | [Filters](/guides/query/filters/) |
 | count, sum or draw a histogram | [Aggregates](/guides/query/aggregates/) |
-| get every matching row, not a sample | [Read modes](/guides/query/read-modes/) |
+| look at some rows, or be sure to get every one | [Read modes](/guides/query/read-modes/): every row is the default, `LIMIT` is for a look |
 | pass a user's search text safely | [Bind it as a parameter](/start/agents/#pass-search-text-as-a-parameter) |
 | use a table by name | [Tables by name](/guides/catalogs/tables-by-name/) |
 | search a companion under its source table's name | [Companion lookup catalog](/guides/catalogs/companion-lookup/) |
