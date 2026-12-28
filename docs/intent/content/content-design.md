@@ -16,6 +16,8 @@ Pages are Markdown or MDX files under `src/content/docs/`. Their frontmatter is 
 
 `lid` (class, cites, docs, reviewed, fingerprint), `engine` (which engines the page applies to; empty means engine-neutral), `status` (`available`, `planned`, `deferred`, `changing`), `legacy` (written for 0.5.x) and, for blog posts, `date`.
 
+Every content page supplies a unique plain-language description of 70 to 160 characters based on its content. Generated pages receive descriptions from their generator. Archived documentation carries 0.5.x in the search title and description and uses its own archive URL as canonical.
+
 ## Volatile areas
 
 Upstream is still changing some areas. The site handles them by rule, not by judgement page by page:

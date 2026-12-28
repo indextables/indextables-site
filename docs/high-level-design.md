@@ -45,7 +45,7 @@ The site is a static site whose content is downstream of the product's arrow of 
 
 ## Publication
 
-The site is published from `main` only. While the product's releases are pre-releases it is served at `preview.indextables.io` and hidden from search engines; it moves to `www.indextables.io` with the first release that is not one. Every address in the 0.5.x site's sitemap keeps working, as a page or a redirect, and the blog feeds stay at their addresses. The site's code is Apache-2.0.
+The site is published from `main` only. While the product's releases are pre-releases it is served at `preview.indextables.io` and hidden from search engines; it moves to `www.indextables.io` with the first release that is not one. Each content page has its own search metadata and shares a branded image. Structured data describes the visible page, and archived documentation identifies its release at its own canonical address. Every address in the 0.5.x site's sitemap keeps working, as a page or a redirect, and the blog feeds stay at their addresses. The site's code is Apache-2.0.
 
 ## System design
 

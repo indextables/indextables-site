@@ -2,6 +2,11 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { readFileSync } from 'node:fs';
 import YAML from 'yaml';
+import { shareAlt, shareCard } from './src/lib/share.mjs';
+
+const site = 'https://www.indextables.io';
+// @spec SITE-UI-SHARE-001
+const image = new URL(shareCard.path, site).href;
 
 // @spec SITE-CONT-LAUNCH-001
 const launched = YAML.parse(readFileSync(new URL('./data/launch.yaml', import.meta.url), 'utf8')).launched === true;
@@ -13,7 +18,7 @@ const redirects = Object.fromEntries(
 const dir = (label, directory, collapsed = true) => ({ label, collapsed, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
-  site: 'https://www.indextables.io',
+  site,
   trailingSlash: 'always',
   redirects,
   vite: { resolve: { alias: { '@c': new URL('./src/components', import.meta.url).pathname } } },
@@ -32,6 +37,13 @@ export default defineConfig({
         PageFrame: './src/components/PageFrame.astro',
       },
       head: [
+        ...Object.entries({
+          'og:image': image,
+          'og:image:width': String(shareCard.width),
+          'og:image:height': String(shareCard.height),
+          'og:image:alt': shareAlt,
+        }).map(([property, content]) => ({ tag: 'meta', attrs: { property, content } })),
+        { tag: 'meta', attrs: { name: 'twitter:image', content: image } },
         ...(launched ? [] : [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }]),
         { tag: 'link', attrs: { rel: 'alternate', type: 'text/plain', href: '/llms.txt', title: 'llms.txt' } },
         { tag: 'link', attrs: { rel: 'alternate', type: 'application/rss+xml', href: '/blog/rss.xml', title: 'IndexTables Blog (RSS)' } },

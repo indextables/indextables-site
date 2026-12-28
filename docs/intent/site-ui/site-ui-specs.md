@@ -17,3 +17,4 @@
 - [x] **SITE-UI-NAV-002**: On screens narrower than 50rem, every page shall show in its header the logo, the site name, search and a menu button that opens the full site navigation; on screens narrower than 72rem the home page shall show that menu button as well; and at no width shall the header clip the site name or scroll sideways.
 - [x] **SITE-UI-FONT-001**: The site shall serve its fonts from its own origin and shall request no font or stylesheet from another host.
 - [x] **SITE-UI-TABLE-001**: Code in the first column of a table shall break across lines where it does not fit, and a table wider than its column shall scroll without widening the page.
+- [x] **SITE-UI-SHARE-001**: The site shall render a share image from its logo, headline and body fonts, and light palette. The image shall be a 1200 × 630 PNG smaller than 300,000 bytes. Each page shall advertise it with Open Graph URL, width, height and alt text and a Twitter image URL.

@@ -22,6 +22,14 @@ A 3×3 table grid with the centre cell filled in marker yellow: a hit found in a
 
 The drawings are kept as SVG in `src/assets/` (light logo, dark-theme logo, favicon), and `npm run logos` renders them to PNG, plus a `favicon.ico` and an Apple touch icon. The site serves only those renders: many corporate proxies block or flag any SVG file, because SVG can carry script. The check fails when an SVG source no longer matches the hash recorded at its last render.
 
+## Search and link previews
+
+Starlight renders metadata for each content page. Link previews use one 1200 × 630 PNG rendered from the site logo, Fraunces, Inter and the light theme. The home page is a website in Open Graph and uses one product title for search and sharing. Other pages are articles. Each page has one primary heading. On the splash page, the visible hero headline supplies it.
+
+The home page exposes SoftwareApplication and WebSite structured data. Documentation exposes TechArticle and BreadcrumbList. Breadcrumbs use the visible Home link and page heading, so even a page without a landing page for its directory has a navigable trail. The blog index is a listing; only individual posts expose BlogPosting. Structured data repeats visible names, headings, bylines and dates.
+
+The site check examines source descriptions, the share image and, with `--dist`, the built HTML. Rendered checks name the failing page and metadata.
+
 ## Site navigation
 
 On wide screens (72rem and up) the header carries links to the seven sections on every page, so the home page, which has no sidebar, still leads into the documentation; documentation pages also show the full sidebar. Below that width the header links are hidden, because they would no longer fit beside the site name, search and theme controls. Documentation pages keep the sidebar down to 50rem and use the menu button below it. The home page has no sidebar, so it shows the menu button at every width below 72rem, and the menu opens the full sidebar. The home page also ends with cards for the sections.
