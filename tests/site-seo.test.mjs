@@ -18,3 +18,12 @@ test('archive metadata requires a version label, its own canonical, and a visibl
   for (const expected of ['0.5.x', 'canonical', 'legacy notice'])
     assert.ok(problems.some((message) => message.includes(expected)), expected);
 });
+
+// @spec SITE-UI-JSONLD-001
+test('structured data rejects missing types, nonvisible claims and ratings', () => {
+  const html = `<h1>Quickstart</h1>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+    {"@type":"TechArticle","headline":"New claims","aggregateRating":{"ratingValue":5}}
+    ]}</script>`;
+  assert.ok(pageMetadataProblems(html, '/start/spark/').some((message) => message.includes('JSON-LD')));
+});
