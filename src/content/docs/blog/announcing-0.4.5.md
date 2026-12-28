@@ -1,6 +1,6 @@
 ---
 title: Announcing IndexTables 0.4.5 — Faster, More Reliable, More Scalable
-description: We're excited to announce the release of IndexTables 0.4.5, a milestone update that advances performance, stability, usability, and cloud-scale readiness for large-scale data workloads.
+description: "The IndexTables 0.4.5 release adds Databricks and Unity Catalog support on AWS and updates search, analytics and cloud access."
 slug: blog/announcing-0.4.5
 date: '2026-02-02'
 legacy: true

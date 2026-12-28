@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
-import { pageMetadataProblems } from './seo-check.mjs';
+import { pageMetadataProblems, shareImageProblem, validDescription } from './seo-check.mjs';
 import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, stampPage, namesListedSettings, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
 
 const stamp = process.argv.includes('--stamp');
@@ -57,9 +57,22 @@ const short = lock.commit.slice(0, 7);
 let stamped = 0;
 const generated = existsSync(GENERATED) ? JSON.parse(readFileSync(GENERATED, 'utf8')) : {};
 
+// @spec SITE-UI-SEO-CHECK-001
+const shareProblem = await shareImageProblem(join(ROOT, 'public/share.png'));
+if (shareProblem) fail(shareProblem);
+const sourceDescriptions = new Map();
+
 const settings = referenceSettings(readFileSync(join(DOCS, 'reference/configuration.mdx'), 'utf8'));
 
 for (const p of all) {
+  // @spec SITE-CONT-SEO-DESC-001
+  if (!validDescription(p.data.description)) fail(`${p.rel}: declare a description of 70 to 160 characters`);
+  else {
+    const key = p.data.description.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (sourceDescriptions.has(key)) fail(`${p.rel}: description duplicates ${sourceDescriptions.get(key)}`);
+    else sourceDescriptions.set(key, p.rel);
+  }
+
   const lid = p.data.lid;
   // @spec SITE-CONT-FM-001
   if (!lid?.class) { fail(`${p.rel}: no lid.class`); continue; }
@@ -119,12 +132,18 @@ if (dist) {
   else {
     // @spec SITE-UI-LOGO-002
     for (const file of walk(out, (p) => p.endsWith('.svg'))) fail(`${relative(ROOT, file)}: SVG files are not allowed in dist/`);
+    const builtShareProblem = await shareImageProblem(join(out, 'share.png'));
+    if (builtShareProblem) fail(`dist/: ${builtShareProblem}`);
+    const seen = { titles: new Map(), descriptions: new Map() };
+    const checkHtml = (file, path, label) => {
+      if (!existsSync(file)) fail(`${label}: no HTML output`);
+      else for (const problem of pageMetadataProblems(readFileSync(file, 'utf8'), path, seen))
+        fail(`${label}: ${problem}`);
+    };
+    checkHtml(join(out, '404.html'), '/404.html', '404.html');
     for (const p of all) {
       const s = slugOf(p.file);
-      const html = join(out, s, 'index.html');
-      if (!existsSync(html)) fail(`${p.rel}: no HTML output`);
-      else for (const problem of pageMetadataProblems(readFileSync(html, 'utf8'), s ? `/${s}/` : '/'))
-        fail(`${p.rel}: ${problem}`);
+      checkHtml(join(out, s, 'index.html'), s ? `/${s}/` : '/', p.rel);
       const md = join(out, (s === '' ? 'index' : s) + '.md');
       if (!existsSync(md)) { fail(`${p.rel}: no Markdown output`); continue; }
       const text = readFileSync(md, 'utf8');

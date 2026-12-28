@@ -1,6 +1,6 @@
 ---
 title: Standalone and companion tables
-description: The two kinds of table, what each stores, and how to choose.
+description: "Compare standalone and companion IndexTables tables, where each stores its data and index, and when to use each kind."
 sidebar: { order: 2 }
 lid:
   reviewed: aa00f0b

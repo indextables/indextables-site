@@ -44,7 +44,7 @@ A page can be written before its feature is on the pinned commit, so that it is 
 
 ## Setting names
 
-A page that names a setting sends the reader to the configuration reference, so the reference must hold that name. The site check reads the names from the generated reference and looks for every `spark.indextables.…` name on a page, and for every short name in a code span whose first part is a section of the settings. A name with `*` or `<…>` stands for the names it matches; a prefix stands for the names under it. A `planned` page is left out of this check, because the settings of its feature are not in the reference yet; the check applies once its status changes. The open prefix `storage.*` covers no particular name, because it would accept any misspelling under it.
+A page that names a setting sends the reader to the configuration reference, so the reference must hold that name. The site check reads the names from the generated reference and looks for every `spark.indextables.…` name on a page, and for every short name in a code span whose first part is a section of the settings. A name with `*` or `<…>` stands for the names it matches; a prefix stands for the names under it. A `planned` page is left out of this check, because the settings of its feature are not in the reference yet; the check applies once its status changes. Iceberg’s `schema.name-mapping.default` is an Iceberg table property so it is excluded when written without the IndexTables prefix. The open prefix `storage.*` covers no particular name, because it would accept any misspelling under it.
 
 ## Legacy content
 

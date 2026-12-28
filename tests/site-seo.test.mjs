@@ -27,3 +27,22 @@ test('structured data rejects missing types, nonvisible claims and ratings', () 
     ]}</script>`;
   assert.ok(pageMetadataProblems(html, '/start/spark/').some((message) => message.includes('JSON-LD')));
 });
+
+// @spec SITE-UI-HEADING-001, SITE-CONT-SEO-DESC-001, SITE-UI-SHARE-001
+test('rendered checks reject two primary headings, a short description and missing share tags', () => {
+  const html = '<title>Quickstart</title><meta name="description" content="Short"><h1>One</h1><h1>Two</h1>';
+  const problems = pageMetadataProblems(html, '/start/spark/');
+  for (const expected of ['one h1', 'description', 'og:image', 'twitter:image'])
+    assert.ok(problems.some((message) => message.includes(expected)), expected);
+});
+
+// @spec SITE-CONT-SEO-DESC-001
+test('rendered title and description must be unique across pages', () => {
+  const html = '<title>Same title</title><meta name="description" ' +
+    'content="A description with enough detail to meet the required length for metadata.">';
+  const seen = { titles: new Map(), descriptions: new Map() };
+  pageMetadataProblems(html, '/first/', seen);
+  const problems = pageMetadataProblems(html, '/second/', seen);
+  assert.ok(problems.includes('title duplicates /first/'));
+  assert.ok(problems.includes('description duplicates /first/'));
+});

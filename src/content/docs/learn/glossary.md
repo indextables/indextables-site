@@ -1,6 +1,6 @@
 ---
 title: Glossary
-description: The terms used on this site, in one or two sentences each.
+description: "Look up short explanations of IndexTables terms for indexes, tables, queries and how the system reads data."
 sidebar: { order: 3 }
 lid:
   reviewed: aa00f0b

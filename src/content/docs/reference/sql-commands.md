@@ -1,6 +1,6 @@
 ---
 title: SQL commands
-description: The IndexTables SQL commands with their syntax, grouped by purpose.
+description: "Look up IndexTables SQL syntax for search, maintenance, companion tables, caching, inspection and profiling."
 sidebar: { order: 1 }
 lid:
   reviewed: aa00f0b

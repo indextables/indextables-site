@@ -1,6 +1,6 @@
 ---
 title: Compare with other ways to search
-description: How search servers, Delta Lake and Iceberg, warehouse search indexes and plain Parquet find rows, what each does better than IndexTables, and when to choose each of them.
+description: "Compare how IndexTables, search servers, Delta Lake, Iceberg, warehouse indexes and Spark on plain Parquet find rows."
 sidebar: { order: 2 }
 lid:
   reviewed: aa00f0b

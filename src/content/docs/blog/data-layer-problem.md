@@ -1,6 +1,6 @@
 ---
 title: The Data Layer Problem No One Is Talking About
-description: 'If you''ve spent any time in security leadership lately, you''ve probably heard some version of the same warning: AI-driven attacks are coming, and they''ll move faster than humans can respond.'
+description: "A look at why scanning cold log data makes security investigations slow, and how indexing gives investigators another option."
 slug: blog/data-layer-problem
 date: '2026-04-04'
 legacy: true

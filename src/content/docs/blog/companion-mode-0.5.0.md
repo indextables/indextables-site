@@ -1,6 +1,6 @@
 ---
 title: 'Search Is an Index, Not a Copy: Introducing Companion Mode in IndexTables 0.5.0'
-description: Every database has indexes.
+description: "IndexTables 0.5.0 introduces companion mode for adding and refreshing search indexes over existing lakehouse tables."
 slug: blog/companion-mode-0.5.0
 date: '2026-02-16'
 legacy: true

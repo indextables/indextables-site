@@ -1,6 +1,6 @@
 ---
 title: Parquet companions
-description: Build and refresh a companion over a directory of Parquet files.
+description: "Build and refresh a companion index over Parquet files, check its schema, and handle older files written by Spark."
 sidebar: { order: 2 }
 lid:
   reviewed: aa00f0b

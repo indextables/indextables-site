@@ -1,3 +1,6 @@
+import { statSync } from 'node:fs';
+import sharp from 'sharp';
+import { shareAlt, shareCard } from '../src/lib/share.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'parse5';
 
@@ -10,14 +13,63 @@ const attr = (node, name) => node.attrs.find((at) => at.name === name)?.value;
 const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
 const textOf = (node) => node.value ?? (node.childNodes ?? []).map(textOf).join('');
 
-export function pageMetadataProblems(html, path) {
+export const validDescription = (value) => typeof value === 'string' &&
+  [...value.trim()].length >= 70 && [...value.trim()].length <= 160;
+
+// @spec SITE-UI-SHARE-001
+export async function shareImageProblem(file) {
+  try {
+    const png = sharp(file);
+    const { format, width, height } = await png.metadata();
+    if (format === 'png' && width === 1200 && height === 630 && statSync(file).size < 300_000) {
+      await png.stats();
+      return;
+    }
+  } catch {
+    // Missing or unreadable files receive the same regeneration instruction.
+  }
+  return 'share image must be a valid 1200 × 630 PNG under 300 kB; run npm run share-image';
+}
+
+export function pageMetadataProblems(html, path, seen = { titles: new Map(), descriptions: new Map() }) {
   const nodes = [...elements(parse(html))];
   const head = nodes.find((node) => node.tagName === 'head');
   const tags = (tag) => head.childNodes.filter((node) => node.tagName === tag);
   const meta = (key, name) => tags('meta').filter((node) => attr(node, key) === name).map((node) => attr(node, 'content'));
   const problems = [];
-  const [title] = tags('title').map(textOf);
+  const titles = tags('title').map(textOf);
+  const [title] = titles;
+  const descriptions = meta('name', 'description');
   const home = path === '/';
+
+  // @spec SITE-CONT-SEO-DESC-001, SITE-UI-HEADING-001, SITE-UI-SEO-CHECK-001
+  if (titles.length !== 1 || !title.trim()) problems.push('expected one nonempty title');
+  if (descriptions.length !== 1 || !validDescription(descriptions[0]))
+    problems.push('expected one description of 70 to 160 characters');
+  for (const [kind, value, seenValues] of [
+    ['title', title, seen.titles], ['description', descriptions[0], seen.descriptions],
+  ]) {
+    if (!value) continue;
+    const key = value.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (seenValues.has(key)) problems.push(`${kind} duplicates ${seenValues.get(key)}`);
+    else seenValues.set(key, path);
+  }
+  const headings = nodes.filter((node) => node.tagName === 'h1');
+  if (headings.length !== 1 || (home && !hasClass(headings[0], 'hero-h')))
+    problems.push('expected exactly one h1, using the hero headline on the home page');
+
+  // @spec SITE-UI-SHARE-001
+  const image = new URL(shareCard.path, 'https://www.indextables.io').href;
+  for (const [key, name, expected] of [
+    ['property', 'og:image', image],
+    ['property', 'og:image:width', '1200'],
+    ['property', 'og:image:height', '630'],
+    ['property', 'og:image:alt', shareAlt],
+    ['name', 'twitter:image', image],
+  ]) {
+    const values = meta(key, name);
+    if (values.length !== 1 || values[0] !== expected) problems.push(`invalid or missing ${name}`);
+  }
 
   // @spec SITE-UI-SEARCH-001
   if (home && (!title?.startsWith('IndexTables') || !/lakehouse/i.test(title) || [...title].length > 60))

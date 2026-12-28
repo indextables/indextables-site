@@ -1,6 +1,6 @@
 ---
 title: IndexTables 0.5.4 — Streaming Sync, Unified Memory, and Faster Data Paths
-description: IndexTables 0.5.4 introduces streaming companion synchronization, unified native memory management, and Arrow FFI across all data paths. Together these changes simplify the architecture, reduce serialization overhead, and make IndexTables b
+description: "IndexTables 0.5.4 adds streaming companion sync, unified native memory management, Arrow FFI and multi-region table roots."
 slug: blog/release-0.5.4
 date: '2026-03-15'
 legacy: true

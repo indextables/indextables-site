@@ -30,9 +30,9 @@ h1, h2, h3, .site-title { font-family: var(--serif); font-weight: 600; letter-sp
 .sl-markdown-content h2 { margin-top: 2.2em; }
 mark { background: var(--marker); color: #12161C; padding: 0 .12em; }
 header.header { border-bottom: 1px solid var(--rule); }
-/* Splash pages keep their title for screen readers only; collapse its empty panel. */
-.content-panel:has(> .sl-container > h1.sr-only) { padding: 0; }
-.content-panel:has(> .sl-container > h1.sr-only) + .content-panel { border-top: 0; }
+/* The home headline is in the content panel below the page title slot. */
+.content-panel:has(> .sl-container > :is(.home-title-placeholder, h1.sr-only)) { padding: 0; }
+.content-panel:has(> .sl-container > :is(.home-title-placeholder, h1.sr-only)) + .content-panel { border-top: 0; }
 .sl-markdown-content table { font-size: .92rem; }
 .sl-markdown-content th { font: 600 .72rem var(--sl-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sl-markdown-content :is(th, td) { border-bottom: 1px solid var(--rule); }
@@ -79,7 +79,7 @@ a.spec:hover { color: var(--accent); border-color: var(--accent); }
 .home h2 { font-size: 1.9rem; margin-top: 3.5rem !important; }
 .home .lede { font-size: 1.15rem; color: var(--sl-color-gray-2); max-width: 44rem; }
 .home .eyebrow { font: 600 .72rem var(--sl-font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
-.hero-h { font: 600 clamp(2.2rem, 5vw, 3.6rem)/1.08 var(--serif); letter-spacing: -0.02em; color: var(--ink); margin: .4rem 0 1rem; max-width: 20ch; }
+.home .hero-h { font: 600 clamp(2.2rem, 5vw, 3.6rem)/1.08 var(--serif); letter-spacing: -0.02em; color: var(--ink); margin: .4rem 0 1rem; max-width: 20ch; }
 .cta { display: flex; gap: .7rem; flex-wrap: wrap; margin: 1.4rem 0 2rem !important; }
 .cta a { font: 600 .9rem var(--sl-font); padding: .6rem 1.1rem; border: 1px solid var(--ink); text-decoration: none; color: var(--ink); }
 .cta a.primary { background: var(--ink); color: var(--paper); }

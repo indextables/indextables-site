@@ -186,7 +186,7 @@ export function unknownSettings(text, reference) {
   const found = new Set();
   for (const m of text.matchAll(/spark\.indextables\.([A-Za-z0-9_.*<>-]+)/g)) found.add(m[1]);
   for (const m of text.replace(/```[\s\S]*?```/g, '').matchAll(/`([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_*<>-]+)+\.?)(?:=[^`\n]*)?`/g))
-    if (sections.has(m[1].split('.')[0].toLowerCase())) found.add(m[1]);
+    if (m[1] !== 'schema.name-mapping.default' && sections.has(m[1].split('.')[0].toLowerCase())) found.add(m[1]);
   const known = (name) => {
     const n = name.toLowerCase();
     const prefix = n.replace(/\*$/, '');

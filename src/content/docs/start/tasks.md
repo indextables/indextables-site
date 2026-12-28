@@ -1,6 +1,6 @@
 ---
 title: I want to …
-description: An index of tasks, each with the page that shows how to do it.
+description: "Find the IndexTables guide for getting started, indexing data, running queries and operating tables."
 sidebar: { order: 4 }
 lid:
   class: authored

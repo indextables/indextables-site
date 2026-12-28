@@ -6,7 +6,15 @@ export const onRequest = defineRouteMiddleware(({ locals, site, url }) => {
   if (path.startsWith('/0.5/')) labelArchive(head, entry.data, siteTitle);
 
   // @spec SITE-UI-JSONLD-001
-  if (!site || path === '/blog/' || /^\/404(?:\.html|\/)?$/.test(path)) return;
+  if (entry.id === '404') {
+    // @spec SITE-CONT-SEO-DESC-001
+    for (const tag of head) {
+      if (tag.attrs?.name === 'description' || tag.attrs?.property === 'og:description')
+        tag.attrs.content = 'This IndexTables page could not be found. Use the site navigation or search to find the documentation you need.';
+    }
+    return;
+  }
+  if (!site || path === '/blog/') return;
   const data = entry.data;
   const canonical = new URL(path, site).href;
   const home = new URL('/', site).href;

@@ -1,6 +1,6 @@
 ---
 title: How an index answers a question
-description: What happens between your query and the answer, without the jargon.
+description: "Follow a query from words or other filters to matching rows, and see how the index and cache help answer it."
 sidebar: { order: 2 }
 lid:
   reviewed: aa00f0b

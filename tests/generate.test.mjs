@@ -233,13 +233,15 @@ test('a setting a page names must be in the configuration reference', async () =
   const { referenceSettings, unknownSettings } = await import('../scripts/lib.mjs');
   const ref = referenceSettings([
     '| `read.mode` | `fast` | How. Type: enum (`fast`, `exact`). Also `read.oldMode`. |', '| `indexing.typemap.*` | unset | Per column. |',
-    '| `storage.*` | unset | Any. |', '| `storage.retry.maxRetries` | `3` | Tries. |', '- `cache.old.ttl.ms`', '- `cache.new.ttl.ms`',
+    '| `storage.*` | unset | Any. |', '| `schema.policy` | unset | Policy. |', '| `storage.retry.maxRetries` | `3` | Tries. |', '- `cache.old.ttl.ms`', '- `cache.new.ttl.ms`',
   ].join('\n'));
   const bad = (text) => unknownSettings(text, ref);
   assert.deepEqual(bad('`read.mode`, `read.oldMode`, `indexing.typemap.message`, `cache.*.ttl.ms`, `storage.retry.*`, `logs.events`, `read.mode=exact`'), []);
   assert.deepEqual(bad('```python\nspark.conf.set("spark.indextables.read.mood", "exact")\n```'), ['read.mood']);
   assert.deepEqual(bad('Set `read.mood`.'), ['read.mood']);
   assert.deepEqual(bad('`storage.purge.clock`'), ['storage.purge.clock']);
+  assert.deepEqual(bad('Set the Iceberg table property `schema.name-mapping.default`.'), []);
+  assert.deepEqual(bad('Set `spark.indextables.schema.name-mapping.default`.'), ['schema.name-mapping.default']);
 });
 
 // @spec SITE-GEN-CFG-010
