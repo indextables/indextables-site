@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
+import { pageMetadataProblems } from './seo-check.mjs';
 import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, stampPage, namesListedSettings, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
 
 const stamp = process.argv.includes('--stamp');
@@ -120,6 +121,10 @@ if (dist) {
     for (const file of walk(out, (p) => p.endsWith('.svg'))) fail(`${relative(ROOT, file)}: SVG files are not allowed in dist/`);
     for (const p of all) {
       const s = slugOf(p.file);
+      const html = join(out, s, 'index.html');
+      if (!existsSync(html)) fail(`${p.rel}: no HTML output`);
+      else for (const problem of pageMetadataProblems(readFileSync(html, 'utf8'), s ? `/${s}/` : '/'))
+        fail(`${p.rel}: ${problem}`);
       const md = join(out, (s === '' ? 'index' : s) + '.md');
       if (!existsSync(md)) { fail(`${p.rel}: no Markdown output`); continue; }
       const text = readFileSync(md, 'utf8');

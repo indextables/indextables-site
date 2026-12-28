@@ -18,3 +18,4 @@
 - [x] **SITE-UI-FONT-001**: The site shall serve its fonts from its own origin and shall request no font or stylesheet from another host.
 - [x] **SITE-UI-TABLE-001**: Code in the first column of a table shall break across lines where it does not fit, and a table wider than its column shall scroll without widening the page.
 - [x] **SITE-UI-SHARE-001**: The site shall render a share image from its logo, headline and body fonts, and light palette. The image shall be a 1200 × 630 PNG smaller than 300,000 bytes. Each page shall advertise it with Open Graph URL, width, height and alt text and a Twitter image URL.
+- [x] **SITE-UI-SEARCH-001**: The home page shall use a product title of at most 60 characters identifying IndexTables and its purpose. Its Open Graph type shall be `website`. Other pages shall use `article`.
