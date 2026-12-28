@@ -1,6 +1,6 @@
 ---
 title: "Split Architecture"
-description: "Understanding the split-based index architecture"
+description: "See what an index split contains in IndexTables 0.5.x and how splits are created, queried and merged."
 slug: 0.5/docs/core-concepts/split-architecture
 legacy: true
 pagefind: false

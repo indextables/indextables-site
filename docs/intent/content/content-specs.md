@@ -23,3 +23,4 @@
 - [x] **SITE-CONT-REL-001**: Every pre-release version of the form `0.<minor>.<patch>-<suffix>` or `0.<minor>.<patch>a<n>` that a page not marked legacy names shall be the version in `data/agent-facts.yaml`, the second form being its Python spelling.
 - [x] **SITE-CONT-LINK-001**: If an internal link in a page's source points to no page, then the site check shall fail naming the page and the link.
 - [x] **SITE-CONT-LAUNCH-001**: While `data/launch.yaml` sets `launched` to false, the site shall serve a `/robots.txt` that disallows every path and shall mark every page `noindex, nofollow`; when it is true, `/robots.txt` shall allow every path and name the sitemap.
+- [x] **SITE-CONT-SEO-ARCH-001**: Where a page is under `/0.5/`, its HTML title and description shall identify 0.5.x, its canonical URL shall be its own archive URL, and its page header shall show the notice linking to the current version's migration guide.

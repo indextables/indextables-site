@@ -1,6 +1,6 @@
 ---
 title: "Azure Configuration"
-description: "Configure Azure Blob Storage access"
+description: "Configure IndexTables 0.5.x to access Azure Blob Storage, with supported URL formats and authentication options."
 slug: 0.5/docs/configuration/azure-configuration
 legacy: true
 pagefind: false

@@ -1,6 +1,6 @@
 ---
 title: "DESCRIBE Commands"
-description: "Monitor cache, storage, and table statistics"
+description: "Inspect disk caches, storage, data skipping and table state with the IndexTables 0.5.x DESCRIBE commands."
 slug: 0.5/docs/sql-commands/describe-commands
 legacy: true
 pagefind: false

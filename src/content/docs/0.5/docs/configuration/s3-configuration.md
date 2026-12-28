@@ -1,6 +1,6 @@
 ---
 title: "S3 Configuration"
-description: "Configure AWS S3 access and performance"
+description: "Configure AWS credentials and S3 access for IndexTables 0.5.x, with examples of performance tuning and monitoring."
 slug: 0.5/docs/configuration/s3-configuration
 legacy: true
 pagefind: false

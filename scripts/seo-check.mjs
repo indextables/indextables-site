@@ -24,5 +24,19 @@ export function pageMetadataProblems(html, path) {
   if (types.length !== 1 || types[0] !== (home ? 'website' : 'article'))
     problems.push(`expected one og:type of ${home ? 'website' : 'article'}`);
 
+  // @spec SITE-CONT-SEO-ARCH-001
+  if (path.startsWith('/0.5/')) {
+    const description = meta('name', 'description')[0];
+    if (!title?.includes('0.5.x') || !description?.includes('0.5.x'))
+      problems.push('archive title and description must identify 0.5.x');
+    const canonical = tags('link').filter((node) => attr(node, 'rel') === 'canonical');
+    if (canonical.length !== 1 || attr(canonical[0], 'href') !== `https://www.indextables.io${path}`)
+      problems.push('archive canonical must use its own URL');
+    const notice = nodes.find((node) => attr(node, 'class')?.split(/\s+/).includes('legacy-note'));
+    if (!notice || !textOf(notice).includes('current version') ||
+        ![...elements(notice)].some((node) => attr(node, 'href') === '/guides/migrate/from-0-5/'))
+      problems.push('archive legacy notice must link to the migration guide');
+  }
+
   return problems;
 }

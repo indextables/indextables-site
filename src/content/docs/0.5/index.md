@@ -1,6 +1,6 @@
 ---
 title: IndexTables 0.5.x documentation (archive)
-description: The documentation of IndexTables 0.5.x, kept as it was written.
+description: "Browse the archived IndexTables 0.5.x documentation, from installation and querying to configuration and SQL commands."
 slug: "0.5"
 legacy: true
 pagefind: false

@@ -1,6 +1,6 @@
 ---
 title: "Filter Pushdown"
-description: "Understanding filter pushdown optimization"
+description: "See how IndexTables 0.5.x pushes equality, range, IN and null filters down to the index."
 slug: 0.5/docs/query-guide/filter-pushdown
 legacy: true
 pagefind: false

@@ -25,6 +25,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'IndexTables',
+      routeMiddleware: './src/middleware/seo.ts',
       description: 'Search and retrieval on lakehouse tables, inside your query engine.',
       favicon: '/favicon.ico',
       // @spec SITE-UI-FONT-001

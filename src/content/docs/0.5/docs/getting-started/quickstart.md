@@ -1,6 +1,6 @@
 ---
 title: "Quickstart"
-description: "Get up and running with IndexTables in 5 minutes"
+description: "Create sample data in Spark, write it to an IndexTables 0.5.x table, then run search queries and aggregations."
 slug: 0.5/docs/getting-started/quickstart
 legacy: true
 pagefind: false

@@ -1,6 +1,6 @@
 ---
 title: "L2 Disk Cache"
-description: "Persistent NVMe caching across JVM restarts"
+description: "Set up and monitor the IndexTables 0.5.x disk cache, which keeps cached index data across JVM restarts."
 slug: 0.5/docs/advanced/l2-disk-cache
 legacy: true
 pagefind: false

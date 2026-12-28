@@ -1,6 +1,6 @@
 ---
 title: "Purge-On-Write"
-description: "Automatic cleanup during write operations"
+description: "Configure IndexTables 0.5.x to clean up unneeded files during writes, and review the safeguards and trigger modes."
 slug: 0.5/docs/advanced/purge-on-write
 legacy: true
 pagefind: false

@@ -1,6 +1,6 @@
 ---
 title: "Profiler Commands"
-description: "Profile the native FFI read path"
+description: "Enable profiling for the native read path in IndexTables 0.5.x, inspect the results and reset the collected data."
 slug: 0.5/docs/sql-commands/profiler
 legacy: true
 pagefind: false

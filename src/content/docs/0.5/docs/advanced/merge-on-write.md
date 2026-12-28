@@ -1,6 +1,6 @@
 ---
 title: "Merge-On-Write"
-description: "Automatic split consolidation during writes"
+description: "Configure when IndexTables 0.5.x merges small index splits during writes, including how it calculates the merge threshold."
 slug: 0.5/docs/advanced/merge-on-write
 legacy: true
 pagefind: false

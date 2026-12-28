@@ -1,6 +1,6 @@
 ---
 title: "PURGE INDEXTABLE"
-description: "Clean up orphaned splits and old transaction logs"
+description: "Clean up orphaned splits and old transaction log files using the IndexTables 0.5.x PURGE INDEXTABLE SQL command."
 slug: 0.5/docs/sql-commands/purge-indextable
 legacy: true
 pagefind: false

@@ -1,6 +1,6 @@
 ---
 title: "AWS EMR Deployment"
-description: "Deploy IndexTables on AWS EMR"
+description: "Install IndexTables 0.5.x on Amazon EMR and configure local instance storage, IAM roles and Spark settings."
 slug: 0.5/docs/cloud/aws-emr
 legacy: true
 pagefind: false

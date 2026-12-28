@@ -1,6 +1,6 @@
 ---
 title: "Supported Schema Types"
-description: "Supported Spark schema types"
+description: "Find the Spark types IndexTables 0.5.x supports, including primitive and nested types, strings, dates and timestamps."
 slug: 0.5/docs/reference/schema-types
 legacy: true
 pagefind: false

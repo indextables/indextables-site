@@ -1,6 +1,6 @@
 ---
 title: "DROP PARTITIONS"
-description: "Logically remove partitions from a table"
+description: "Use DROP PARTITIONS in IndexTables 0.5.x to logically remove partitions from a table and review the command's workflow."
 slug: 0.5/docs/sql-commands/drop-partitions
 legacy: true
 pagefind: false

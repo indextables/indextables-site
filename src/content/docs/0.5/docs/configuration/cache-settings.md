@@ -1,6 +1,6 @@
 ---
 title: "Cache Settings"
-description: "Configure caching for optimal read performance"
+description: "Configure the disk cache, local cache directory and gap for coalescing Parquet reads in IndexTables 0.5.x."
 slug: 0.5/docs/configuration/cache-settings
 legacy: true
 pagefind: false
