@@ -3,8 +3,8 @@ title: Create and write tables
 description: Create a standalone table, append to it, overwrite all or part of it, and understand what a commit is.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 8bd3b35a1f97
+  reviewed: aa00f0b
+  fingerprint: 7ba79111bd2b
   class: derived
   cites: [SPARK-WR-CAP, SPARK-WR-MODE, SPARK-WR-VAL, SPARK-WR-CMT, SPARK-WR-HOOK, CORE-TF-CMT, CORE-FM-APP-011, SPARK-WR-SORT, CORE-BLD-PART, CORE-ZSI-GRP, SPARK-ZSI-RULE, SPARK-CFG-CORE-063, CORE-STO-OP, SPARK-STR-IF, DF-AD-PROV-010, SPARK-DW-ENT]
   docs: [spark/write/write-design.md#Write Modes]
@@ -55,7 +55,7 @@ The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, t
 
 `append` creates the table when the root holds none. The first write fixes how each column is indexed and which columns partition the table; later appends keep those choices and can leave the options out. See [field types](/guides/tables/field-types/) and [partitioning](/guides/tables/partitioning/).
 
-- **Always give a mode.** Spark's default save mode is refused with a message that names `ErrorIfExists`.
+- **Always give a mode.** `save(path)` takes `append` and `overwrite` only. Spark's default mode is refused with a message that names `ErrorIfExists`, also for a new path, and so is `ignore`. `saveAsTable` with a new name and a new path takes every mode.
 - **An append needs the table's columns.** An extra column is refused. A missing one is filled with nulls on Spark 4.2 and refused on Spark 3.5.
 
 ## Overwrite
@@ -71,7 +71,7 @@ The SQL statements use tables by name. On Spark 4.2 with the built-in catalog, t
 
 # Replace the partitions matching a predicate; every row of df must satisfy it
 (df.write.format("indextables")
-  .option("replaceWhere", "day = '2026-11-01'")
+  .option("replaceWhere", "day = DATE '2026-11-01'")
   .mode("overwrite").save(root))
 ```
 </TabItem>
@@ -85,7 +85,7 @@ df.write.format("indextables")
 
 // Replace the partitions matching a predicate; every row of df must satisfy it
 df.write.format("indextables")
-  .option("replaceWhere", "day = '2026-11-01'")
+  .option("replaceWhere", "day = DATE '2026-11-01'")
   .mode("overwrite").save(root)
 ```
 </TabItem>
@@ -103,12 +103,13 @@ SELECT ts, service, message FROM staging.events WHERE day = '2026-11-01';
 </TabItem>
 </Tabs>
 
-An overwrite is one commit that removes the replaced splits from the table and adds the new ones. The old files stay on storage until [PURGE](/guides/maintenance/purge/) removes them.
+An overwrite is one commit that removes the replaced splits from the table and adds the new ones. The old files stay on storage until [PURGE](/guides/maintenance/purge/) removes them. No command takes an overwrite back: [copy the table first](/guides/maintenance/undo/) if you may need the old rows. **If an error says that the outcome is unknown, [look before you repeat it](/concepts/concurrency/#when-the-outcome-is-not-known).**
 
 Rules that differ from other formats:
 
-- **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. `replaceWhere` keeps the table's choices.
+- **A full overwrite indexes the table again.** Without the `text` option a column goes back to whole-value indexing, and word searches in it find nothing. The exception is a table whose `CREATE TABLE` holds the option. `replaceWhere` keeps the table's choices.
 - **`replaceWhere` takes partition columns only.** A predicate on any other column is rejected before the job starts, because replacing part of an index file would mean rewriting it.
+- **Give `replaceWhere` to `save(path)` only.** `DataFrameWriter.insertInto` drops the option, and `CREATE TABLE AS SELECT` or `REPLACE TABLE AS SELECT` with `OPTIONS ('replaceWhere' …)` only stores it: **the whole table is replaced**. In SQL, use `INSERT OVERWRITE … PARTITION`.
 - **Dynamic partition overwrite is not supported.** With `partitionOverwriteMode` set to `dynamic`, a full overwrite of a partitioned table fails before any task runs and points you to `replaceWhere`. It does not silently replace the whole table.
 - **Changing the schema needs `overwriteSchema=true`.** Without it, a full overwrite whose columns or partition columns differ from the table's is rejected. Appends never change the schema.
 - **A new table needs an empty directory.** Creating a table in a directory that already holds other files fails, so a later purge cannot mistake them for its own.
@@ -119,7 +120,7 @@ Rules that differ from other formats:
 
 ```python
 root = "s3://my-bucket/events"
-day = "day = '2026-11-01'"
+day = "day = DATE '2026-11-01'"
 
 kept = (spark.read.format("indextables").load(root)
   .where(day).where("NOT (user_id <=> 'u-48213')"))
@@ -129,13 +130,13 @@ kept = (spark.read.format("indextables").load(root)
   .mode("overwrite").save(root))
 ```
 
-`<=>` keeps the rows whose `user_id` is null; `user_id <> 'u-48213'` would drop them too. Load the table immediately before the write, and let nothing else write to those partitions meanwhile. See [read a table and overwrite it](/concepts/concurrency/#read-a-table-and-overwrite-it). The old files stay in storage until a [purge](/guides/maintenance/purge/), so data that must be erased is not gone before that.
+`<=>` keeps the rows whose `user_id` is null; `user_id <> 'u-48213'` would drop them too. Do not cache `kept` first. The write reads the newest version of the table, and fails if another job changes the table before it commits; then run it again. See [read a table and overwrite it](/concepts/concurrency/#read-a-table-and-overwrite-it). The old files stay in storage until a [purge](/guides/maintenance/purge/), so data that must be erased is not gone before that.
 
 ## What a commit guarantees
 
 - **Readers see whole commits.** A query reads one snapshot of the table. A write in progress is invisible until its commit lands. Spark cannot query an older version.
 - **Concurrent writes are checked for conflicts.** Compatible appends can retry at a later version. If concurrent writes establish different indexing signatures for the same column, the conflicting write fails and names the column and both signatures. See [which operations conflict](/concepts/concurrency/#which-operations-conflict).
-- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). If the outcome of an append is uncertain, [check the log](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat it.
+- **Only committed files are visible.** An interrupted write can leave unreferenced files for [purge](/guides/maintenance/purge/). If the outcome of a write is uncertain, [look for its rows](/concepts/concurrency/#when-the-outcome-is-not-known) before you repeat it.
 
 Because commits rely on put-if-absent, the storage must support it. S3 and most S3-compatible stores do; see [S3](/guides/storage/s3/).
 
@@ -153,11 +154,17 @@ Their settings are under `mergeOnWrite.*`, `purgeOnWrite.*` and `checkpoint.*` i
 
 ## Ingesting Parquet files
 
-Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Loading Parquet files without a shuffle is planned. The `write.zeroShuffle.*` settings belong to it, and a write that sets one is refused today.
+Write a DataFrame for a standalone table, or [build a companion](/guides/companions/parquet/) to keep the rows in the original Parquet files. Loading Parquet files without a shuffle is planned. The `write.zeroShuffle.*` settings belong to it, and a write that sets one is refused.
+
+## Options of other formats, and names without the prefix
+
+- **Give every setting with its `spark.indextables.` prefix.** A read or write option without it fails, and the error names the key to use. Only `replaceWhere`, `overwriteSchema`, `path` and the [streaming read options](/guides/tables/streaming-source/) have none.
+- **A write option of Delta or Iceberg that promises something a write here does not do**, such as `txnAppId`, `isolation-level` or `delta.appendOnly`, does not stop the write. One warning names it.
+- **A read option that would choose other rows or columns**, such as `readChangeFeed`, `modifiedAfter` or `versionAsOf`, fails the read.
 
 ## Limits
 
-- Ordinary writes to companions are refused. For an existing Delta source, see [dual writes](/guides/companions/dual-write/).
-- Writes to Azure and GCS are not available yet. Reads are.
-- There is no Structured Streaming sink. Write micro-batches with `foreachBatch`.
+- Ordinary writes to companions are refused. To write a Delta or Iceberg table and its companion together, use a [dual write](/guides/companions/dual-write/).
+- Writes to Azure and GCS are refused in this release. Reads work.
+- There is no Structured Streaming sink. Write micro-batches with [`foreachBatch`](/guides/tables/streaming-source/#write-a-stream-into-a-table), and mind that Spark can repeat one.
 - The DataFusion adapter does not write.

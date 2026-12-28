@@ -1,10 +1,10 @@
 ---
 title: How an index answers a question
-description: What happens between your query and the answer, without the jargon.
+description: "Follow a query from words or other filters to matching rows, and see how the index and cache help answer it."
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: c80477f68b8f
+  reviewed: aa00f0b
+  fingerprint: 916b9ccf1acd
   class: derived
   cites: [CORE-SF-BUN, CORE-LOG-SNAP, CORE-LOG-PRUNE, CORE-CACHE-L2, CORE-FM-TOK, CORE-LOG-CACHE, SPARK-CFG-CORE-007, CORE-CACHE-PRE, SPARK-OPS-PRE, CORE-SRCH-CMP]
 ---
@@ -29,7 +29,7 @@ Take the question "messages that mention *timeout* for service *checkout* in the
 4. **Fetch only the matching rows.** For a standalone table the rows are in the split. For a companion table they are read from the original Delta, Iceberg or Parquet file, at the positions the index gave.
 5. **Combine.** The engine gathers the results from all splits and returns them.
 
-If the question is "how many?", step 4 is skipped: the count comes from the index.
+If the question is "how many?", step 4 is skipped: the count comes from the index. A few kinds of counts and sums [need the rows](/guides/query/aggregates/#when-an-aggregate-cannot-be-pushed).
 
 ## Why text needs special treatment
 

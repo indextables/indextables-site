@@ -1,10 +1,10 @@
 ---
 title: IndexTables 0.5.4 — Streaming Sync, Unified Memory, and Faster Data Paths
-description: IndexTables 0.5.4 introduces streaming companion synchronization, unified native memory management, and Arrow FFI across all data paths. Together these changes simplify the architecture, reduce serialization overhead, and make IndexTables b
+description: "IndexTables 0.5.4 adds streaming companion sync, unified native memory management, Arrow FFI and multi-region table roots."
 slug: blog/release-0.5.4
 date: '2026-03-15'
 legacy: true
-authors: [Scott Schenkein]
+authors: [IndexTables Project]
 tags: [release, companion-mode, arrow-ffi, memory-management, streaming]
 sidebar:
   label: IndexTables 0.5.4
@@ -13,7 +13,9 @@ lid:
   class: authored
 ---
 
-*Scott Schenkein · 2026-03-15*
+The performance figures in this post apply to IndexTables 0.5.4 and were not measured again for the current release.
+
+*2026-03-15*
 
 IndexTables 0.5.4 introduces **streaming companion synchronization**, **unified native memory management**, and **Arrow FFI across all data paths**. Together these changes simplify the architecture, reduce serialization overhead, and make IndexTables behave more like a native Spark component rather than an external indexing engine.
 
@@ -104,7 +106,7 @@ The new `complete` mode removes this limit:
 spark.conf.set("spark.indextables.read.mode", "complete")
 ```
 
-See [Read Mode: Complete vs. Fast](/concepts/standalone-and-companion/) for details.
+See [Read Mode: Complete vs. Fast in 0.5](/0.5/docs/core-concepts/companion-mode/#read-mode-complete-vs-fast) for details.
 
 ## Multi-Region Table Roots
 
@@ -150,4 +152,4 @@ See [Multi-Region Table Roots](/concepts/standalone-and-companion/) for the full
 ```
 
 For full installation options, see the [Installation guide](/start/install/).
-For the complete list of changes, see the [release notes on GitHub](https://github.com/indextables/indextables_spark/releases/tag/v0.5.4).
+For the complete list of changes, see the [release notes on GitHub](https://github.com/indextables/indextables/releases/tag/v0.5.4).

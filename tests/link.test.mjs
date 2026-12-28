@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSnapshot, resolveCitation, fingerprint, drift, status, splitFrontmatter } from '../scripts/lib.mjs';
+import { buildSnapshot, resolveCitation, fingerprint, drift, status, splitFrontmatter, stampPage } from '../scripts/lib.mjs';
 
 function upstream(specs, design = '# D\n\n## Reads\n\nbody\n') {
   const d = mkdtempSync(join(tmpdir(), 'up-'));
@@ -73,4 +73,14 @@ test('drift lists only pages whose citations are touched', () => {
 test('frontmatter splits', () => {
   const r = splitFrontmatter('---\ntitle: A\nlid:\n  class: derived\n---\nbody\n');
   assert.equal(r.data.lid.class, 'derived'); assert.equal(r.body, 'body\n');
+});
+
+// @spec SITE-LINK-FP-003
+test('a stamped fingerprint is read back as text, also when it is all digits', () => {
+  const raw = 'title: A\nlid:\n  reviewed: aaaaaaa\n  fingerprint: 111111111111\n  class: derived\n  cites: [X]';
+  for (const fp of ['565979016978', '1234567890e1', '0f3c9a2e7b3d']) {
+    const { data } = splitFrontmatter(`---\n${stampPage(raw, '1234567', fp)}\n---\nbody\n`);
+    assert.deepEqual(data, { title: 'A', lid: { reviewed: '1234567', fingerprint: fp, class: 'derived', cites: ['X'] } });
+  }
+  assert.equal(stampPage('title: A\nlid: { class: derived }', '1234567', '0f3c9a2e7b3d'), null);
 });

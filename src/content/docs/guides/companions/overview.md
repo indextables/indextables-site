@@ -3,8 +3,8 @@ title: Index a table you already have
 description: What a companion table is, how to build one over Delta, Iceberg or Parquet, and how to query it.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 80a4dd98ec04
+  reviewed: aa00f0b
+  fingerprint: e6e2fa6e6a14
   class: derived
   cites: [SPARK-SYNC-CMD, SPARK-SYNC-OUT, SPARK-SYNC-META, CORE-CF-MAN, CORE-CF-FAST, CORE-SRCH-CMP, SPARK-DW-ENT, CORE-DW-TGT, CORE-DW-OUT, CORE-TAIL, SPARK-OPS-LINK, SPARK-SYNC-DLT, SPARK-SYNC-ICE, SPARK-SYNC-PQ, DF-AD-SCAN, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-STRM, SPARK-STR-CMP, SPARK-SYNC-VAL, SPARK-SYNC-CFG, SPARK-OPS-ROOT, CORE-CSP-ROOT, SPARK-RD-EXEC]
   docs: [spark/companion-sync/statement/statement-design.md#Grammar]
@@ -35,21 +35,28 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
 
 ## Query it
 
-Read the companion's location like any IndexTables table. Search, filters and aggregates work as they do on a standalone table.
+Read the companion's location like any IndexTables table. Search, filters and aggregates work as on a standalone table. The answer is the source **as of the last sync**.
 
 ```python
 events = spark.read.format("indextables").load("s3://my-bucket/indexes/events")
-events.where("message indexquery 'timeout' AND day = '2026-11-01'").show()
+events.where("message indexquery 'timeout' AND day = DATE '2026-11-01'").show()
 ```
 
 To query a companion under its source table's name, [link the two](/guides/catalogs/companion-links/) and use the [companion lookup catalog](/guides/catalogs/companion-lookup/).
 
-For an existing Delta table, a [dual write](/guides/companions/dual-write/) can append rows and update the companion. If the companion trails the source, sync it. Reading the unsynced tail is [planned](/reference/availability/).
+For a Delta or Iceberg table, a [dual write](/guides/companions/dual-write/) can add rows and update the companion in one step. If the companion trails the source, [sync it](/guides/companions/sync/). For a Delta source, a read can also [include the rows that are not synced yet](/guides/companions/unsynced-rows/).
 
 A query uses the index to find matching rows, then reads those rows from the source files. So:
 
 - **The reader needs credentials for both** the companion's location and the source table's storage. See [credentials for sources](/guides/storage/s3/#companion-sources-in-another-bucket-or-account).
 - **Columns left out of the index are still returned** and can still be filtered. Common filters are [applied while reading the source](/guides/query/filters/#companion-tables), and can skip source files and row groups.
+
+## Where to put it
+
+The safest place is a folder of its own, outside the source and outside every other table.
+
+- **Inside the source's folder**, the first folder below the source must have a name that begins with `_`, such as `_indextables`. The source's own cleanup (`VACUUM`, `remove_orphan_files`) deletes other files that it does not know, so `BUILD` refuses another name.
+- **Not inside another IndexTables table.** A purge by IndexTables 0.5.5 on that table would delete the companion's files. `BUILD` only warns about it.
 
 ## Common clauses
 
@@ -58,19 +65,19 @@ BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/events'
   INCLUDE COLUMNS ('ts', 'service', 'user_id', 'message')
   INDEXING MODES ('message':'text')
   FASTFIELDS MODE HYBRID
-  WHERE day >= '2026-10-01'
+  WHERE day >= DATE '2026-10-01'
   AT LOCATION 's3://my-bucket/indexes/events'
   DRY RUN;
 ```
 
 | Clause | Effect |
 |---|---|
-| `INCLUDE COLUMNS` / `EXCLUDE COLUMNS` | Which columns are indexed. The rest stay readable from the source |
+| `INCLUDE COLUMNS` / `EXCLUDE COLUMNS` | Which columns are indexed. The rest are read from the source. Exclude every Variant column |
 | `INDEXING MODES` | How each column is indexed, as for [standalone tables](/guides/tables/field-types/), plus compact modes for long strings |
 | `FASTFIELDS MODE` | Where fast data for filters and aggregates comes from; see below |
 | `HASHED FASTFIELDS INCLUDE` / `EXCLUDE` | Which string columns get a compact hash for grouping |
 | `CLUSTERED BY` | [Group files by a clustering key](/guides/companions/clustering/) during sync |
-| `WHERE` | Index only the partitions matching a partition predicate. The source must be partitioned. `WHERE ALL` clears a stored predicate |
+| `WHERE` | Bring only these partitions up to date. The other partitions stay as they were, or empty, and a query that reaches them [returns old rows or none](/guides/companions/sync/#limiting-what-is-indexed). Write fixed values, see [conditions on partitions](/guides/maintenance/overview/#conditions-on-partitions). `WHERE ALL` clears a stored condition |
 | `TARGET INPUT SIZE`, `WRITER HEAP SIZE` | How much source data goes into one index file, and the memory to build it |
 | `FULL` | Reconcile against the whole source instead of syncing incrementally |
 | `DRY RUN` | Report what would be done and change nothing |
@@ -88,7 +95,7 @@ The companion remembers its column, indexing-mode and fast-field choices, so lat
 | Mode | Fast data in the index | Trade-off |
 |---|---|---|
 | `HYBRID` | Numbers, booleans, dates and IP addresses. Strings are served from the source Parquet | Smaller index; string aggregates read the source |
-| `DISABLED` | Everything, strings included | Largest index; aggregates never touch the source |
+| `DISABLED` | Everything, strings included | Largest index; aggregates that the index can compute do not read the source |
 | `PARQUET_ONLY` | Nothing; all served from the source Parquet | Smallest index |
 
 ### Compact modes for long strings
@@ -147,11 +154,14 @@ A companion's index points at specific source files. Those files must stay byte-
 
 - Normal Delta and Iceberg writes are fine: they add and remove files, and the next sync follows.
 - **Do not rewrite or delete referenced files outside the table format**, and do not vacuum files that a not-yet-synced companion still references. Sync first, then clean up.
-- A file replaced in place by another of the same size can go undetected. That needs a rebuild.
+- A file replaced in place by another of the same size can go undetected, always over a Delta or Iceberg table. Build a new companion at a new location then.
 
 ## Limits
 
-- Variant columns must be excluded with `EXCLUDE COLUMNS`.
-- `CHAR`, `VARCHAR` and collated string columns are indexed as plain strings, so comparisons can differ from Spark's for padded or non-binary-collated values.
+- **Variant columns must be excluded** with `EXCLUDE COLUMNS` on the first build. For one that is added to the source later, build a new companion at a new location. Reading a Variant that Spark 4.2 wrote in its default, shredded form also fails through the companion.
+- **`CHAR`, `VARCHAR` and collated columns over a Parquet folder** follow the type that the files state, and have [rules of their own](/guides/companions/parquet/#columns-with-char-varchar-or-a-collation). Sync a companion that an older version built once after the update.
+- **An Iceberg column of time without a time zone** is read as UTC. Set the session's time zone to UTC to see the source's own values.
+- **A field inside a struct that was renamed**, or dropped and added again, needs care: see [Iceberg](/guides/companions/iceberg/#fields-inside-a-struct) and [Delta](/guides/companions/delta/#column-mapping).
+- **Old dates and times** in Parquet files that Spark 2 wrote have [rules of their own](/guides/companions/parquet/#old-files-written-by-spark).
 - Companions cannot be read as a stream.
 - Building and syncing run in Spark. DataFusion reads companions.

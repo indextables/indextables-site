@@ -2,49 +2,50 @@
 # some implemented → Available; none implemented → Planned; all deferred → Deferred.
 # `slices` names the upstream roadmap slices that deliver a feature still being built: until all are completed the row is
 # Partial (a slice started or completed, some requirements implemented) or Planned.
+# A feature the release documents list as working names no `slices`.
 # A row is something a user can use or choose. A change inside the product has no row.
 # `note` is all the Limits column shows: a limit a user would meet. A Partial row must have one.
 - area: Tables
   rows:
-    - { feature: 'Create, append and overwrite', engine: [spark], cites: [SPARK-WR-MODE, SPARK-WR-CMT], link: /guides/tables/write/, note: 'No row-level UPDATE, DELETE or MERGE INTO' }
+    - { feature: 'Create, append and overwrite', engine: [spark], cites: [SPARK-WR-MODE, SPARK-WR-CMT], link: /guides/tables/write/, note: 'No row-level UPDATE, DELETE or MERGE INTO. An append must have the columns of the table' }
     - { feature: Merge and purge after writes, engine: [spark], cites: [SPARK-WR-MOW, SPARK-WR-POW, SPARK-WR-HOOK], link: /guides/tables/write/#after-the-commit, note: Off until you turn it on. The purge has the limits of PURGE }
-    - { feature: Sorted partitioned writes, engine: [spark], cites: [SPARK-WR-SORT, CORE-BLD-PART], slices: [60], link: /guides/tables/partitioning/ }
-    - { feature: Standalone zero-shuffle ingest, engine: [spark], cites: [CORE-ZSI-GRP, SPARK-ZSI-RULE, SPARK-ZSI-OP], slices: [63], link: /guides/tables/write/, note: Output sizing has started. Spark ingest is not ready to use }
+    - { feature: Sorted partitioned writes, engine: [spark], cites: [SPARK-WR-SORT, CORE-BLD-PART], link: /guides/tables/partitioning/ }
+    - { feature: Loading Parquet files without a shuffle, engine: [spark], cites: [CORE-ZSI-GRP, SPARK-ZSI-RULE, SPARK-ZSI-OP], force: planned, link: /guides/tables/write/, note: Its settings are refused }
     - { feature: Partitioning and pruning, engine: [spark, datafusion], cites: [CORE-PE, SPARK-RD-PART, DF-AD-PART], link: /guides/tables/partitioning/ }
     - { feature: Field types and tokenizers, engine: [spark], cites: [CORE-FM], link: /guides/tables/field-types/ }
     - { feature: Variant columns (Spark 4.2), engine: [spark], cites: [CORE-FM-JSON], link: /guides/tables/variant/, note: Top-level columns only }
-    - { feature: Structured Streaming source, engine: [spark], cites: [SPARK-STR], link: /guides/tables/streaming-source/, note: No streaming sink }
+    - { feature: Structured Streaming source, engine: [spark], cites: [SPARK-STR], link: /guides/tables/streaming-source/, note: 'Standalone tables only. No streaming sink. A batch that foreachBatch repeats is stored twice' }
 - area: Query
   rows:
-    - { feature: IndexQuery full-text search, engine: [spark, datafusion], cites: [SPARK-RD-IQ, CORE-QRY-IQ, DF-AD-IQ], link: /guides/query/indexquery/ }
-    - { feature: Exact phrase-prefix search, engine: [spark, datafusion], cites: [CORE-QRY-IQ-011, CORE-QRY-IQ-039, CORE-QRY-IQ-040, CORE-QRY-IQ-041, CORE-QRY-IQV-021], slices: [49], link: /guides/query/indexquery/, note: Multi-token phrases need indexed positions }
-    - { feature: 'Exact match, range and null filters', engine: [spark, datafusion], cites: [SPARK-RD-FLT, CORE-QRY-CMP, DF-AD-PUSH], link: /guides/query/filters/, note: Ranges on decimal and tokenized text columns are computed by the engine }
+    - { feature: IndexQuery full-text search, engine: [spark, datafusion], cites: [SPARK-RD-IQ, CORE-QRY-IQ, DF-AD-IQ], link: /guides/query/indexquery/, note: 'No ranking, stemming or fuzzy search. Words are found only in columns indexed as text' }
+    - { feature: Exact phrase-prefix search, engine: [spark, datafusion], cites: [CORE-QRY-IQ-011, CORE-QRY-IQ-039, CORE-QRY-IQ-040, CORE-QRY-IQ-041, CORE-QRY-IQV-021], link: /guides/query/indexquery/, note: Multi-token phrases need indexed positions }
+    - { feature: 'Exact match, range and null filters', engine: [spark, datafusion], cites: [SPARK-RD-FLT, CORE-QRY-CMP, DF-AD-PUSH], link: /guides/query/filters/, note: Ranges on tokenized text columns and on decimal columns other than partition columns are computed by the engine }
     - { feature: Native source filter for companion reads, engine: [spark, datafusion], cites: [CORE-SFLT], link: /guides/query/filters/, note: Conditions on columns left out of the index only }
-    - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'DataFusion: count, sum, min, max' }
+    - { feature: Aggregate pushdown, engine: [spark, datafusion], cites: [SPARK-RD-AGG, CORE-AGG-EXEC, DF-AD-AGG], link: /guides/query/aggregates/, note: 'What the index cannot compute, such as COUNT(DISTINCT) or SUM of a decimal, is refused in Spark until you allow the fallback. DataFusion: count, sum, min, max' }
     - { feature: Bucket aggregates, engine: [spark], cites: [SPARK-RD-BKT, CORE-AGG-BKT], link: /guides/query/aggregates/ }
-    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], slices: [72], link: /concepts/architecture/ }
+    - { feature: Polars reads from Python, engine: [python], cites: [PY-POLARS-READ, PY-HOST], link: /guides/polars/read-tables/, note: 'Experimental. Built from source. Exactly Polars 2.2.0. Standalone reads and index aggregates with `ixt.aggregate()`. No writes' }
     - { feature: Spark Connect, engine: [spark], cites: [SPARK-RD-MODE, SPARK-CAT-DDL-336, SPARK-OPS-CPU-012, CORE-OBS-XPT], link: /guides/operations/spark-connect/, note: Settings fixed at start-up belong to the server }
-    - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/ }
+    - { feature: Fast and exact read modes, engine: [spark], cites: [SPARK-RD-MODE, SPARK-RD-LIM], link: /guides/query/read-modes/, note: 'Exact is the default and returns every matching row. Use LIMIT to explore. Opt-in fast mode caps plain reads and refuses joins, subqueries and set operations during planning' }
 - area: Companions
   rows:
     - { feature: Parquet directory companions, engine: [spark], cites: [SPARK-SYNC-PQ, CORE-SRD-PQ], link: /guides/companions/parquet/ }
     - { feature: Delta companions, engine: [spark], cites: [SPARK-SYNC-DLT, CORE-SRD-DLT], link: /guides/companions/delta/, note: Delta reader version up to 3. Tables with catalog-managed commits are refused }
-    - { feature: Iceberg companions, engine: [spark], cites: [SPARK-SYNC-ICE, CORE-SRD-ICE], link: /guides/companions/iceberg/, note: No time travel; no Avro or ORC delete files }
-    - { feature: Companion clustering, engine: [spark], cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501], slices: [35], link: /guides/companions/clustering/, note: Changing the key alone does not rebuild existing splits }
-    - { feature: Incremental sync, engine: [spark], cites: [SPARK-SYNC-INC, SPARK-SYNC-WM], link: /guides/companions/sync/ }
+    - { feature: Iceberg companions, engine: [spark], cites: [SPARK-SYNC-ICE, CORE-SRD-ICE], link: /guides/companions/iceberg/, note: 'No time travel; Parquet data and delete files only. A companion built by 0.5.x must be built again' }
+    - { feature: Companion clustering, engine: [spark], cites: [SPARK-SYNC-CMD-3501, SPARK-SYNC-VAL-3501, SPARK-SYNC-PLAN-3501, SPARK-SYNC-DIFF-3501], link: /guides/companions/clustering/, note: Changing the key alone does not rebuild existing splits }
+    - { feature: Incremental sync, engine: [spark], cites: [SPARK-SYNC-INC, SPARK-SYNC-WM], link: /guides/companions/sync/, note: Readers can see a first build or a very large sync half done }
     - { feature: Streaming sync, engine: [spark], cites: [SPARK-SYNC-STRM], link: /guides/companions/sync/ }
     - { feature: Renamed source table (SET COMPANION SOURCE), engine: [spark], cites: [SPARK-SYNC-RNM], link: /guides/companions/sync/#after-renaming-the-source-table, note: Delta and Iceberg companions built from a table name }
     - { feature: Copies of the source (table roots), engine: [spark], cites: [SPARK-OPS-ROOT], link: /guides/companions/overview/#read-from-a-copy-of-the-source, note: IndexTables does not copy the files or check the copy }
     - { feature: Row-level deletes, engine: [spark], cites: [SPARK-SYNC-DEL, CORE-SRD-DEL, CORE-CF-DEL], link: /guides/companions/deletes/ }
     - { feature: Reading companions, engine: [spark, datafusion], cites: [SPARK-STR-CMP, CORE-SRCH-CMP, DF-AD-SCAN], link: /concepts/standalone-and-companion/ }
-    - { feature: Dual writes, engine: [spark], cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT], slices: [55, 56], link: /guides/companions/dual-write/, note: 'Appends to existing Delta tables only. Iceberg, creates and row-level statements are planned. Delta overwrites are deferred' }
-    - { feature: Optimized dual writes, engine: [spark], cites: [CORE-DW-DIST, SPARK-DW-DIST, SPARK-DW-CFG-002], slices: [76], link: /guides/companions/dual-write/ }
-    - { feature: Reading the unsynced tail, engine: [spark], cites: [CORE-TAIL], slices: [48, 52], link: /guides/companions/overview/ }
+    - { feature: Dual writes, engine: [spark], cites: [SPARK-DW, CORE-DW-TGT, CORE-DW-OUT, CORE-DW-CRT, CORE-DW-DML, CORE-SCM-ICE], link: /guides/companions/dual-write/, note: 'Appends to Delta tables, and to Iceberg tables in REST and Glue catalogs. Creates Iceberg tables only. No overwrites. On Spark 4.2, statements that name an Iceberg table wait for an Iceberg runtime' }
+    - { feature: Larger files from dual writes, engine: [spark], cites: [CORE-DW-DIST, SPARK-DW-DIST, SPARK-DW-CFG-002], force: planned, link: /guides/companions/dual-write/, note: The settings under dualWrite.optimizeWrite have no effect yet }
+    - { feature: Reading rows that are not synced yet, engine: [spark], cites: [CORE-TAIL, SPARK-RD-TAIL], link: /guides/companions/unsynced-rows/, note: 'Delta sources only. Off until you turn it on. Most aggregates need a sync first. If the companion has a WHERE, the query must stay inside it' }
 - area: Catalogs
   rows:
     - { feature: Tables by name in the session catalog, engine: [spark], cites: [SPARK-CAT-ENT, SPARK-CAT-RES, SPARK-CAT-DDL, SPARK-CAT-WR], link: /guides/catalogs/tables-by-name/, note: 'External tables only. Spark 4.2 with its built-in catalog needs the IndexTables session catalog setting' }
     - { feature: Companion lookup catalog, engine: [spark], cites: [SPARK-OPS-CAT], link: /guides/catalogs/companion-lookup/ }
-    - { feature: 'Companion links (LINK / UNLINK)', engine: [spark], cites: [SPARK-OPS-LINK, CORE-CAT-LINK], slices: [53], link: /guides/catalogs/companion-links/, note: OSS Unity Catalog connector 0.2.1 on Spark 3.5 cannot change link properties }
+    - { feature: 'Companion links (LINK / UNLINK)', engine: [spark], cites: [SPARK-OPS-LINK, CORE-CAT-LINK], link: /guides/catalogs/companion-links/, note: OSS Unity Catalog connector 0.2.1 on Spark 3.5 cannot change link properties }
     - { feature: CREATE EXTERNAL TABLE, engine: [datafusion], cites: [DF-AD-FAC], link: /guides/catalogs/datafusion/, note: Registers a table that exists }
     - { feature: Listing files while a scan runs (unit listing), engine: [datafusion], cites: [DF-AD-UNIT], link: /guides/datafusion/adapter/#listing-modes, note: You choose it when you build the provider }
     - { feature: Read-only catalog provider, engine: [datafusion], cites: [DF-AD-CAT], link: /guides/catalogs/datafusion/, note: Entry source supplied by the embedder }
@@ -59,6 +60,6 @@
     - { feature: MERGE SPLITS, engine: [spark], cites: [SPARK-MNT-MRG], link: /guides/maintenance/merge-splits/ }
     - { feature: 'PURGE, TRUNCATE TIME TRAVEL', engine: [spark], cites: [SPARK-MNT-PRG, SPARK-MNT-TT], link: /guides/maintenance/purge/, note: 'PURGE deletes nothing on local disk, or on other S3-compatible stores until you state how accurate their clock is' }
     - { feature: 'DROP PARTITIONS, CHECKPOINT, REPAIR', engine: [spark], cites: [SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP], link: /guides/maintenance/overview/ }
-    - { feature: Caches and prewarm, engine: [spark], cites: [SPARK-OPS-PRE, CORE-CACHE-PRE, CORE-CACHE-L2, SPARK-CFG-CORE-610, SPARK-RD-PRE], slices: [39], link: /guides/operations/caches-and-prewarm/ }
+    - { feature: Caches and prewarm, engine: [spark], cites: [SPARK-OPS-PRE, CORE-CACHE-PRE, CORE-CACHE-L2, SPARK-CFG-CORE-610, SPARK-RD-PRE], link: /guides/operations/caches-and-prewarm/ }
     - { feature: Inspection commands, engine: [spark], cites: [SPARK-OPS-DTL, SPARK-OPS-DST, SPARK-OPS-DCS, SPARK-OPS-DDC, SPARK-OPS-DSS, SPARK-OPS-DENV, SPARK-OPS-DMJ], link: /guides/operations/inspect/ }
     - { feature: 'Profiler, query traces and CPU profiles', engine: [spark], cites: [SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU], link: /guides/operations/profiling/, note: 'Output still changing. Traces and CPU profiles need the Spark plugin, or the transport that replaces it' }

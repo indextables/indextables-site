@@ -85,6 +85,15 @@ export function splitFrontmatter(text) {
   return { data: YAML.parse(m[1]) ?? {}, body: text.slice(m[0].length), raw: m[1] };
 }
 
+/** The frontmatter `raw` with the review commit and fingerprint set, or null when `lid` is not a block mapping. */
+// @spec SITE-LINK-FP-003
+export function stampPage(raw, commit, fp) {
+  // A hash of digits alone, or with one "e", is a number in YAML unless it is quoted.
+  const text = (v) => (typeof YAML.parse(v) === 'string' ? v : `"${v}"`);
+  const bare = raw.replace(/\n  fingerprint: .*/, '').replace(/\n  reviewed: .*/, '');
+  return /^lid:\n/m.test(bare) ? bare.replace(/^lid:\n/m, `lid:\n  reviewed: ${text(commit)}\n  fingerprint: ${text(fp)}\n`) : null;
+}
+
 export function pages() {
   return walk(DOCS, (p) => /\.mdx?$/.test(p)).map((file) => {
     const text = readFileSync(file, 'utf8');
@@ -157,6 +166,10 @@ export function rowStatus(row, n, roadmap) {
   return row.slices.some((s) => roadmap.completed.has(s) || roadmap.started.has(s)) ? 'partial' : 'gap';
 }
 
+/** Whether every setting a page names must be in the configuration reference. */
+// @spec SITE-CONT-KEY-001
+export const namesListedSettings = (data) => data.lid?.class !== 'generated' && !data.legacy && data.status !== 'planned';
+
 /** Every setting name of the configuration reference: rows, aliases and ignored keys, relative to the prefix. */
 // @spec SITE-CONT-KEY-001
 export function referenceSettings(text) {
@@ -173,7 +186,7 @@ export function unknownSettings(text, reference) {
   const found = new Set();
   for (const m of text.matchAll(/spark\.indextables\.([A-Za-z0-9_.*<>-]+)/g)) found.add(m[1]);
   for (const m of text.replace(/```[\s\S]*?```/g, '').matchAll(/`([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_*<>-]+)+\.?)(?:=[^`\n]*)?`/g))
-    if (sections.has(m[1].split('.')[0].toLowerCase())) found.add(m[1]);
+    if (m[1] !== 'schema.name-mapping.default' && sections.has(m[1].split('.')[0].toLowerCase())) found.add(m[1]);
   const known = (name) => {
     const n = name.toLowerCase();
     const prefix = n.replace(/\*$/, '');

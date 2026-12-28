@@ -1,6 +1,6 @@
 ---
 title: "Databricks Deployment"
-description: "Deploy IndexTables on Databricks"
+description: "Install IndexTables 0.5.x on Databricks, register the SQL extensions and review the settings detected automatically."
 slug: 0.5/docs/cloud/databricks
 legacy: true
 pagefind: false

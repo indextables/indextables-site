@@ -1,12 +1,14 @@
 ---
 title: "Transaction Log"
-description: "Delta Lake-style transaction log for atomic operations"
+description: "Learn how the IndexTables 0.5.x transaction log records table changes through commits, manifests and checkpoints."
 slug: 0.5/docs/core-concepts/transaction-log
 legacy: true
 pagefind: false
 lid:
   class: authored
 ---
+
+The performance figures on this page apply to this older release and were not measured again for the current release.
 
 IndexTables uses a Delta Lake-style transaction log for atomic operations and time travel.
 

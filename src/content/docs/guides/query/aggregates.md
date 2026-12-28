@@ -3,8 +3,8 @@ title: Counts, sums and grouped results
 description: Aggregates computed in the index, bucket functions for histograms, and what happens when an aggregate cannot be pushed.
 sidebar: { order: 3 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 03c8c6bf684e
+  reviewed: aa00f0b
+  fingerprint: 4f733af77213
   class: derived
   cites: [SPARK-RD-AGG, SPARK-RD-BKT, CORE-AGG-EXEC, CORE-AGG-META, CORE-AGG-BKT, CORE-AGG-CAP, SPARK-CFG-ACC, DF-AD-AGG]
   docs: [spark/read/read-design.md#Aggregate Pushdown, spark/read/read-design.md#Bucket Functions]
@@ -30,14 +30,26 @@ GROUP BY service;
 | `AVG` | Yes, as `SUM` and `COUNT` | No |
 | `GROUP BY` columns | Yes | Yes |
 | `GROUP BY` bucket functions | Yes | No |
-| `COUNT(DISTINCT col)` | No | In part: the index finds the distinct values, DataFusion counts them |
+| `COUNT(DISTINCT col)` | No | No: DataFusion counts them |
 | Aggregates over expressions or with `FILTER`, `percentile`, `stddev` | No | No |
-| `SUM`, `MIN`, `MAX` of a decimal column | No | No |
+| `SUM`, `AVG` of a decimal column | No | No |
+| `MIN`, `MAX` of a decimal column | Partition columns only | Partition columns only |
 | Any aggregate that reads a tokenized text column, `COUNT(col)` included | No | No |
 
-The engine always performs the final combine, so results are the same as if it had computed everything itself.
+The engine always performs the final combine. In a few cases the result [differs from Spark's own](#where-a-result-can-differ).
 
-Some aggregates need no index at all. A count with no filter, or with a filter on partition columns only, is answered from row counts in the transaction log. An ungrouped `MIN` or `MAX` under the same conditions is answered from per-file bounds.
+Some aggregates need no index at all. A count with no filter, or with a filter on partition columns only, is answered from row counts in the transaction log. An ungrouped `MIN` or `MAX` under the same conditions is answered from per-file bounds. On a companion with [changes that are not synced yet](/guides/companions/unsynced-rows/#counts-and-other-aggregates), counts of whole partitions are the only aggregates that are answered.
+
+## Where a result can differ
+
+| What | When | What to do |
+|---|---|---|
+| `try_sum` of a `BIGINT` column gives a wrong number instead of `NULL`; in ANSI mode the query fails instead | The sum inside one task leaves the range of `BIGINT` | Allow the fallback, and write `try_cast(try_sum(CAST(c AS DECIMAL(38, 0))) AS BIGINT)`. The setting alone does not help |
+| `avg` of a `BIGINT` column differs from Spark's on another table | Values or sums beyond 2^53. The index adds whole numbers exactly, Spark rounds them | The index's result is the more exact one. For Spark's own, allow the fallback and write `avg(CAST(c AS DOUBLE))` |
+| `count(DISTINCT <constant>)` gives another number than 1 | Always | Write `if(count(*) > 0, 1, 0)` |
+| `GROUP BY`, `min` and `max` cut very long values, and `=` misses them | `BINARY` values of more than 65,530 bytes, and as long texts in `storeonlyfields` columns or in the companion mode `text_and_string` | Compare and group by a hash, `sha2(c, 256)`, with the fallback allowed |
+
+To allow the fallback, see [below](#when-an-aggregate-cannot-be-pushed).
 
 ## Bucket functions
 
@@ -63,7 +75,7 @@ A bucket is returned only when at least one row falls in it. Arguments must be l
 
 ## When an aggregate cannot be pushed
 
-When Spark computes an aggregate itself, it may need to read every matching row. The *aggregation policy* decides whether that is allowed. Under `refuse`, the query fails, normally before any task starts, with the message `IndexTables cannot accelerate the aggregation …`. The error names the table, the column, the reason and the setting to change. If you see it, either change the query or allow the fallback.
+When Spark computes an aggregate itself, it may need to read every matching row. The *aggregation policy* decides whether that is allowed. For aggregates the policy is `refuse` unless you set it. The query then fails, normally before any task starts, with the message `IndexTables cannot accelerate the aggregation …`. The error names the table, the column, the reason and the setting to change. If you see it, either change the query or allow the fallback.
 
 Common reasons:
 

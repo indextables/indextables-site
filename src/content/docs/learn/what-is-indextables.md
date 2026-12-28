@@ -1,10 +1,10 @@
 ---
 title: What is IndexTables?
-description: The idea in plain words. What an index is, why scans are slow, and where IndexTables fits.
+description: The idea in plain words. What an index is, what a scan has to read, and where IndexTables fits.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 6e67c63cc16d
+  reviewed: aa00f0b
+  fingerprint: 3ee65575d363
   class: authored
   cites: [SPARK-RD-IQ, SPARK-SYNC-CMD, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-WR-MODE, DF-AD-PROV, DF-AD-PUSH, CORE-SRCH-CMP, SPARK-SYNC-WM, CORE-STO-OP]
 ---
@@ -13,7 +13,7 @@ lid:
 
 ## The short version
 
-IndexTables makes it fast to find things in very large tables. It does this the way a book does: with an index.
+IndexTables finds things in very large tables without reading all of them. It does this the way a book does: with an index.
 
 ## Finding a word in a book
 
@@ -22,7 +22,7 @@ Suppose you need every page of a 900-page book that mentions "lighthouse".
 - **Without an index** you read all 900 pages. This is a *scan*. It always works, and it takes as long as the book is long.
 - **With an index** you turn to the back, find "lighthouse: 14, 203, 677", and open three pages. The time depends on how many pages match, not on how long the book is.
 
-Large data tables have the same two options. Most are stored for scanning: that is ideal for questions like "what were total sales last year", which need every row anyway. It is slow for questions like "show me the log lines that mention this error", which need a handful of rows out of billions.
+Large data tables have the same two options. Most are stored for scanning: that is ideal for questions like "what were total sales last year", which need every row anyway. It is wasteful for questions like "show me the log lines that mention this error", which need a handful of rows out of very many.
 
 ## What IndexTables adds
 
@@ -41,11 +41,11 @@ The index answers several kinds of question:
 
 **As the table itself.** You store your data in an IndexTables table. The rows and the index are kept together. This is called a *standalone* table.
 
-**As an index over a table you already have.** Your data stays where it is, in a Delta, Iceberg or Parquet table. IndexTables builds an index that points into those files. [Sync the index](/guides/companions/sync/) to pick up changes. This is called a *companion* table.
+**As an index over a table you already have.** Your data stays where it is, in a Delta, Iceberg or Parquet table. IndexTables builds an index that points into those files. The index shows the table as of its last sync, so [sync it](/guides/companions/sync/) to pick up changes. This is called a *companion* table.
 
 ## Where it runs
 
-Inside the query engine you already use: [Apache Spark](https://spark.apache.org) or [Apache DataFusion](https://datafusion.apache.org). There is no separate search service to install, pay for or keep in sync. You ask questions in ordinary SQL.
+Inside the query engine you already use: [Apache Spark](https://spark.apache.org) or [Apache DataFusion](https://datafusion.apache.org). An experimental package also reads the tables from Python with [Polars](/guides/polars/read-tables/). There is no separate search service to install or pay for. You ask questions in ordinary SQL.
 
 ## What it is not
 

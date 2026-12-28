@@ -1,6 +1,6 @@
 ---
 title: "Your First Production Index"
-description: "Create your first production index on S3 or Azure"
+description: "Create a partitioned IndexTables 0.5.x index on S3 or Azure, query it with a partition filter and inspect it with SQL."
 slug: 0.5/docs/getting-started/first-index
 legacy: true
 pagefind: false

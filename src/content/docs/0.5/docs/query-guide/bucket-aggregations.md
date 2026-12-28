@@ -1,6 +1,6 @@
 ---
 title: "Bucket Aggregations"
-description: "Time-series and distribution analysis with bucket aggregations"
+description: "Group values into histogram, date histogram and range buckets with SQL in IndexTables 0.5.x."
 slug: 0.5/docs/query-guide/bucket-aggregations
 legacy: true
 pagefind: false

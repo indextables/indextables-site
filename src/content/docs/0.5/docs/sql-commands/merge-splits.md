@@ -1,6 +1,6 @@
 ---
 title: "MERGE SPLITS"
-description: "Consolidate small splits for better performance"
+description: "Consolidate small index splits with MERGE SPLITS in IndexTables 0.5.x, using its parameters to control the merge."
 slug: 0.5/docs/sql-commands/merge-splits
 legacy: true
 pagefind: false

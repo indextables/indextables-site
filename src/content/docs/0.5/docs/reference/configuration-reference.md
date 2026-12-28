@@ -1,12 +1,14 @@
 ---
 title: "Configuration Reference"
-description: "Complete configuration reference"
+description: "Look up IndexTables 0.5.x settings for writing indexes, maintaining the transaction log, reading data and pushing down filters."
 slug: 0.5/docs/reference/configuration-reference
 legacy: true
 pagefind: false
 lid:
   class: authored
 ---
+
+The performance figures on this page apply to IndexTables 0.5.x and were not measured again for the current release.
 
 Complete reference of all IndexTables configuration settings. Settings can be configured as:
 

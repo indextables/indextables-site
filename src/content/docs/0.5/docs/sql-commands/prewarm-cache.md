@@ -1,12 +1,14 @@
 ---
 title: "PREWARM CACHE"
-description: "Pre-warm index caches for optimal query performance"
+description: "Use SQL to prewarm IndexTables 0.5.x caches, with options for selecting segments and fields in wide tables."
 slug: 0.5/docs/sql-commands/prewarm-cache
 legacy: true
 pagefind: false
 lid:
   class: authored
 ---
+
+The performance figures on this page apply to IndexTables 0.5.x and were not measured again for the current release.
 
 Pre-warm index caches across all executors to make queries instant and dramatically reduce object storage calls.
 

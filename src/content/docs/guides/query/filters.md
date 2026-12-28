@@ -3,8 +3,8 @@ title: Filters and pushdown
 description: Which SQL filters the index answers, which the engine re-checks, and how to control what happens when the index cannot answer one.
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 4ede45042204
+  reviewed: aa00f0b
+  fingerprint: 8b1dee981b2d
   class: derived
   cites: [SPARK-RD-FLT, SPARK-RD-ACC, CORE-ACC-SRC, CORE-QRY-LIT, CORE-QRY-JSON, CORE-QRY-CMP, CORE-QRY-NULL, CORE-QRY-TREE, SPARK-CFG-ACC, DF-AD-PUSH, CORE-SRCH-CMP-035, CORE-SRCH-CMP-8225, CORE-SFLT, DF-AD-IR, CORE-SRCH-CMP-8221, CORE-SRCH-CMP-8222, CORE-SRCH-CMP-8223, CORE-QRY-PAT, SPARK-RD-MET-3361, CORE-CF-FB]
   docs: [spark/read/read-design.md#Acceleration Policy Decision Points]
@@ -31,7 +31,7 @@ Every part of a `WHERE` clause ends up in one of three places:
 | **Narrowed by the index** | The index returns a superset; the engine filters it | Yes |
 | **Evaluated by the engine** | The index is not used for this predicate | Yes |
 
-The result is always correct. What changes is how much is read.
+What changes is how much is read, not which rows match. The [known limits](/reference/known-limits/) name the few exceptions, such as very long values. A filter that the index answers alone treats `-0.0` and `0.0` as equal, as Spark does.
 
 | Predicate | On | Outcome |
 |---|---|---|
@@ -41,12 +41,12 @@ The result is always correct. What changes is how much is read.
 | `IS NULL`, `IS NOT NULL` | Scalar columns with fast data, except tokenized text | Answered by the index |
 | `=`, `IN` | Decimal | Answered by the index |
 | `<`, `>`, `BETWEEN` | Decimal, boolean, binary | Evaluated by the engine |
-| Any of the above | Partition columns | Answered while planning, from the transaction log |
+| Any of the above | Partition columns, decimals included | Answered from the transaction log, without opening an index file |
 | `=`, `IN` | Tokenized text column | Narrowed by the index, then re-checked |
 | `<`, `>`, `BETWEEN`, `IS NULL`, `IS NOT NULL` | Tokenized text column | Evaluated by the engine |
-| `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index |
-| `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Whole-value string | Answered by the index. If any index file in the query was written by 0.5.x, the engine re-checks |
-| Other `LIKE` patterns, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine |
+| `=`, `IN`; ranges on numbers | A struct member, such as `metadata.city = 'Lisbon'` | Answered by the index. In a companion of a Delta table with [column mapping](/guides/companions/delta/#column-mapping), a renamed member is checked by the engine |
+| `LIKE 'abc%'`, `LIKE '%abc'`, `LIKE '%abc%'` | Indexed whole-value string | Answered by the index when its files record support for whole-value patterns and the pattern fits the regular expression compile limit. Otherwise the engine evaluates it |
+| Other `LIKE` patterns such as `'%a%b'`, `ILIKE`, `RLIKE`, functions, arithmetic, casts, map keys, `array_contains` | Any | Evaluated by the engine, which can have to scan every row that passes the other filters |
 | `AND`, `OR`, `NOT` | Combinations of the above | Pushed as a tree; each leaf decided on its own |
 
 To search for words in a tokenized text column, use [`indexquery`](/guides/query/indexquery/). The index does not answer `LIKE` on such a column.

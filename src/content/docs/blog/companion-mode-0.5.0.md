@@ -1,10 +1,10 @@
 ---
 title: 'Search Is an Index, Not a Copy: Introducing Companion Mode in IndexTables 0.5.0'
-description: Every database has indexes.
+description: "IndexTables 0.5.0 introduces companion mode for adding and refreshing search indexes over existing lakehouse tables."
 slug: blog/companion-mode-0.5.0
 date: '2026-02-16'
 legacy: true
-authors: [Scott Schenkein]
+authors: [IndexTables Project]
 tags: [release, companion-mode, delta-lake, iceberg, parquet]
 sidebar:
   label: 'Search Is an Index, Not a Copy: Introducing Comp'
@@ -13,12 +13,13 @@ lid:
   class: authored
 ---
 
-*Scott Schenkein · 2026-02-16*
+*2026-02-16*
+
+The performance figures in this post apply to IndexTables 0.5.0 and were not measured again for the current release.
 
 Every database has indexes.
 
 You don’t copy the table into the index.  
-You don’t govern it separately.  
 You don’t build ETL pipelines to keep it in sync.
 
 An index is an **acceleration structure**, not a second source of truth.
@@ -86,7 +87,8 @@ At scale, this creates real pain:
 - **Governance fractures.** Two datasets, two access policies, two lineage stories.
 - **Freshness becomes fragile.** Every write path needs a matching indexing pipeline.
 
-Companion Mode eliminates these problems **by design**, not configuration.  
+Companion Mode avoids copying the whole table into a separate search system.
+
 Your table — Delta, Iceberg, or Parquet — remains the system of record.  
 The index exists solely to make queries faster.
 
@@ -139,13 +141,11 @@ This isn’t a tradeoff. Companion Mode doesn’t sacrifice performance to save 
 
 ---
 
-## One Table, One Governance Story
+<a id="one-table-one-governance-story"></a>
 
-This is the win that’s easiest to underestimate.
+## Access to the companion
 
-Standalone indexing creates a new dataset. That dataset needs its own access controls, audits, and retention policies. In regulated environments, that’s real operational cost.
-
-Companion Mode doesn’t introduce a new dataset in the governance sense. The source table — Delta or Iceberg — or the source Parquet location remains the single object of control. The companion index is an acceleration structure that inherits the table’s security posture.
+Give access to the companion's storage only to people who may see every row and column of the source. Searches and counts can answer from the index alone. A companion does not enforce the source's catalog row filters or column masks. In releases with `EXCLUDE COLUMNS`, it leaves columns out of the index. Readers with source-file access can still retrieve those columns.
 
 On Databricks, this integrates directly with Unity Catalog for both **Delta and Iceberg** tables. Pass a table name instead of a path, and storage locations and credentials are resolved automatically:
 
@@ -155,9 +155,7 @@ BUILD INDEXTABLES COMPANION FOR DELTA 'prod.security.events'
   AT LOCATION 's3://warehouse/companion/security_events'
 ```
 
-No separate grants.  
-No duplicated policies.  
-The index follows the table.
+Protect access to both storage locations. See [Security and data handling](/guides/storage/security/#who-may-read-what).
 
 ---
 

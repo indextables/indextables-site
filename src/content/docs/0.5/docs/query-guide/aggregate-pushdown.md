@@ -1,6 +1,6 @@
 ---
 title: "Aggregate Pushdown"
-description: "Push aggregations directly to the search engine"
+description: "See which aggregations IndexTables 0.5.x can push down, how filters work with them and when a fast field is required."
 slug: 0.5/docs/query-guide/aggregate-pushdown
 legacy: true
 pagefind: false

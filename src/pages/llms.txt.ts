@@ -15,7 +15,7 @@ const GROUPS: [string, string][] = [
 export const GET: APIRoute = async () => {
   const rest = (await getCollection('docs')).sort((a, b) =>
     (a.data.sidebar?.order ?? 999) - (b.data.sidebar?.order ?? 999) || a.id.localeCompare(b.id));
-  let out = `# IndexTables\n\n> Fast search and retrieval on lakehouse tables, inside Apache Spark and Apache DataFusion. Full-text search, exact match, range lookups and aggregates are answered from an index in object storage. A table is either standalone (IndexTables stores data and index) or a companion (an index over an existing Delta, Iceberg or Parquet table).\n\n`;
+  let out = `# IndexTables\n\n> Search and retrieval on lakehouse tables, inside Apache Spark and Apache DataFusion. Full-text search, exact match, range lookups and aggregates are answered from an index in object storage. A table is either standalone (IndexTables stores data and index) or a companion (an index over an existing Delta, Iceberg or Parquet table).\n\n`;
   out += `Version: ${agentFacts.version}. ${agentFacts.install}\n\nFacts to know before writing code:\n\n${agentFacts.facts.map((f) => `- ${f}`).join('\n')}\n\n`;
   out += `Every page is Markdown at its address plus \`.md\`. Each states its status and the requirement IDs of github.com/indextables/indextables it rests on; this index is for commit ${short}. The whole documentation in one file: ${origin}/llms-full.txt\n`;
   for (const [prefix, label] of GROUPS) {

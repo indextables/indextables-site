@@ -1,11 +1,22 @@
 ---
 title: IndexTables
-description: Fast search and retrieval on lakehouse tables, inside Apache Spark and Apache DataFusion. No search cluster.
+head:
+  - tag: title
+    content: IndexTables | Search for Lakehouse Tables
+  - tag: meta
+    attrs:
+      property: og:title
+      content: IndexTables | Search for Lakehouse Tables
+  - tag: meta
+    attrs:
+      property: og:type
+      content: website
+description: Search and retrieval on lakehouse tables, inside Apache Spark and Apache DataFusion. No search cluster.
 template: splash
 pagefind: false
 lid:
-  reviewed: 03d51a0
-  fingerprint: a54e4f38840a
+  reviewed: aa00f0b
+  fingerprint: 01f6d0371747
   class: authored
   cites: [SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, DF-AD-IQ, DF-AD-PUSH, DF-AD-FAC, SPARK-SYNC-CMD, CORE-STO-LOC, CORE-STO-OP, CORE-TF-CMT, SPARK-NB-PKG, SPARK-WR-MODE, SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-PQ, SPARK-OPS-CPU-012, DF-AD-AGG]
 engine: [spark, datafusion]
@@ -16,11 +27,13 @@ import Talk from '@c/Talk.astro';
 <div class="home">
 
 <p class="eyebrow">Open source · Apache Spark · Apache DataFusion</p>
-<p class="hero-h">Fast <mark>search</mark> and retrieval on lakehouse tables, inside your query engine.</p>
+<h1 id="_top" class="hero-h">Full-text <mark>search</mark> and retrieval on lakehouse tables, inside your query engine.</h1>
 
 <p class="lede">Full-text search, exact match and range lookups, answered from an index instead of a scan. Store data in an IndexTables table, or add an index to the Delta, Iceberg or Parquet tables you already have. It runs inside Spark and DataFusion, on object storage, with no search cluster to operate.</p>
 
-<p class="cta"><a class="primary" href="/start/spark/">Get started with Spark</a><a href="/start/datafusion/">Get started with DataFusion</a><a href="/learn/what-is-indextables/">What is IndexTables?</a></p>
+<p class="lede"><b>0.7.0-alpha.1 is the first release of the new implementation.</b> It follows IndexTables 0.5.x, whose tables it reads. It is an alpha: try it with data that you can create again, and read the <a href="/reference/known-limits/">known limits</a> first.</p>
+
+<p class="cta"><a class="primary" href="/start/install/">Download and install</a><a href="/start/spark/">Get started with Spark</a><a href="/start/datafusion/">Get started with DataFusion</a><a href="/learn/what-is-indextables/">What is IndexTables?</a></p>
 
 One query, three kinds of match: words in a message, an exact value, and a time range.
 
@@ -40,7 +53,7 @@ events = spark.read.format("indextables").load("s3://my-bucket/events")
 
 (events
   .where("message indexquery 'connection AND (timeout OR refused)'")
-  .where("user_id = 'u-48213' AND ts >= '2026-11-01'")
+  .where("user_id = 'u-48213' AND ts >= TIMESTAMP '2026-11-01 00:00:00'")
   .select("ts", "service", "message")
   .show())
 ```
@@ -51,7 +64,7 @@ val events = spark.read.format("indextables").load("s3://my-bucket/events")
 
 events
   .where("message indexquery 'connection AND (timeout OR refused)'")
-  .where("user_id = 'u-48213' AND ts >= '2026-11-01'")
+  .where("user_id = 'u-48213' AND ts >= TIMESTAMP '2026-11-01 00:00:00'")
   .select("ts", "service", "message")
   .show()
 ```
@@ -71,6 +84,24 @@ WHERE indexquery(message, 'connection AND (timeout OR refused)')
 </TabItem>
 </Tabs>
 
+## Every matching row, unless you ask for fewer
+
+A query returns every row that matches. To explore, add a `LIMIT`. It shows in the query that the result is a part, and the search can stop reading early:
+
+```sql
+SELECT ts, message FROM events WHERE message indexquery 'timeout' LIMIT 20;
+```
+
+Where nobody can add a `LIMIT`, as in some dashboards, Spark has an optional fast mode that returns at most 250 rows of a plain read:
+
+```sql
+SET spark.indextables.read.mode=fast;
+SELECT ts, message FROM events WHERE message indexquery 'timeout';
+RESET spark.indextables.read.mode;
+```
+
+Fast mode refuses joins, subqueries and set operations such as `UNION` while the query is planned, because rows cut from one table would make their result wrong. See [read modes](/guides/query/read-modes/).
+
 ## What the index answers
 
 <div class="grid c4">
@@ -84,7 +115,7 @@ Words, phrases and boolean combinations in text columns.
 <div>
 <p class="k">Exact match</p>
 
-One ID among billions of rows, without reading the rest.
+One ID in a large table: the index says where its rows are.
 
 `trace_id = '7f3a…'`
 </div>
@@ -98,7 +129,7 @@ A time window or a numeric band, pruned by file and then by index.
 <div>
 <p class="k">Counts and totals</p>
 
-`COUNT`, `SUM`, `MIN`, `MAX` and grouped results computed in the index.
+`COUNT`, `SUM`, `MIN`, `MAX` and grouped results computed in the index, for most columns.
 
 `SELECT service, count(*) … GROUP BY service`
 </div>
@@ -115,7 +146,7 @@ Write a DataFrame with `format("indextables")`, or run `BUILD INDEXTABLES COMPAN
 </div>
 <div>
 ### The index lives in object storage
-Immutable index files and a transaction log sit under one path on S3, Azure, GCS or local disk. There is no server to run.
+Immutable index files and a transaction log sit under one path on S3 or local disk. There is no server to run. Azure and GCS can only be read.
 </div>
 <div>
 ### Your engine reads it directly
@@ -141,12 +172,12 @@ An index over a table you already have. Rows stay in your Delta, Iceberg or Parq
 ## Choose your path
 
 <div class="grid c3">
-<a class="card" href="/learn/what-is-indextables/"><p class="k">New here</p><h3>The idea in plain words</h3><p>What an index is, why scans are slow, and where IndexTables fits. No Spark knowledge needed.</p></a>
+<a class="card" href="/learn/what-is-indextables/"><p class="k">New here</p><h3>The idea in plain words</h3><p>What an index is, what a scan has to read, and where IndexTables fits. No Spark knowledge needed.</p></a>
 <a class="card" href="/start/spark/"><p class="k">Spark developer</p><h3>First search in Spark</h3><p>Write a small table and search it in SQL, PySpark or Scala.</p></a>
 <a class="card" href="/start/datafusion/"><p class="k">Rust developer</p><h3>First search in DataFusion</h3><p>Register a table in a DataFusion session and query it from Rust.</p></a>
 <a class="card" href="/guides/companions/overview/"><p class="k">Have Delta or Iceberg</p><h3>Index tables you already have</h3><p>Build a companion, keep it in sync, and query it by the source table's name.</p></a>
 <a class="card" href="/guides/catalogs/overview/"><p class="k">Platform owner</p><h3>Catalogs and credentials</h3><p>Hive Metastore, Glue, Unity Catalog credentials, Iceberg REST, and what each supports.</p></a>
-<a class="card" href="/guides/migrate/from-0-5/"><p class="k">Using 0.5.x</p><h3>Move to the rebuild</h3><p>Your tables stay readable. See what changed in settings, commands and behavior.</p></a>
+<a class="card" href="/guides/migrate/from-0-5/"><p class="k">Using 0.5.x</p><h3>Move to the rebuild</h3><p>Most tables stay as they are. See which must be built again, and what changed.</p></a>
 </div>
 
 ## Prefer to watch?
@@ -157,23 +188,23 @@ A 36-minute conference talk on the problem, the design and how it is used.
 
 ## What works today
 
-Use the [availability matrix](/reference/availability/) to check support by engine. It is computed from the product's own requirements and shows the limits of each feature. The [project status](/why/project-status/) says what may still change and what you can rely on.
+Use the [availability matrix](/reference/availability/) to check support by engine. It is computed from the product's own requirements and shows limits of each feature. The [known limits](/reference/known-limits/) say what can give a wrong or incomplete result without an error. The [project status](/why/project-status/) says what may still change and what you can rely on.
 
 <div class="grid c3">
 <div>
 <p class="k">Engines</p>
 
-Spark 3.5 and 4.2, Spark Connect, and a DataFusion adapter for Rust.
+Spark 3.5.9 and 4.2.0 ([other versions](/reference/compatibility/#other-spark-versions)), Spark Connect, and a DataFusion adapter for Rust. Reading from Python with Polars, experimental.
 </div>
 <div>
 <p class="k">Storage</p>
 
-Local disk and S3-compatible storage for reads and writes. Azure and GCS for reads; writes there are planned.
+Local disk, Amazon S3, and compatible stores with conditional writes. Azure and GCS for reads only.
 </div>
 <div>
 <p class="k">Sources</p>
 
-Companions over Parquet directories, Delta tables and Iceberg tables, with row-level deletes honoured.
+Companions over Parquet directories, Delta tables and Iceberg tables. Deleted rows are left out after a sync.
 </div>
 </div>
 
@@ -183,10 +214,10 @@ Companions over Parquet directories, Delta tables and Iceberg tables, with row-l
 <a class="card" href="/start/tasks/"><p class="k">Get started</p><h3>I want to …</h3><p>Find the page for the task you have.</p></a>
 <a class="card" href="/guides/tables/write/"><p class="k">Guides</p><h3>Tables and queries</h3><p>Writing, field types, IndexQuery, filters, aggregates.</p></a>
 <a class="card" href="/guides/examples/search-logs/"><p class="k">Guides</p><h3>Worked example</h3><p>One log table, from the first write to daily operation.</p></a>
-<a class="card" href="/guides/operations/production-checklist/"><p class="k">Guides</p><h3>Run it in production</h3><p>A checklist, maintenance, tuning and troubleshooting.</p></a>
+<a class="card" href="/guides/operations/production-checklist/"><p class="k">Guides</p><h3>Run it day by day</h3><p>A checklist, maintenance, tuning and troubleshooting.</p></a>
 <a class="card" href="/start/agents/"><p class="k">Agents</p><h3>Set up a coding agent</h3><p>Complete recipes, common mistakes, and the docs as Markdown.</p></a>
 <a class="card" href="/concepts/architecture/"><p class="k">Concepts</p><h3>How it works</h3><p>Architecture, table kinds, splits and the log.</p></a>
-<a class="card" href="/reference/sql-commands/"><p class="k">Reference</p><h3>SQL and configuration</h3><p>Every command and every setting.</p></a>
+<a class="card" href="/reference/sql-commands/"><p class="k">Reference</p><h3>SQL and configuration</h3><p>The commands and the settings, with defaults.</p></a>
 <a class="card" href="/blog/"><p class="k">Blog</p><h3>Posts and talks</h3><p>Announcements, essays and the conference talk.</p></a>
 </div>
 

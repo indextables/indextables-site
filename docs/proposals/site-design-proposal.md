@@ -216,7 +216,7 @@ Slugs are unchanged, and the RSS and Atom feeds stay at `/blog/rss.xml` and `/bl
 
 ### 5.5 Conference talk
 
-"1000× Faster Retrieval: Indexed and Full-Text Search in the Lakehouse" by Scott Schenkein ([YouTube](https://www.youtube.com/watch?v=PqLCqE4zOY0), published by Databricks Events on 2026-06-26, 36 minutes) is the best single introduction for a visitor who would rather watch than read. It appears in three places:
+"1000× Faster Retrieval: Indexed and Full-Text Search in the Lakehouse" ([YouTube](https://www.youtube.com/watch?v=PqLCqE4zOY0), published by Databricks Events on 2026-06-26, 36 minutes) is the best single introduction for a visitor who would rather watch than read. It appears in three places:
 
 | Where | How |
 |---|---|

@@ -3,8 +3,8 @@ title: Merge small index files
 description: MERGE SPLITS combines small splits into larger ones so queries open fewer files.
 sidebar: { order: 2 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: dc83db1b0f23
+  reviewed: aa00f0b
+  fingerprint: ba127be4d1e5
   class: derived
   cites: [SPARK-MNT-MRG, SPARK-WR-MOW, CORE-BLD-MRG, SPARK-OPS-DMJ, CORE-BLD-MRG-014]
   docs: [high-level-design.md#Wire compatibility at the latest format, spark/maintenance/maintenance-design.md#MERGE SPLITS]
@@ -17,7 +17,7 @@ Each write adds at least one index file, a *split*, per partition and task. Many
 MERGE SPLITS logs.events;
 
 MERGE SPLITS logs.events
-  WHERE day >= '2026-11-01'
+  WHERE day >= DATE '2026-11-01'
   TARGET SIZE 2G
   MAX DEST SPLITS 50;
 ```
@@ -34,8 +34,8 @@ MERGE SPLITS <table>
 
 | Clause | Meaning |
 |---|---|
-| `WHERE` | Merge only the partitions matching a partition predicate |
-| `TARGET SIZE` | The size merged splits aim for: bytes, or a number followed by `M` or `G` |
+| `WHERE` | Merge only these partitions. See [conditions on partitions](/guides/maintenance/overview/#conditions-on-partitions) |
+| `TARGET SIZE` | The size merged splits aim for: bytes, or a number followed by `M` or `G`; at least `1M`. A split that has nearly half of it already is left as it is |
 | `MAX DEST SPLITS` | Stop after producing this many merged splits. Use it to bound one run |
 | `MAX SOURCE SPLITS PER MERGE` | The most splits combined into one |
 
@@ -44,9 +44,9 @@ Clauses must appear in this order. `PRECOMMIT`, which 0.5.x accepted, is refused
 ## What it does
 
 - Splits are merged **within a partition**, never across partitions.
-- A merge is a commit that replaces the source splits with the merged one. Readers see either the old set or the new set, never a mixture.
+- Each merge replaces its source splits with the merged one in a commit. Readers see either the old set or the new set, never a mixture. One run can make several commits.
 - A merge changes no rows, and nothing is re-delivered to streaming readers.
-- The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them.
+- The replaced files stay on storage until [`PURGE`](/guides/maintenance/purge/) removes them. So do files that a merge left when it was interrupted. On a local folder a purge deletes nothing.
 - A merge that conflicts with a concurrent change to the same splits fails its conflict check and can be run again.
 
 Merging works on standalone tables and on companions. If 0.5.5 clusters still use the table, see [running both versions](/guides/migrate/from-0-5/#running-both-versions-against-the-same-tables).
@@ -66,10 +66,10 @@ One row: `table_path`, `metrics`, `temp_directory_path` and `heap_size_bytes`. T
 
 | `metrics.status` | Meaning |
 |---|---|
-| `success` | Splits were merged. A run that stopped at `MAX DEST SPLITS` also reports this: run the command again until it reports `no_action` |
+| `success` | Splits were merged, and nothing was left out |
 | `no_action` | Nothing to merge |
 | `completed_with_skips` | The run finished, but some splits could not be merged |
-| `partial` | The run reached `merge.maxGroupsPerRun` and left groups out. Run the command again |
+| `partial` | The run stopped at `MAX DEST SPLITS` or `merge.maxGroupsPerRun` and left groups out. `deferred_groups` says how many. Run the command again |
 
 In a program, read the fields from the struct:
 
@@ -80,7 +80,9 @@ print(row["metrics"]["status"], row["metrics"]["merged_files"])
 
 A run that fails raises an error instead of returning a row. Merges committed before the failure stay.
 
-Each merge reserves `merge.heapSize` before it starts, however little it merges. If the error says that a memory reservation for the merge writer heap was denied, lower that setting or give Spark [more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory). In a local session with the default driver memory this is a common error.
+If the driver stops while a merge runs, merged files that no commit names can stay in the table's folder. Queries never read them. A later [purge](/guides/maintenance/purge/) removes them once they are older than its retention.
+
+Each merge reserves the memory it needs before it starts: an estimate from its inputs, and never more than `merge.heapSize`. The merge uses some memory beyond that heap. If the error says that a reservation for the merge writer heap was denied, give Spark [more memory](/guides/operations/memory-and-tuning/#a-task-runs-out-of-memory), or merge into smaller splits with `TARGET SIZE 500M`.
 
 ## Merge automatically after writes
 

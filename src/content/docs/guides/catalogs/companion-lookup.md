@@ -3,8 +3,8 @@ title: Companion lookup catalog
 description: A catalog that lets you query a companion under its source table's name, with per-region index roots.
 sidebar: { order: 7 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: c6c633653fc0
+  reviewed: aa00f0b
+  fingerprint: b0915113fe25
   class: derived
   cites: [SPARK-OPS-CAT, SPARK-CAT-CMP, SPARK-OPS-LINK, SPARK-DW-ENT, SPARK-DW-TGT-002, CORE-DW-TGT, SPARK-SYNC-CMD, SPARK-SYNC-ICE]
   docs: [spark/operations/operations-design.md#IndexTables catalog]
@@ -30,7 +30,7 @@ WHERE message indexquery 'timeout';
 spark.sql.catalog.idx=io.indextables.catalog.IndexTablesCatalog
 ```
 
-**2. Build the companion** before linking it. This example uses an Iceberg table in a REST catalog.
+**2. Build the companion** before linking it. This example uses an Iceberg table in a REST catalog. Statements that name an Iceberg table, such as `LINK` and `ALTER TABLE` below, need [Iceberg's runtime](/guides/companions/dual-write/#what-you-can-do), which exists for Spark 3.5. With a Delta source the steps work on both Spark versions.
 
 ```sql
 BUILD INDEXTABLES COMPANION FOR ICEBERG 'logs.events'
@@ -81,8 +81,8 @@ The region is taken from `spark.indextables.aws.region`, then the Hadoop setting
 
 ## What it is and is not
 
-- **Writes.** Enable [dual writes](/guides/companions/dual-write/) before loading a name to append to an eligible Delta source and update its companion. The lookup catalog cannot create, rename or drop tables.
-- **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by the catalog option `spark.sql.catalog.idx.catalog.cache.ttl.minutes`. A link changed outside the session is seen once that time has passed.
+- **Writes.** Enable [dual writes](/guides/companions/dual-write/) before loading a name, and you can append to a Delta or Iceberg source, run `MERGE INTO`, `UPDATE` and `DELETE FROM` on it, and create an Iceberg table together with its companion. Without them the catalog is read-only. It never renames or drops tables.
+- **It holds no entries.** Everything is derived from the source table's properties on each lookup, and cached per session for a time set by the catalog option `spark.sql.catalog.idx.catalog.cache.ttl.minutes`: 15 minutes unless you set it, and `0` for no cache. A link changed outside the session is seen once that time has passed.
 - **It does not grant access.** The index is opened by its location with the credentials for that location, exactly as a read by path. Permission on the source table is needed to look the name up, and does not by itself allow reading the index.
 - **Commands accept its names.** `PREWARM INDEXTABLES CACHE idx.prod.logs.events` works like any other name.
 

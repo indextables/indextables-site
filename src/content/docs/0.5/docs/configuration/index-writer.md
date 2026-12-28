@@ -1,6 +1,6 @@
 ---
 title: "Index Writer Settings"
-description: "Configure index writer performance"
+description: "Configure writer memory, batching, threading and split conversion for IndexTables 0.5.x indexing jobs."
 slug: 0.5/docs/configuration/index-writer
 legacy: true
 pagefind: false

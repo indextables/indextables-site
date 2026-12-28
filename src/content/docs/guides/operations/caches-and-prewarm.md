@@ -3,8 +3,8 @@ title: Caches and prewarm
 description: What is cached and where, how to give executors a local disk cache, and how to fill it before queries arrive.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 5181477f8a8b
+  reviewed: aa00f0b
+  fingerprint: 49f4a26ffc70
   class: derived
   cites: [CORE-CACHE-L1, CORE-CACHE-L2, CORE-CACHE-PRE, CORE-CACHE-PERS, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-RD-PRE, CORE-LOG-CACHE, SPARK-CFG-CORE-017, SPARK-CFG-CORE-054, SPARK-CFG-CORE-056, SPARK-CFG-CORE-057, SPARK-CFG-CORE-058, SPARK-CFG-CORE-059, SPARK-CFG-SRC-016, SPARK-CFG-CORE-610, SPARK-CFG-CORE-611, SPARK-CFG-CORE-612, SPARK-CFG-CORE-613, SPARK-CFG-CORE-614, SPARK-CFG-CORE-007, SPARK-OPS-INV, CORE-PLC-REQ]
   docs: [core/cache/cache-design.md#L2 disk cache, core/cache/cache-design.md#Prewarm]
@@ -36,7 +36,8 @@ spark.indextables.cache.disk.path=/data/indextables-cache
 ```
 
 - **Queries need a disk cache.** An executor refuses queries and prewarms unless its disk cache is configured and started, or you turn it off with `cache.disk.enabled=false`. The error names both remedies. Writes, commits and maintenance run either way.
-- Set `cache.disk.path` to a writable local directory on each executor or explicitly disable the cache in `SparkConf`. The driver can catch missing configuration before submitting tasks. A task can still fail if its executor cannot use the directory.
+- **Give each Spark application a folder of its own.** A second application on the same machine with the same folder has its queries refused.
+- Without `cache.disk.path`, a writable `/local_disk0` on the executor is used. If only the executors have that folder, and not the driver, set `cache.disk.path=/local_disk0` explicitly.
 - Several executors on one host share one cache directory in slots: each process holds one slot, sized to its share of the directory's limit, and evicts and clears only inside it. `cache.disk.slots` sets the number of slots. If other live processes hold every slot, queries on the executor left without one are refused with an error naming the holders.
 - Cluster drivers hold no disk cache and are exempt. In local mode the driver is the process that reads, so the rule applies to it.
 - Set disk cache keys in `SparkConf` at application startup. A session change after the native library loads cannot reconfigure a process.
@@ -82,7 +83,7 @@ Use `FOR SEGMENTS` to pick components explicitly. For read-time prewarm settings
 
 On a companion, `FASTFIELD` includes fast data that is served from Parquet. Column data for returning rows is loaded only when you name `PARQUET_COLUMNS`.
 
-Each row of the result covers one executor or host. Its `status` is `success`, `partial`, `failed`, `no_splits` or `not_applicable`, and `message` gives the reason or a warning, for example that the loaded data exceeds the cache's size limit. An unknown field name fails the statement.
+Each row of the result covers one executor or host. Its `status` is `success`, `partial`, `failed`, `no_splits` or `not_applicable`, and `message` gives the reason or a warning, for example that the loaded data exceeds the cache's size limit. An unknown field name fails the statement, unless `prewarm.failOnMissingField` is `false`. A prewarm on read skips unknown fields with a warning.
 
 Where the disk cache is turned off, prewarm reports `not_applicable` instead of doing work that would be thrown away.
 
@@ -121,7 +122,7 @@ INVALIDATE INDEXTABLES TRANSACTION LOG CACHE FOR logs.events;
 
 These commands reach the driver and every live executor, and report a row for each. An executor that could not be reached is reported as such; a command that changes state fails if any target was not reached.
 
-The disk cache holds immutable data. The transaction-log cache has a separate freshness rule. A read can reuse a recent snapshot within its `transaction.cache.ttl.ms` bound while access checks remain valid. Invalidate the transaction-log cache for the table when you need to discard that knowledge. Read the results of these commands [with `collect()`](/guides/operations/troubleshooting/#known-defects).
+The disk cache holds immutable data. What a process knows of a table's log is kept apart. A new read looks for new commits first, unless you set `transaction.cache.ttl.ms` above zero. Run `INVALIDATE` after [another program replaced the table or shortened its history](/concepts/concurrency/#when-another-program-replaces-a-table). None of these commands drops rows that Spark has [cached itself](/concepts/concurrency/#rows-that-spark-has-cached).
 
 ## Log-state memory
 

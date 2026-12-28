@@ -3,8 +3,8 @@ title: "Worked example: search application logs"
 description: One table from first write to daily operation, in Python and SQL, with text, IP and JSON columns, counts and maintenance.
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: e85844b7368a
+  reviewed: aa00f0b
+  fingerprint: cef54a3e638f
   class: derived
   cites: [SPARK-WR-MODE, SPARK-RD-IQ, SPARK-RD-FLT, SPARK-RD-AGG, SPARK-RD-BKT, SPARK-RD-MODE, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-DROP, SPARK-OPS-DCS, CORE-FM-MODE, CORE-PE-LAYOUT]
 engine: [spark]
@@ -25,7 +25,7 @@ Application logs: a message, an exact trace ID, a client address, and JSON detai
 | `ts` | A time range | Left as it is |
 | `day` | In almost every question, and to expire old data | The partition column |
 
-Do not partition by `service` or `trace_id`. The index already finds those quickly, and each extra partition means more, smaller files.
+Do not partition by `service` or `trace_id`. The index already finds those, and each extra partition means more, smaller files.
 
 ## Load it
 
@@ -98,7 +98,7 @@ ORDER BY ts
 LIMIT 20;
 ```
 
-`TEXTSEARCH` is `indexquery` with a check: it fails if the column is not indexed as `text`, where `indexquery` would find nothing. Always filter on `day` as well as `ts` when you can. The filter on the partition column removes whole days before any index file is opened.
+`TEXTSEARCH` is `indexquery` with a check: it fails if the column is not indexed as `text`, where `indexquery` would find only whole values. Always filter on `day` as well as `ts` when you can. The filter on the partition column removes whole days before any index file is opened.
 
 **A network, a range of addresses, and values inside JSON:**
 
@@ -130,11 +130,10 @@ ORDER BY hour;
 spark.sql("SELECT trace_id FROM logs WHERE message indexquery :q", args={"q": "declined"}).show()
 ```
 
-**All the matching rows, not a sample.** `collect()` may stop at a limit in [fast mode](/guides/query/read-modes/). For an export, ask for exact mode:
+For a full export, the default exact mode returns every matching row. Use a `LIMIT` for exploration, or opt into [fast mode](/guides/query/read-modes/) for a client that cannot add one.
 
 ```python
 errors = (spark.read.format("indextables")
-  .option("spark.indextables.read.mode", "exact")
   .load(root)
   .where("level = 'ERROR'"))
 print(errors.count(), len(errors.collect()))   # 400 400
@@ -146,21 +145,21 @@ Every load adds files. Once a day:
 
 ```sql
 -- Combine yesterday's small files. Partitions that no longer change need this once.
-MERGE SPLITS '/data/log-search' WHERE day = '2026-11-01';
+MERGE SPLITS '/data/log-search' WHERE day = DATE '2026-11-01';
 
--- Remove days past their lifetime.
-DROP INDEXTABLES PARTITIONS FROM '/data/log-search' WHERE day < '2026-10-01';
+-- Remove days past their lifetime. There is no undo, so look first what the condition selects.
+DROP INDEXTABLES PARTITIONS FROM '/data/log-search' WHERE day < DATE '2026-10-01';
 
--- See what a purge would delete, then run it without DRY RUN.
+-- See what a purge would delete.
 PURGE INDEXTABLE '/data/log-search' DRY RUN;
 ```
 
-On local disk a purge deletes nothing, because a local file system has no storage clock to measure age with. The message says so. See [when a purge deletes nothing](/guides/maintenance/purge/#when-a-purge-deletes-nothing).
+On local disk a purge deletes nothing, also without `DRY RUN`, because a local file system has no storage clock to measure age with. The message says so. On S3, run it once a day; it frees the space of a merge [after about 30 days](/guides/maintenance/purge/#when-a-file-can-be-deleted).
 
-To see which columns take the space (read the result [with `collect()`, not `show()`](/guides/operations/troubleshooting/#known-defects)):
+To see which columns take the space:
 
 ```sql
-DESCRIBE INDEXTABLES COMPONENT SIZES '/data/log-search' WHERE day = '2026-11-01';
+DESCRIBE INDEXTABLES COMPONENT SIZES '/data/log-search' WHERE day = DATE '2026-11-01';
 ```
 
 ## Next

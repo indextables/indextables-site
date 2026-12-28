@@ -4,9 +4,11 @@ import { ENGINE } from '../lib/upstream';
 const { entry, id } = Astro.locals.starlightRoute;
 const d = entry.data as any;
 const mdHref = '/' + (id === '' || id === 'index' ? 'index' : id.replace(/\/$/, '')) + '.md';
+const isHome = Astro.url.pathname === '/';
 const showMeta = d.template !== 'splash';
 ---
-<h1 id="_top" class:list={{ "sr-only": !showMeta }}>{d.title}</h1>
+{/* @spec SITE-UI-HEADING-001 */}
+{isHome ? <div hidden class="home-title-placeholder"></div> : <h1 id="_top" class:list={{ "sr-only": !showMeta }}>{d.title}</h1>}
 {showMeta && (
   <div class="page-meta">
     {d.engine.map((e: keyof typeof ENGINE) => <span class="eng">{ENGINE[e]}</span>)}

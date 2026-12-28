@@ -3,8 +3,8 @@ title: Unity Catalog
 description: Use Unity Catalog credentials to read and write IndexTables tables by path, and build companions over governed tables. Registration in Unity Catalog is refused.
 sidebar: { order: 5 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 1330a2fe78bd
+  reviewed: 532725d
+  fingerprint: 5dcd7984d739
   class: derived
   cites: [SPARK-CFG-CRED, SPARK-CAT-UNS, SPARK-CAT-CRED, SPARK-CFG-ID, SPARK-OPS-LINK-023, SPARK-OPS-CAT-4920, SPARK-OPS-CAT-4906, SPARK-SYNC-CMD-530]
   docs: [spark/config-auth/config-auth-design.md#Unity Catalog credential vending]
@@ -12,7 +12,7 @@ engine: [spark]
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Unity Catalog does two separate jobs: it holds table names, and it issues short-lived storage credentials. IndexTables uses the second and not the first.
+Unity Catalog does two separate jobs: it holds table names, and it issues short-lived storage credentials. IndexTables uses the second. It cannot register its own tables under a Unity Catalog name, but it can find a Delta source table by its name there, and follow a link from it to a companion.
 
 | | Supported |
 |---|---|
@@ -22,6 +22,8 @@ Unity Catalog does two separate jobs: it holds table names, and it issues short-
 | Registering an IndexTables table in Unity Catalog | No |
 | Unity Catalog credentials for Azure or GCS | Not yet |
 
+Running IndexTables on a Databricks cluster [has not been tested](/reference/compatibility/#other-spark-versions).
+
 ## Why registration is refused
 
 Unity Catalog accepts a fixed list of table formats, and IndexTables is not one of them. A `CREATE TABLE … USING indextables` whose target is a Unity Catalog catalog fails before anything is written. The error says that Unity Catalog cannot register an IndexTables table, and that the table is reached by its location with Unity Catalog path credentials.
@@ -30,24 +32,22 @@ IndexTables never registers a table under another format's name to work around t
 
 ## Read and write by path
 
-Select the built-in credential provider and tell it how to reach the workspace. Use an external location you have been granted in Unity Catalog.
+Select the built-in credential provider and tell it how to reach the workspace. Use an external location you have been granted in Unity Catalog. Put these settings into the **cluster's Spark configuration**, so that they are there when Spark starts; the `{{secrets/…}}` form reads a value from a Databricks secret scope:
 
 <Tabs>
 <TabItem label="API token">
-```python
-spark.conf.set("spark.indextables.aws.credentialsProviderClass",
-               "io.indextables.spark.auth.unity.UnityCatalogAWSCredentialProvider")
-spark.conf.set("spark.indextables.databricks.workspaceUrl", "https://<workspace>.cloud.databricks.com")
-spark.conf.set("spark.indextables.databricks.apiToken", dbutils.secrets.get("scope", "token"))
+```text
+spark.indextables.aws.credentialsProviderClass io.indextables.spark.auth.unity.UnityCatalogAWSCredentialProvider
+spark.indextables.databricks.workspaceUrl https://<workspace>.cloud.databricks.com
+spark.indextables.databricks.apiToken {{secrets/scope/token}}
 ```
 </TabItem>
 <TabItem label="OAuth client credentials">
-```python
-spark.conf.set("spark.indextables.aws.credentialsProviderClass",
-               "io.indextables.spark.auth.unity.UnityCatalogAWSCredentialProvider")
-spark.conf.set("spark.indextables.databricks.workspaceUrl", "https://<workspace>.cloud.databricks.com")
-spark.conf.set("spark.indextables.databricks.clientId", dbutils.secrets.get("scope", "client-id"))
-spark.conf.set("spark.indextables.databricks.clientSecret", dbutils.secrets.get("scope", "client-secret"))
+```text
+spark.indextables.aws.credentialsProviderClass io.indextables.spark.auth.unity.UnityCatalogAWSCredentialProvider
+spark.indextables.databricks.workspaceUrl https://<workspace>.cloud.databricks.com
+spark.indextables.databricks.clientId {{secrets/scope/client-id}}
+spark.indextables.databricks.clientSecret {{secrets/scope/client-secret}}
 ```
 </TabItem>
 </Tabs>
@@ -65,7 +65,7 @@ spark.read.format("indextables").load(root) \
 
 The provider asks Unity Catalog for temporary credentials for the table's location, uses them on the driver and executors, and renews them before they expire. No static keys are configured.
 
-Keep tokens and secrets in a secret store. They are never accepted as table properties.
+Do not set the token or the secret with `spark.conf.set` in a notebook: Spark then writes it in plain text into its event log. See [keep keys out of the event log](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log). They are never accepted as table properties.
 
 ## Read-only principals
 

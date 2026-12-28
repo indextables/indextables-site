@@ -1,6 +1,6 @@
 ---
 title: IndexTables 0.5.x documentation (archive)
-description: The documentation of IndexTables 0.5.x, kept as it was written.
+description: "Browse the archived IndexTables 0.5.x documentation, from installation and querying to configuration and SQL commands."
 slug: "0.5"
 legacy: true
 pagefind: false
@@ -8,7 +8,7 @@ lid:
   class: authored
 ---
 
-These pages are the documentation of IndexTables 0.5.x, kept unchanged for people still running that line. For the current version, start at [Get started](/start/spark/).
+These pages are the documentation of IndexTables 0.5.x, kept for people still running that line. For the current version, start at [Get started](/start/spark/).
 
 ## Getting started
 

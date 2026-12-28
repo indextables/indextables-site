@@ -1,6 +1,6 @@
 ---
 title: "Partitioning"
-description: "Partitioning strategies for efficient queries"
+description: "Partition IndexTables 0.5.x tables, use filters to prune partitions and manage partitions as the table changes."
 slug: 0.5/docs/core-concepts/partitioning
 legacy: true
 pagefind: false

@@ -1,10 +1,10 @@
 ---
 title: SQL commands
-description: Every IndexTables SQL command with its syntax, grouped by purpose.
+description: "Look up IndexTables SQL syntax for search, maintenance, companion tables, caching, inspection and profiling."
 sidebar: { order: 1 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 1dacd4d48843
+  reviewed: aa00f0b
+  fingerprint: dadd1d3941d8
   class: derived
   cites: [SPARK-OPS-GRAM, SPARK-OPS-LEG, SPARK-OPS-RES, SPARK-MNT-GEN, SPARK-MNT-MRG, SPARK-MNT-PRG, SPARK-MNT-TT, SPARK-MNT-DROP, SPARK-MNT-CKPT, SPARK-MNT-REP, SPARK-SYNC-CMD, SPARK-OPS-PRE, SPARK-OPS-PJOB, SPARK-OPS-FLUSH, SPARK-OPS-INV, SPARK-OPS-ROOT, SPARK-OPS-PROF, SPARK-OPS-TRACE, SPARK-OPS-CPU, SPARK-RD-IQ, SPARK-RD-BKT, SPARK-OPS-LINK, SPARK-OPS-CAT, SPARK-CFG-CORE-610, SPARK-SYNC-STRM, SPARK-SYNC-VAL-3501, SPARK-SYNC-DIFF-3501, SPARK-SYNC-RNM, DF-AD-FAC, DF-AD-IQ]
 engine: [spark]
@@ -18,7 +18,8 @@ These commands are added to Spark SQL by the session extension `io.indextables.e
 - `<table>` is a quoted location (`'s3://bucket/path'`, an absolute path or URI) or an unquoted catalog name (`db.table`). A quoted string is never treated as a name.
 - In an unquoted name, write the words `MERGE`, `SPLITS`, `WHERE`, `TARGET`, `SIZE`, `PRECOMMIT` and `FLUSH` in backquotes.
 - `<size>` is a number of bytes, or a number followed by `M` or `G`. It can be quoted.
-- `WHERE` takes a predicate on partition columns. A predicate naming no column is rejected.
+- `WHERE` takes a [condition on partition columns](/guides/maintenance/overview/#conditions-on-partitions), with values of the column's own type and no functions. `BUILD` also takes `LIKE 'abc%'`. `PREWARM` is less strict. A condition naming no column is refused.
+- **`PURGE`, `TRUNCATE` and `DROP INDEXTABLES PARTITIONS` take something away for good.** The first two have a `DRY RUN`.
 - Optional clauses must appear in the order shown.
 - `TANTIVY4SPARK` is accepted in place of `INDEXTABLES`, with a deprecation warning. `PURGE INDEXTABLE` is singular and has no older spelling.
 - A statement that starts like an IndexTables command but does not match its syntax is a parse error. It is never run as something else.
@@ -64,7 +65,15 @@ REPAIR INDEXFILES TRANSACTION LOG '<source root>/_transaction_log'
   AT LOCATION '<target root>/_transaction_log'
 ```
 
-See [maintenance](/guides/maintenance/overview/).
+| Clause | If you leave it out |
+|---|---|
+| `TARGET SIZE` | 5G. At least 1M. A file that has 45% of it is left as it is |
+| `MAX DEST SPLITS` | `merge.maxGroupsPerRun` |
+| `MAX SOURCE SPLITS PER MERGE` | 1,000. At least 2 |
+| `OLDER THAN` | 7 days. With retention checks enabled, an age below the table's recorded minimum for orphan files is refused. That minimum defaults to 12 hours |
+| `TRANSACTION LOG RETENTION` | `logRetention.duration`, 30 days by default. With retention checks enabled, the minimum is 24 hours |
+
+See [maintenance](/guides/maintenance/overview/) and [what a purge returns](/guides/maintenance/purge/#what-a-purge-returns).
 
 ## Companions
 
@@ -85,6 +94,7 @@ BUILD INDEXTABLES COMPANION FOR (DELTA | PARQUET | ICEBERG) '<source>'
   [SCHEMA SOURCE '<parquet file>']                 -- PARQUET
   [CATALOG '<name>' [TYPE '<type>']]               -- DELTA, ICEBERG
   [WAREHOUSE '<warehouse>']                        -- ICEBERG
+  [EXPECT CATALOG IDENTITY '<identity>']           -- ICEBERG, REST catalog
   [INCLUDE COLUMNS ('<c>', …) | EXCLUDE COLUMNS ('<c>', …)]
   [INDEXING MODES ('<field>':'<mode>', …)]
   [FASTFIELDS MODE (HYBRID | DISABLED | PARQUET_ONLY)]
@@ -109,12 +119,16 @@ UNSET INDEXTABLES TABLE ROOT '<name>' AT <table>
 DESCRIBE INDEXTABLES TABLE ROOTS AT <table>
 ```
 
+`FROM VERSION` and `FROM SNAPSHOT` are only for a companion that exists, and not for a point after its last sync. Without them a sync starts at the last one. `TARGET INPUT SIZE` is 2G and `WRITER HEAP SIZE` 1G if you leave them out.
+
 Some clauses exclude each other:
 
 - `INCLUDE COLUMNS` and `EXCLUDE COLUMNS`.
 - `FROM VERSION` or `FROM SNAPSHOT` with `FULL` or `INVALIDATE ALL PARTITIONS`.
 - `DRY RUN` and `WITH STREAMING`.
 - `CATALOG` and a Delta table name that already starts with its catalog, such as `'main.logs.events'`.
+
+`EXPECT CATALOG IDENTITY` stands in repair statements that IndexTables prints. The build stops if the session is configured for another catalog. You do not write it yourself. It cannot be combined with `WITH STREAMING`.
 
 `CLUSTERED BY` takes one to four columns. `SET INDEXTABLES COMPANION SOURCE` records the new name of a [renamed source table](/guides/companions/sync/#after-renaming-the-source-table). See [clustering](/guides/companions/clustering/) for key selection and [companions](/guides/companions/overview/) for build options.
 

@@ -1,12 +1,14 @@
 ---
 title: "Installation"
-description: "How to add IndexTables to your project"
+description: "Add IndexTables 0.5.x to Spark using Maven or sbt, or load the package in the Spark shell or on Databricks."
 slug: 0.5/docs/getting-started/installation
 legacy: true
 pagefind: false
 lid:
   class: authored
 ---
+
+The setup time on this page is from the IndexTables 0.5.x guide and was not measured again for the current release.
 
 Add IndexTables to your project.
 

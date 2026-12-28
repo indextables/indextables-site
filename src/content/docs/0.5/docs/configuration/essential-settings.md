@@ -1,6 +1,6 @@
 ---
 title: "Essential Settings"
-description: "Essential configuration settings to get started"
+description: "Review essential settings for the index writer, transaction log, reads and local working directories in IndexTables 0.5.x."
 slug: 0.5/docs/configuration/essential-settings
 legacy: true
 pagefind: false

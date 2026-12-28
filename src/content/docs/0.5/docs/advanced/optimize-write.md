@@ -1,6 +1,6 @@
 ---
 title: "Optimized Writes"
-description: "Shuffle-based write optimization for consistent split sizes"
+description: "Use shuffle-based write optimization in IndexTables 0.5.x to produce more consistent index split sizes."
 slug: 0.5/docs/advanced/optimize-write
 legacy: true
 pagefind: false

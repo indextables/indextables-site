@@ -1,6 +1,6 @@
 ---
 title: "IndexQuery Syntax"
-description: "Full-text search with IndexQuery operators"
+description: "Write full-text queries in IndexTables 0.5.x using IndexQuery syntax for Boolean operators, phrases and wildcards."
 slug: 0.5/docs/query-guide/indexquery-syntax
 legacy: true
 pagefind: false

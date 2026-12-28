@@ -1,6 +1,6 @@
 ---
 title: "JSON Fields"
-description: "Working with Struct, Array, and Map fields"
+description: "Work with struct, array and map fields in IndexTables 0.5.x, including indexing modes, filters and aggregations."
 slug: 0.5/docs/advanced/json-fields
 legacy: true
 pagefind: false

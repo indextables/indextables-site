@@ -3,8 +3,8 @@ title: Catalog sources for companions
 description: Build and sync companions from Iceberg tables in REST, Glue and Hive Metastore catalogs, and from Delta tables by name, with catalog-issued credentials.
 sidebar: { order: 6 }
 lid:
-  reviewed: 03d51a0
-  fingerprint: 24864572578e
+  reviewed: aa00f0b
+  fingerprint: c9d581166ff0
   class: derived
   cites: [SPARK-SYNC-ICE, SPARK-SYNC-DLT, SPARK-SYNC-SRC, SPARK-SYNC-CFG, CORE-SRD-ICE, SPARK-SYNC-CMD]
 engine: [spark]
@@ -23,9 +23,11 @@ BUILD INDEXTABLES COMPANION FOR ICEBERG 'analytics.events'
   WAREHOUSE 'prod_warehouse'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
-```python
-spark.conf.set("spark.indextables.iceberg.uri", "https://catalog.example.com/api/catalog")
-spark.conf.set("spark.indextables.iceberg.credential", "<client-id>:<client-secret>")   # or iceberg.token
+Give the address and the credential in the configuration with which the application starts, [not in a running session](/guides/storage/security/#keep-keys-out-of-sparks-plans-and-event-log):
+```text
+spark.indextables.iceberg.uri=https://catalog.example.com/api/catalog
+spark.indextables.iceberg.credential=<client-id>:<client-secret>
+# or: spark.indextables.iceberg.token=<token>
 ```
 Tested end to end. Storage credentials issued by the catalog are used to read the table's metadata and manifests.
 </TabItem>
@@ -91,6 +93,7 @@ The name is resolved to a location and credentials through [Unity Catalog](/guid
 BUILD INDEXTABLES COMPANION FOR DELTA 's3://my-bucket/delta/events'
   AT LOCATION 's3://my-bucket/indexes/events';
 ```
+A path needs no `CATALOG`. If you give one, it has no effect, and a warning says so.
 </TabItem>
 </Tabs>
 

@@ -1,13 +1,21 @@
 # Facts printed at the top of /llms.txt, and the version named in every page's Markdown.
-version: 0.1.0-SNAPSHOT
-install: No package is published yet. Artifacts are built from source, for Spark 3.5 (Scala 2.12) and Spark 4.2 (Scala 2.13).
+version: 0.7.0-alpha.1
+install: "Download the jar for Spark 3.5 (Scala 2.12) or Spark 4.2 (Scala 2.13) from https://github.com/indextables/indextables/releases/tag/v0.7.0-alpha.1 and give it to `--jars` together with `arrow-c-data` 12.0.1 (Spark 3.5) or 19.0.0 (Spark 4.2) from Maven Central. There is no Maven, PyPI or crates.io package of IndexTables. This is an alpha: use data that can be created again."
 facts:
+  - The page "Known limits" (`/reference/known-limits.md`) lists what can give wrong, missing or old rows without an error. Read it before you rely on a result.
   - Every Spark session needs the extension `io.indextables.extensions.IndexTablesSparkExtensions`, set before the session starts.
-  - Queries are refused until `spark.indextables.cache.disk.path` names a local directory, or `spark.indextables.cache.disk.enabled` is `false`. Set either when the application starts.
-  - Pages often shorten setting names. In code, always write the prefix `spark.indextables.`; without it a setting is ignored, with no warning.
+  - Queries need a disk cache on each executor. Set `spark.indextables.cache.disk.path` to a local folder, or have a writable `/local_disk0`, or set `spark.indextables.cache.disk.enabled` to `false`. Do it when the application starts.
+  - Pages often shorten setting names. In code, always write the prefix `spark.indextables.`; without it a read or write option fails, and a session setting is only warned about.
   - On Spark 4.2, tables used by name also need `spark.sql.catalog.spark_catalog=io.indextables.spark.catalog.IndexTablesSessionCatalog`, unless Delta's or Iceberg's catalog is set there.
+  - Fully tested with Spark 3.5.9 and 4.2.0. A quick check passed on 3.5.3, 3.5.8, 3.5.10, 4.2.1 and 4.3.0. Spark 3.5.0 to 3.5.2, 4.0 and 4.1 do not work yet. Databricks has not been tested.
   - Search in Spark with `column indexquery 'words'` in a WHERE clause; in DataFusion with `indexquery(column, 'words')`.
   - A string column is searchable by word only if it was written with `spark.indextables.indexing.typemap.<column>` set to `text`. Give the setting again with every full overwrite. Other string columns match whole values only.
-  - Spark's `collect()` can return a limited number of rows, with only a warning in the driver's log, unless `spark.indextables.read.mode` is `exact`.
-  - There is no UPDATE, DELETE, MERGE INTO or time travel, and no writing from DataFusion.
+  - Spark uses exact mode by default and returns every matching row. Add a `LIMIT` to explore. If the client cannot add one, set `spark.indextables.read.mode=fast` for plain reads, capped at 250 by default. Spark refuses joins, subqueries and set operations during planning when any read is in fast mode.
+  - Python support for Polars is experimental. Use `ixt.aggregate()` to compute supported aggregates from the index.
+  - An aggregate that the index cannot compute, such as `count(DISTINCT …)`, is refused unless `spark.indextables.acceleration.policy.aggregation` is `warn` or `fallback`.
+  - A companion shows its source as of the last sync. Sync it with the same BUILD command.
+  - Never set a key, token or password with `spark.conf.set` or `SET` in a running session. Give it when the application starts.
+  - A standalone table has no UPDATE, DELETE or MERGE INTO. Spark cannot read an older version of a table, and DataFusion cannot write.
+  - On Spark 4.2, statements that name an Iceberg table do not work yet; use Spark 3.5 for them.
+  - "`DROP DATABASE` deletes every index in the database's folder. `DROP INDEXTABLES PARTITIONS` has no undo and no dry run."
   - Names from IndexTables 0.5.x (`tantivy4spark`, `IndexTables4SparkExtensions`, `tantivy4java`) are old. Do not use them in new code.

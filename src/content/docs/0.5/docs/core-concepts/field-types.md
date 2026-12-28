@@ -1,6 +1,6 @@
 ---
 title: "Field Types"
-description: "Understanding string vs text field types"
+description: "Choose string, text, fast or IP address fields in IndexTables 0.5.x based on how you want to index and query them."
 slug: 0.5/docs/core-concepts/field-types
 legacy: true
 pagefind: false

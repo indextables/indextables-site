@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import YAML from 'yaml';
-import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
+import { pageMetadataProblems, shareImageProblem, validDescription } from './seo-check.mjs';
+import { ROOT, DOCS, GENERATED, sha256, staleLogos, walk, pages, readLock, readSnapshot, resolveCitation, fingerprint, stampPage, namesListedSettings, referenceSettings, unknownSettings, footnoteProblems } from './lib.mjs';
 
 const stamp = process.argv.includes('--stamp');
 const dist = process.argv.includes('--dist');
@@ -56,9 +57,22 @@ const short = lock.commit.slice(0, 7);
 let stamped = 0;
 const generated = existsSync(GENERATED) ? JSON.parse(readFileSync(GENERATED, 'utf8')) : {};
 
+// @spec SITE-UI-SEO-CHECK-001
+const shareProblem = await shareImageProblem(join(ROOT, 'public/share.png'));
+if (shareProblem) fail(shareProblem);
+const sourceDescriptions = new Map();
+
 const settings = referenceSettings(readFileSync(join(DOCS, 'reference/configuration.mdx'), 'utf8'));
 
 for (const p of all) {
+  // @spec SITE-CONT-SEO-DESC-001
+  if (!validDescription(p.data.description)) fail(`${p.rel}: declare a description of 70 to 160 characters`);
+  else {
+    const key = p.data.description.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (sourceDescriptions.has(key)) fail(`${p.rel}: description duplicates ${sourceDescriptions.get(key)}`);
+    else sourceDescriptions.set(key, p.rel);
+  }
+
   const lid = p.data.lid;
   // @spec SITE-CONT-FM-001
   if (!lid?.class) { fail(`${p.rel}: no lid.class`); continue; }
@@ -81,9 +95,8 @@ for (const p of all) {
     const fp = fingerprint(lid, snap);
     if (lid.fingerprint !== fp) {
       if (stamp && lid.class !== 'generated') {
-        let raw = p.raw.replace(/\n  fingerprint: .*/, '').replace(/\n  reviewed: .*/, '');
-        raw = raw.replace(/^lid:\n/m, `lid:\n  reviewed: ${short}\n  fingerprint: ${fp}\n`);
-        if (!raw.includes(`fingerprint: ${fp}`)) fail(`${p.rel}: cannot stamp; write lid as a block mapping`);
+        const raw = stampPage(p.raw, short, fp);
+        if (raw === null) fail(`${p.rel}: cannot stamp; write lid as a block mapping`);
         else { writeFileSync(p.file, `---\n${raw}\n---\n${p.body}`); stamped++; }
       } else fail(`${p.rel}: fingerprint ${lid.fingerprint ?? '(none)'} differs from ${fp}; review the page, then run check --stamp`);
     }
@@ -94,7 +107,7 @@ for (const p of all) {
     if (m) fail(`${p.rel}: multiplier claim "${m[0]}" on a current-version page`);
   }
   // @spec SITE-CONT-KEY-001
-  if (lid.class !== 'generated' && !p.data.legacy) for (const n of unknownSettings(p.body, settings)) fail(`${p.rel}: names the setting ${n}, which the configuration reference lacks`);
+  if (namesListedSettings(p.data)) for (const n of unknownSettings(p.body, settings)) fail(`${p.rel}: names the setting ${n}, which the configuration reference lacks`);
   // @spec SITE-CONT-SRC-001
   if (!p.data.legacy) for (const m of footnoteProblems(p.body)) fail(`${p.rel}: ${m}`);
   // @spec SITE-CONT-LINK-001
@@ -119,8 +132,18 @@ if (dist) {
   else {
     // @spec SITE-UI-LOGO-002
     for (const file of walk(out, (p) => p.endsWith('.svg'))) fail(`${relative(ROOT, file)}: SVG files are not allowed in dist/`);
+    const builtShareProblem = await shareImageProblem(join(out, 'share.png'));
+    if (builtShareProblem) fail(`dist/: ${builtShareProblem}`);
+    const seen = { titles: new Map(), descriptions: new Map() };
+    const checkHtml = (file, path, label) => {
+      if (!existsSync(file)) fail(`${label}: no HTML output`);
+      else for (const problem of pageMetadataProblems(readFileSync(file, 'utf8'), path, seen))
+        fail(`${label}: ${problem}`);
+    };
+    checkHtml(join(out, '404.html'), '/404.html', '404.html');
     for (const p of all) {
       const s = slugOf(p.file);
+      checkHtml(join(out, s, 'index.html'), s ? `/${s}/` : '/', p.rel);
       const md = join(out, (s === '' ? 'index' : s) + '.md');
       if (!existsSync(md)) { fail(`${p.rel}: no Markdown output`); continue; }
       const text = readFileSync(md, 'utf8');
